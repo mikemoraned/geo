@@ -79,3 +79,71 @@ For these we may need to put together / extend notebooks for the sake of capturi
 
 We may not need all of the above to be ready for the Fosdem submission, but we should at least have a <https://lookout.houseofmoran.io> site up with plausible.io support (so there is something stable to point at in the subsmission). This site should link to the <https://geo.houseofmoran.io/posts/2026-11-21/> page as the "About".
 
+### Decisions
+
+Decisions taken before starting, as each changes what gets built. Confirmed 2026-11-28.
+
+- **The site moves to `lookout.houseofmoran.io`, origin included.** The domain is a certificate
+  on the existing `lookout-hom` fly app, and `LOOKOUT_ORIGIN` names it. A passkey works only on
+  the origin it was registered on, so each recording device registers again. Keeping the
+  `lookout-hom.fly.dev` origin would spare that, but would leave recording on a different host
+  from the one the proposal names.
+- **Every page loads Plausible**: index, live, kiosk, signin, and record. All of them report to
+  one Plausible site named for the new domain, as the blog reports to its own.
+- **Every page links to the 2026-11-21 post as its About.** The index carries the link in its
+  text, and every page's footer carries it beside the version.
+- **The site and the proposal come before the posts.** The submission deadline is midnight
+  Brussels time on 30 November 2026. The proposal needs a stable link more than it needs the
+  new posts.
+
+#### Rejected / deferred
+
+- **A separate host for recording.** Rejected with the fly.dev origin. It returns if registering
+  the passkeys again turns out to cost more than a split host.
+
+#### Open questions
+
+- **What each post's pictures come from.** The water crossings notebooks are in
+  `notebooks/water_crossings/`, and the evaluation ones in `notebooks/evaluation/`. The outline of
+  each post decides which cells it captures, and whether a notebook needs extending first.
+
+### Tasks
+
+#### lookout.houseofmoran.io
+
+- [ ] Point a `lookout.houseofmoran.io` CNAME at `lookout-hom.fly.dev`, and issue its
+  certificate with `fly certs add`
+- [ ] Set `LOOKOUT_ORIGIN` in `fly.toml` to `https://lookout.houseofmoran.io`, and name the
+  domain in the `deploy` recipe's comment — only after the certificate is issued
+- [ ] Create a `lookout.houseofmoran.io` site in Plausible
+- [ ] Load Plausible's script in each page under `crates/server/static/` and in
+  `crates/server/gated/record/index.html`
+- [ ] Link the 2026-11-21 post as About in the text of `crates/server/static/index.html`, and in
+  every page's footer
+- [ ] State in `docs/web.md` that every page reports to Plausible and links to the About post
+- [ ] Deploy with `just deploy`, and register each recording device's passkey on the new origin
+
+#### The FOSDEM proposal
+
+- [ ] Draft the Geospatial devroom proposal, its title, abstract, and preferred format, linking
+  `https://lookout.houseofmoran.io` — only after the site is up
+- [ ] Submit the proposal at <https://fosdem.org/submit> before midnight Brussels time on
+  30 November 2026 — yours to do
+
+#### The posts
+
+- [ ] Finish the points of interest post, `web/content/posts/2026-11-23.md`, cutting the text it
+  repeats from 2026-11-22, and clear its `draft` flag
+- [ ] Outline the water crossings post, and choose which `notebooks/water_crossings/` cells it
+  captures
+- [ ] Capture the water crossings pictures into `web/static/images/lookout/`
+- [ ] Write the water crossings post in `web/content/posts/`
+- [ ] Outline the evaluation post, and choose which `notebooks/evaluation/` cells it captures
+- [ ] Capture the evaluation pictures into `web/static/images/lookout/`
+- [ ] Write the evaluation post in `web/content/posts/`
+- [ ] Replace the `...` in the 2026-11-21 catch-up list with each post as it is published
+
+#### Wrap-up
+
+- [ ] Build the blog with `zola build` in `web/`, and follow each new post's links
+- [ ] Open each page of `https://lookout.houseofmoran.io`, and check that Plausible counts the visit
