@@ -1,9 +1,10 @@
 # /// script
 # dependencies = [
 #     "duckdb==1.5.5",
-#     "lonboard==0.17.0",
+#     "folium==0.20.0",
 #     "lookout-medallion",
 #     "marimo>=0.25.2",
+#     "matplotlib==3.11.2",
 #     "polars==2.1.0",
 #     "pyarrow==25.0.0",
 #     "shapely==2.2.0",
@@ -23,11 +24,11 @@ app = marimo.App(width="medium")
 @app.cell
 def _():
     import json
-    import math
 
     import duckdb
 
-    import lonboard
+    import folium
+    import matplotlib
     import lookout_medallion
     import marimo as mo
     import polars as pl
@@ -61,9 +62,9 @@ def _():
         MEDALLION_ROOT,
         cases,
         duckdb,
-        lonboard,
+        folium,
         lookout_medallion,
-        math,
+        matplotlib,
         mo,
         pa,
         pl,
@@ -171,127 +172,148 @@ def _(
     case_rail,
     case_water,
     cases,
-    lonboard,
-    math,
+    folium,
+    matplotlib,
     mo,
     pl,
     shapely,
 ):
     MAP_SIZE_PX = (1000, 560)
+    RED = "#dc1e1e"
 
-    def view_of(case: dict) -> dict:
-        _lon = (case["min_lon"] + case["max_lon"]) / 2
-        _lat = (case["min_lat"] + case["max_lat"]) / 2
-        _width_px, _height_px = MAP_SIZE_PX
-        _padding = 1.3
-        _zoom_to_fit_lon = math.log2(
-            360
-            * _width_px
-            / (512 * (case["max_lon"] - case["min_lon"]) * _padding)
-        )
-        _zoom_to_fit_lat = math.log2(
-            360
-            * _height_px
-            * math.cos(math.radians(_lat))
-            / (512 * (case["max_lat"] - case["min_lat"]) * _padding)
-        )
+    def feature_collection(frame: pl.DataFrame, keep: tuple) -> dict:
         return {
-            "longitude": _lon,
-            "latitude": _lat,
-            "zoom": min(_zoom_to_fit_lon, _zoom_to_fit_lat),
+            "type": "FeatureCollection",
+            "features": [
+                {
+                    "type": "Feature",
+                    "geometry": shapely.geometry.mapping(
+                        shapely.from_wkb(_row["geometry"])
+                    ),
+                    "properties": {_key: _row[_key] for _key in keep},
+                }
+                for _row in frame.iter_rows(named=True)
+            ],
         }
 
-    def box_outline(case: dict) -> lonboard.PathLayer:
-        _boundary = shapely.box(
-            case["min_lon"], case["min_lat"], case["max_lon"], case["max_lat"]
-        ).boundary
-        return lonboard.PathLayer(
-            table=pl.DataFrame(
-                {"geometry": pl.Series(shapely.to_wkb([_boundary]))}
-            )
-            .with_columns(
-                pl.col("geometry").cast(case_water.schema["geometry"])
-            )
-            .to_arrow(),
-            get_color=[255, 140, 0],
-            width_min_pixels=2,
+    def geojson(
+        frame: pl.DataFrame, style: dict, keep: tuple = (), marker=None
+    ) -> folium.GeoJson:
+        return folium.GeoJson(
+            feature_collection(frame, keep),
+            style_function=lambda _feature: {
+                **style,
+                **{_key: _feature["properties"][_key] for _key in keep},
+            },
+            marker=marker,
         )
 
-    def draw_case(name: str, step: str, layers: list) -> mo.Html:
-        _case = cases.filter(pl.col("name") == name).row(0, named=True)
-        return mo.vstack(
-            [
-                mo.md(f"**{name}**: {step}"),
-                lonboard.Map(
-                    [*layers, box_outline(_case)],
-                    view_state=view_of(_case),
-                    height=MAP_SIZE_PX[1],
-                ),
-            ]
-        )
-
-    def layers_of(layer_class, frame: pl.DataFrame, **style) -> list:
-        return (
-            [layer_class(table=frame.to_arrow(), **style)]
-            if frame.height
-            else []
-        )
-
-    def water_and_rail(name: str, opacity: int = 255) -> list:
+    def water_and_rail(name: str, opacity: float = 1.0) -> list:
         return [
-            *layers_of(
-                lonboard.PolygonLayer,
+            geojson(
                 case_water.filter(
                     pl.col("name") == name,
                     pl.col("geometry_type") == "ST_Polygon",
                 ),
-                get_fill_color=[66, 135, 245, opacity // 2],
-                get_line_color=[30, 90, 200, opacity],
-                line_width_min_pixels=1,
+                {
+                    "color": "#1e5ac8",
+                    "weight": 1,
+                    "opacity": opacity,
+                    "fillColor": "#4287f5",
+                    "fillOpacity": opacity / 2,
+                },
             ),
-            *layers_of(
-                lonboard.PathLayer,
+            geojson(
                 case_rail.filter(pl.col("name") == name),
-                get_color=[60, 60, 60, opacity],
-                width_min_pixels=2,
+                {"color": "#3c3c3c", "weight": 2, "opacity": opacity},
             ),
+        ]
+
+    def rail_segments(name: str) -> list:
+        _palette = matplotlib.colormaps["tab20"].colors
+        _segments = case_rail.filter(pl.col("name") == name)
+        _segments = _segments.with_columns(
+            color=pl.Series(
+                [
+                    matplotlib.colors.to_hex(_palette[_i % len(_palette)])
+                    for _i in range(_segments.height)
+                ]
+            )
+        )
+        return [
+            *water_and_rail(name, opacity=0.3),
+            geojson(_segments, {"weight": 4, "opacity": 1.0}, keep=("color",)),
         ]
 
     def intersections(name: str) -> list:
         _of_case = case_intersections.filter(pl.col("name") == name)
         return [
-            *water_and_rail(name, opacity=80),
-            *layers_of(
-                lonboard.PathLayer,
+            *water_and_rail(name, opacity=0.3),
+            geojson(
                 _of_case.filter(pl.col("overlap_kind") == "line"),
-                get_color=[220, 30, 30],
-                width_min_pixels=5,
+                {"color": RED, "weight": 5, "opacity": 1.0},
             ),
-            *layers_of(
-                lonboard.ScatterplotLayer,
+            geojson(
                 _of_case.filter(pl.col("overlap_kind") == "point"),
-                get_fill_color=[220, 30, 30],
-                radius_units="pixels",
-                get_radius=4,
+                {
+                    "color": RED,
+                    "fill": True,
+                    "fillColor": RED,
+                    "fillOpacity": 1.0,
+                    "weight": 0,
+                },
+                marker=folium.CircleMarker(radius=4),
             ),
         ]
 
     def crossings(name: str) -> list:
         return [
-            *water_and_rail(name, opacity=80),
-            *layers_of(
-                lonboard.ScatterplotLayer,
+            *water_and_rail(name, opacity=0.3),
+            geojson(
                 case_crossings.filter(pl.col("name") == name),
-                get_fill_color=[220, 30, 30],
-                get_line_color=[255, 255, 255],
-                stroked=True,
-                line_width_min_pixels=2,
-                radius_units="pixels",
-                get_radius=9,
+                {
+                    "color": "white",
+                    "weight": 2,
+                    "fill": True,
+                    "fillColor": RED,
+                    "fillOpacity": 1.0,
+                },
+                marker=folium.CircleMarker(radius=9),
             ),
         ]
 
-    return crossings, draw_case, intersections, water_and_rail
+    def draw_case(case_index: int, layers_for) -> mo.Html:
+        _case = cases.row(case_index, named=True)
+        _bounds = [
+            [_case["min_lat"], _case["min_lon"]],
+            [_case["max_lat"], _case["max_lon"]],
+        ]
+        _map = folium.Map(
+            width=MAP_SIZE_PX[0],
+            height=MAP_SIZE_PX[1],
+            tiles="Esri.WorldGrayCanvas",
+            zoom_control=False,
+        )
+        for _layer in layers_for(_case["name"]):
+            _layer.add_to(_map)
+        folium.Rectangle(
+            _bounds, color="#ff8c00", weight=2, fill=False
+        ).add_to(_map)
+        _map.fit_bounds(_bounds, padding=(40, 40))
+        return mo.iframe(
+            _map.get_root().render(), height=f"{MAP_SIZE_PX[1]}px"
+        )
+
+    return (
+        MAP_SIZE_PX,
+        RED,
+        crossings,
+        draw_case,
+        geojson,
+        intersections,
+        rail_segments,
+        water_and_rail,
+    )
 
 
 @app.cell
@@ -400,19 +422,197 @@ def _(MEDALLION_ROOT, case_extracts, cases, lookout_medallion, pa, pl):
     return (case_crossings,)
 
 
-@app.cell(expand_output=True)
-def _(cases, crossings, draw_case, intersections, mo, water_and_rail):
-    mo.vstack(
+@app.cell
+def _(cases, mo):
+    mo.md(f"""
+    ### {cases['name'][0]}
+    """)
+    return
+
+
+@app.cell
+def _(draw_case, water_and_rail):
+    draw_case(0, water_and_rail)
+    return
+
+
+@app.cell
+def _(draw_case, rail_segments):
+    draw_case(0, rail_segments)
+    return
+
+
+@app.cell
+def _(draw_case, intersections):
+    draw_case(0, intersections)
+    return
+
+
+@app.cell
+def _(crossings, draw_case):
+    draw_case(0, crossings)
+    return
+
+
+@app.cell
+def _(cases, mo):
+    mo.md(f"""
+    ### {cases['name'][1]}
+    """)
+    return
+
+
+@app.cell
+def _(draw_case, water_and_rail):
+    draw_case(1, water_and_rail)
+    return
+
+
+@app.cell
+def _(draw_case, rail_segments):
+    draw_case(1, rail_segments)
+    return
+
+
+@app.cell
+def _(draw_case, intersections):
+    draw_case(1, intersections)
+    return
+
+
+@app.cell
+def _(crossings, draw_case):
+    draw_case(1, crossings)
+    return
+
+
+@app.cell
+def _(cases, mo):
+    mo.md(f"""
+    ### {cases['name'][2]}
+    """)
+    return
+
+
+@app.cell
+def _(draw_case, water_and_rail):
+    draw_case(2, water_and_rail)
+    return
+
+
+@app.cell
+def _(draw_case, rail_segments):
+    draw_case(2, rail_segments)
+    return
+
+
+@app.cell
+def _(draw_case, intersections):
+    draw_case(2, intersections)
+    return
+
+
+@app.cell
+def _(crossings, draw_case):
+    draw_case(2, crossings)
+    return
+
+
+@app.cell
+def _(cases, mo):
+    mo.md(f"""
+    ### {cases['name'][3]}
+    """)
+    return
+
+
+@app.cell
+def _(draw_case, water_and_rail):
+    draw_case(3, water_and_rail)
+    return
+
+
+@app.cell
+def _(draw_case, rail_segments):
+    draw_case(3, rail_segments)
+    return
+
+
+@app.cell
+def _(draw_case, intersections):
+    draw_case(3, intersections)
+    return
+
+
+@app.cell
+def _(crossings, draw_case):
+    draw_case(3, crossings)
+    return
+
+
+@app.cell
+def _(MEDALLION_ROOT, lookout_medallion, pa, pl):
+    country_crossings = pl.concat(
         [
-            _step
-            for _name in cases["name"]
-            for _step in (
-                draw_case(_name, "1. water and rail", water_and_rail(_name)),
-                draw_case(_name, "2. intersections", intersections(_name)),
-                draw_case(_name, "3. water crossings", crossings(_name)),
-            )
+            pl.from_arrow(
+                pa.table(
+                    lookout_medallion.query_silver(
+                        "SELECT crossing_id, geometry FROM water_crossing_v2",
+                        country=_country,
+                        root=MEDALLION_ROOT,
+                    )
+                )
+            ).with_columns(country=pl.lit(_country))
+            for _country in ["DE", "GB"]
         ]
     )
+    country_crossings.group_by("country", maintain_order=True).len(
+        name="crossings"
+    )
+    return (country_crossings,)
+
+
+@app.cell(expand_output=True)
+def _(MAP_SIZE_PX, RED, country_crossings, folium, geojson, mo, pl, shapely):
+    def country_map(country: str) -> mo.Html:
+        _of_country = country_crossings.filter(pl.col("country") == country)
+        _points = shapely.from_wkb(_of_country["geometry"].to_list())
+        _map = folium.Map(
+            width=MAP_SIZE_PX[0],
+            height=MAP_SIZE_PX[1],
+            tiles="Esri.WorldGrayCanvas",
+            zoom_control=False,
+            prefer_canvas=True,
+        )
+        geojson(
+            _of_country,
+            {
+                "color": RED,
+                "fill": True,
+                "fillColor": RED,
+                "fillOpacity": 1.0,
+                "weight": 0,
+            },
+            marker=folium.CircleMarker(radius=2),
+        ).add_to(_map)
+        _min_lon, _min_lat, _max_lon, _max_lat = shapely.total_bounds(_points)
+        _map.fit_bounds([[_min_lat, _min_lon], [_max_lat, _max_lon]])
+        return mo.iframe(
+            _map.get_root().render(), height=f"{MAP_SIZE_PX[1]}px"
+        )
+
+    return (country_map,)
+
+
+@app.cell
+def _(country_map):
+    country_map("DE")
+    return
+
+
+@app.cell
+def _(country_map):
+    country_map("GB")
     return
 
 
