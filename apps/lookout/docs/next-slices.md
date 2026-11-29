@@ -44,36 +44,68 @@ Germany alone.
 - [ ] If the warning fires during a capture, investigate the cause before the capture ends. Compare
       the realtime feed's trip ids with the imported timetable's.
 
+## Slice: the security upgrades that need no SedonaDB move
+
+### Target
+
+`just audit` reports advisories that some upgrades clear without moving SedonaDB, so they can land
+before the next arrow generation:
+
+- **duckdb from 1.10501 to 1.20001.** libduckdb-sys 1.10501 builds with zip 6.0.0, which carries
+  seven advisories, among them RUSTSEC-2026-0367 and RUSTSEC-2026-0368. libduckdb-sys 1.20001
+  builds without zip.
+- **nmea from 0.7 to 0.8 in `crates/predictor`, and rstar from 0.13 to 0.14 in the workspace.**
+  Both resolve heapless 0.9.4, which clears the nine unsound advisories against heapless 0.8.
+
+### Decisions
+
+- **heapless 0.8 stays in the lock until geo moves.** rstar 0.12 reaches the lock through geo
+  0.31 and 0.32, and `sedona-geo` 0.4.1 resolves geo 0.31. The upgrade removes heapless 0.8 from
+  the crates the repo pins, not from the lock.
+- **The nmea move needs a device build.** The device shares `crates/predictor`, and its own lock
+  in `crates/platform/m5/m5plus` holds nmea 0.7. heapless 0.8 also reaches the device through
+  embassy-sync and mipidsi, which the move leaves in place. `just audit` reads only the
+  workspace lock.
+
+#### Rejected / deferred
+
+- **pyo3 0.28.3**, with RUSTSEC-2026-0176 and RUSTSEC-2026-0177, waits for arrow 59. pyo3-arrow
+  0.19 is the first release on pyo3 0.29, and it builds on arrow 59, which SedonaDB 0.6.0 is the
+  first to use.
+- **quick-xml 0.38.4**, with RUSTSEC-2026-0194 and RUSTSEC-2026-0195, waits for object_store
+  0.14, the first release that resolves quick-xml 0.41. object_store moves with the arrow
+  generation.
+- **The unmaintained crates** have no fixed release to move to: chrono, chrono-tz, humantime,
+  paste, pin-utils, generational-arena, bincode, proc-macro-error, unsafe-libyaml, and
+  astral-tokio-tar. They wait for an upgrades slice.
+
+#### Open questions
+
+- **Whether DuckDB 2.0 changes what the store relies on.** duckdb 1.20001 is DuckDB 2.0.1, and
+  [2026-11-15-duckdb-types.md](2026-11-15-duckdb-types.md) records how DuckDB 2.0.0 reads the
+  store's types through the Python package. The workspace's Rust crate is on DuckDB 1.5.1.
+- **Where rkyv 0.7.46, atomic-polyfill, and heapless 0.6.1 and 0.7.17 come from.** All four are in
+  the workspace lock, and `cargo tree` finds no path to any of them. The answer decides whether
+  this slice can clear the rkyv advisory, RUSTSEC-2026-0235.
+
 ## Slice: SedonaDB 0.5.0 and the arrow generation
 
 ### Target
 
-SedonaDB 0.5.0 moves arrow and parquet to 58.3, datafusion to 54.1, object_store to 0.13, and
-pyo3 to 0.29. Every crate the store shares a `RecordBatch` with moves with them. The move fixes
-no known bug: 0.5.0 still has the panic in
+SedonaDB 0.5.0 moves arrow and parquet to 58.3, datafusion to 54.1, and object_store to 0.13.
+Every crate the store shares a `RecordBatch` with moves with them. The move fixes no known bug:
+0.5.0 still has the panic in
 [2026-10-03-sedona-nested-column-panic.md](2026-10-03-sedona-nested-column-panic.md). It keeps the
-pins current, gets the arrow generation off 57 before more code depends on it, and clears the
-advisories `just audit` reports against pyo3 0.28 and parquet 57.
+pins current, and gets the arrow generation off 57 before more code depends on it.
 
 ### Decisions
 
-- **The move upgrades the crates `just audit` flags in this generation.**
-  - pyo3 goes from 0.28.3 to 0.29, the version SedonaDB 0.5.0 builds on. That clears
-    RUSTSEC-2026-0176 and RUSTSEC-2026-0177.
-  - parquet and arrow lock at 58.4.2 or later. RUSTSEC-2026-0595 holds for 58.3, and for the
-    58.4.0 in SedonaDB's own lock.
-  - quick-xml 0.38.4 reaches the store through object_store 0.12, and carries RUSTSEC-2026-0194
-    and RUSTSEC-2026-0195 below 0.41. SedonaDB's lock resolves object_store 0.13.2 to quick-xml
-    0.39.4, so object_store 0.13 alone does not clear them.
-- **The other advisories wait for an upgrades slice**, since SedonaDB 0.5.0 locks the same
-  versions. heapless 0.8 comes through rstar and nmea, and zip 6 through duckdb's build. chrono,
-  chrono-tz, humantime, paste, pin-utils, and generational-arena are unmaintained, and come
-  through datafusion, arrow, object_store, the AWS SDK, and abi_stable.
+- **parquet and arrow lock at 58.4.2 or later**, so the move keeps RUSTSEC-2026-0595 cleared. The
+  advisory holds for 58.3, and for the 58.4.0 in SedonaDB's own lock.
 - **arrow 58 moves the geo crates with it.** geoparquet, geoarrow-schema, and geoarrow-array go
-  to 0.8, and serde_arrow to 0.14 with its `arrow-58` feature. pyo3-arrow goes to the first
-  release that builds on arrow 58 and pyo3 0.29. None of them builds against arrow 58 alone, so
-  they share one commit. The workspace comment in `Cargo.toml` is wrong that geoparquet 0.8 moved
-  to arrow 59: 0.8 builds on 58.
+  to 0.8, pyo3-arrow to 0.17, and serde_arrow to 0.14 with its `arrow-58` feature. None of them
+  builds against arrow 58 alone, so they share one commit. The workspace comment in `Cargo.toml`
+  is wrong that geoparquet 0.8 moved to arrow 59: 0.8 builds on 58.
 - **geo moves to 0.33, the version `sedona-geo` resolves at 0.5.0.** `crates/domain` and
   `crates/predictor` pin `geo` themselves, at 0.32. Until they move too, the lock fails. The
   device build depends on both, so the move needs a device build.
@@ -85,7 +117,9 @@ advisories `just audit` reports against pyo3 0.28 and parquet 57.
   is 0.6.0 in development. `branch-0.5.0` carries no fix. With 0.6.0, bronze's Overture `segment`
   files could be read through SedonaDB, and the workaround removed. 0.6.0 also moves arrow and
   parquet to 59.3, datafusion to 55.2, and pyo3 to 0.30, so the geo crates would need releases
-  that build on arrow 59. The answer changes every version the decisions name.
+  that build on arrow 59. Arrow 59 is also what pyo3-arrow 0.19 needs, the first pyo3-arrow on
+  pyo3 0.29, so only 0.6.0 clears the pyo3 advisories. The answer changes every version the
+  decisions name.
 
 ## Slice: Rationalise Medallion Types
 
