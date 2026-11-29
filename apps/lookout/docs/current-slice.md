@@ -109,25 +109,10 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 
 ### Tasks
 
-#### lookout.houseofmoran.io
-
-- [ ] Point a `lookout.houseofmoran.io` CNAME at `lookout-hom.fly.dev`, and issue its
-  certificate with `fly certs add`
-- [ ] Set `LOOKOUT_ORIGIN` in `fly.toml` to `https://lookout.houseofmoran.io`, and name the
-  domain in the `deploy` recipe's comment — only after the certificate is issued
-- [ ] Create a `lookout.houseofmoran.io` site in Plausible
-- [ ] Load Plausible's script in each page under `crates/server/static/` and in
-  `crates/server/gated/record/index.html`
-- [ ] Link the 2026-11-21 post as About in the text of `crates/server/static/index.html`, and in
-  every page's footer
-- [ ] State in `docs/web.md` that every page reports to Plausible and links to the About post
-- [ ] Deploy with `just deploy`, and register each recording device's passkey on the new origin
-
 #### The FOSDEM proposal
 
-- [ ] Draft the Geospatial devroom proposal, its title, abstract, and preferred format, linking
-  `https://lookout.houseofmoran.io` — only after the site is up
-- [ ] Submit the proposal at <https://fosdem.org/submit> before midnight Brussels time on
+- [x] Draft the Geospatial devroom proposal, its title, abstract, and preferred format, linking to the blog at <https://geo.houseofmoran.io/posts/2026-11-21/>
+- [x] Submit the proposal at <https://fosdem.org/submit> before midnight Brussels time on
   30 November 2026 — yours to do
 
 #### The posts
@@ -142,6 +127,20 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 - [ ] Capture the evaluation pictures into `web/static/images/lookout/`
 - [ ] Write the evaluation post in `web/content/posts/`
 - [ ] Replace the `...` in the 2026-11-21 catch-up list with each post as it is published
+
+#### lookout.houseofmoran.io
+
+- [ ] Point a `lookout.houseofmoran.io` CNAME at `lookout-hom.fly.dev`, and issue its
+  certificate with `fly certs add`
+- [ ] Set `LOOKOUT_ORIGIN` in `fly.toml` to `https://lookout.houseofmoran.io`, and name the
+  domain in the `deploy` recipe's comment — only after the certificate is issued
+- [ ] Create a `lookout.houseofmoran.io` site in Plausible
+- [ ] Load Plausible's script in each page under `crates/server/static/` and in
+  `crates/server/gated/record/index.html`
+- [ ] Link the 2026-11-21 post as About in the text of `crates/server/static/index.html`, and in
+  every page's footer
+- [ ] State in `docs/web.md` that every page reports to Plausible and links to the About post
+- [ ] Deploy with `just deploy`, and register each recording device's passkey on the new origin
 
 #### Wrap-up
 
