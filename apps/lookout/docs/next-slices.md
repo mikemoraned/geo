@@ -48,16 +48,30 @@ Germany alone.
 
 ### Target
 
-SedonaDB 0.5.0 moves arrow and parquet to 58.3, datafusion to 54.1, and object_store to 0.13.
-Every crate the store shares a `RecordBatch` with moves with them. The move fixes nothing known:
-0.5.0-rc0 still has the panic in
+SedonaDB 0.5.0 moves arrow and parquet to 58.3, datafusion to 54.1, object_store to 0.13, and
+pyo3 to 0.29. Every crate the store shares a `RecordBatch` with moves with them. The move fixes
+no known bug: 0.5.0 still has the panic in
 [2026-10-03-sedona-nested-column-panic.md](2026-10-03-sedona-nested-column-panic.md). It keeps the
-pins current, and gets the arrow generation off 57 before more code depends on it.
+pins current, gets the arrow generation off 57 before more code depends on it, and clears the
+advisories `just audit` reports against pyo3 0.28 and parquet 57.
 
 ### Decisions
 
-- **The move waits for a release.** 0.5.0-rc0 was tagged on 2026-10-02. A pin to a release
-  candidate gives up the reproducibility the pin exists for.
+- **The move takes a release, not a release candidate.** A pin to a release candidate gives up
+  the reproducibility the pin exists for. 0.5.0 was released on 2026-10-05.
+- **The move upgrades the crates `just audit` flags in this generation.**
+  - pyo3 goes from 0.28.3 to 0.29, the version SedonaDB 0.5.0 builds on. That clears
+    RUSTSEC-2026-0176 and RUSTSEC-2026-0177. pyo3-arrow moves with it, to a release that builds
+    on pyo3 0.29.
+  - parquet and arrow lock at 58.4.2 or later. RUSTSEC-2026-0595 holds for 58.3, and for the
+    58.4.0 in SedonaDB's own lock.
+  - quick-xml 0.38.4 reaches the store through object_store 0.12, and carries RUSTSEC-2026-0194
+    and RUSTSEC-2026-0195 below 0.41. SedonaDB's lock resolves object_store 0.13.2 to quick-xml
+    0.39.4, so object_store 0.13 alone does not clear them.
+- **The other advisories wait for an upgrades slice**, since SedonaDB 0.5.0 locks the same
+  versions. heapless 0.8 comes through rstar and nmea, and zip 6 through duckdb's build. chrono,
+  chrono-tz, humantime, paste, pin-utils, and generational-arena are unmaintained, and come
+  through datafusion, arrow, object_store, the AWS SDK, and abi_stable.
 - **arrow 58 moves the geo crates with it.** geoparquet, geoarrow-schema, and geoarrow-array go
   to 0.8, pyo3-arrow to 0.17, and serde_arrow to 0.14 with its `arrow-58` feature. None of them
   builds against arrow 58 alone, so they share one commit. serde_arrow 0.13 has no `arrow-58`
@@ -67,17 +81,31 @@ pins current, and gets the arrow generation off 57 before more code depends on i
   `crates/predictor` pin `geo` themselves, at 0.32, the newest beside SedonaDB 0.4.1. Until they
   move too, the lock fails. The device build depends on both, so the move needs a device build.
 
+#### Open questions
+
+- **0.5.0 now, or 0.6.0 once it is released.** 0.5.0 is released, and a scratch build passed on
+  it. 0.6.0 would carry the panic fix, so bronze's Overture `segment` files could be read through
+  SedonaDB and the workaround removed. It also moves arrow and parquet to 59.3, datafusion to
+  55.2, and pyo3 to 0.30, and the geo crates would then need releases that build on arrow 59. The
+  answer changes every version in the tasks.
+
 ### Tasks
 
 - [ ] Move `sedona` and `sedona-geoparquet` to the 0.5.0 tag, `arrow` and `parquet` to 58.3,
       `datafusion` to 54.1, and `object_store` to 0.13.
 - [ ] In the same commit, move `geoparquet`, `geoarrow-schema`, and `geoarrow-array` to 0.8,
       `pyo3-arrow` to 0.17, and `serde_arrow` to 0.14 with its `arrow-58` feature.
+- [ ] In the same commit, move `pyo3` to 0.29, and `pyo3-arrow` to the first release that builds
+      on it.
+- [ ] Lock `parquet` and the arrow crates at 58.4.2 or later.
+- [ ] Find which `quick-xml` `object_store` 0.13 resolves to. If it is below 0.41, leave the two
+      quick-xml advisories to an upgrades slice.
 - [ ] Move `geo` to 0.33 in the workspace, in `crates/domain`, and in `crates/predictor`.
 - [ ] Rewrite the arrow comment in `Cargo.toml` for arrow 58, dropping its claim about
       geoparquet 0.8.
 - [ ] Build with `just m5plus-build-release`, since the device shares `domain` and `predictor`.
 - [ ] Run `just test-no-docker` and `just test-geo`.
+- [ ] Run `just audit`, and check that the pyo3 and parquet advisories are gone.
 
 ### Observations
 
@@ -88,6 +116,12 @@ pins current, and gets the arrow generation off 57 before more code depends on i
 - 2026-10-24: silver's writers now put the geometry columns first, and `Query::register_silver`
   reads every silver dataset through SedonaDB. Only bronze still meets the panic, since its
   Overture `segment` files keep the release's column order.
+- 2026-11-29: 0.5.0 was tagged on the same commit as 0.5.0-rc0, so the 2026-10-03 build holds for
+  the release.
+- 2026-11-29: SedonaDB [#1430](https://github.com/apache/sedona-db/pull/1430), merged on
+  2026-10-13, fixes the panic. `top_level_column_indices` in `sedona-geoparquet` now takes each
+  top-level field's first leaf, and its test puts a `bbox` struct before the geometry. The fix is
+  on main only. `branch-0.5.0` has no commit after the release, and main is 0.6.0 in development.
 
 ## Slice: Rationalise Medallion Types
 
