@@ -117,15 +117,10 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 
 #### The posts
 
-- [ ] Finish the points of interest post, `web/content/posts/2026-11-23.md`, cutting the text it
+- [ ] Finish the points of interest post, `web/content/posts/2026-11-28.md`, cutting the text it
   repeats from 2026-11-22, and clear its `draft` flag
-- [ ] Outline the water crossings post, and choose which `notebooks/water_crossings/` cells it
-  captures
-- [ ] Capture the water crossings pictures into `web/static/images/lookout/`
-- [ ] Write the water crossings post in `web/content/posts/`
 - [ ] Outline the evaluation post, and choose which `notebooks/evaluation/` cells it captures
 - [ ] Capture the evaluation pictures into `web/static/images/lookout/`
-- [ ] Write the evaluation post in `web/content/posts/`
 - [ ] Replace the `...` in the 2026-11-21 catch-up list with each post as it is published
 
 #### lookout.houseofmoran.io

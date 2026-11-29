@@ -24,6 +24,7 @@ app = marimo.App(width="medium")
 @app.cell
 def _():
     import json
+    import math
 
     import duckdb
 
@@ -64,6 +65,7 @@ def _():
         duckdb,
         folium,
         lookout_medallion,
+        math,
         matplotlib,
         mo,
         pa,
@@ -173,6 +175,7 @@ def _(
     case_water,
     cases,
     folium,
+    math,
     matplotlib,
     mo,
     pl,
@@ -304,9 +307,40 @@ def _(
             _map.get_root().render(), height=f"{MAP_SIZE_PX[1]}px"
         )
 
+    def zoom_to_fit(case: dict) -> float:
+        _width_px, _height_px = MAP_SIZE_PX
+        _padding = 1.3
+        _lat = (case["min_lat"] + case["max_lat"]) / 2
+        return min(
+            math.log2(
+                360
+                * _width_px
+                / (512 * (case["max_lon"] - case["min_lon"]) * _padding)
+            ),
+            math.log2(
+                360
+                * _height_px
+                * math.cos(math.radians(_lat))
+                / (512 * (case["max_lat"] - case["min_lat"]) * _padding)
+            ),
+        )
+
+    def case_heading(case_index: int) -> mo.Html:
+        _case = cases.row(case_index, named=True)
+        _lon = (_case["min_lon"] + _case["max_lon"]) / 2
+        _lat = (_case["min_lat"] + _case["max_lat"]) / 2
+        _url = (
+            "https://explore.overturemaps.org/?mode=explore"
+            f"#{zoom_to_fit(_case):.1f}/{_lat:.5f}/{_lon:.5f}"
+        )
+        return mo.md(
+            f"### {_case['name']}\n\n[Open this area in the Overture Maps Explorer]({_url})"
+        )
+
     return (
         MAP_SIZE_PX,
         RED,
+        case_heading,
         crossings,
         draw_case,
         geojson,
@@ -423,10 +457,8 @@ def _(MEDALLION_ROOT, case_extracts, cases, lookout_medallion, pa, pl):
 
 
 @app.cell
-def _(cases, mo):
-    mo.md(f"""
-    ### {cases['name'][0]}
-    """)
+def _(case_heading):
+    case_heading(0)
     return
 
 
@@ -455,10 +487,8 @@ def _(crossings, draw_case):
 
 
 @app.cell
-def _(cases, mo):
-    mo.md(f"""
-    ### {cases['name'][1]}
-    """)
+def _(case_heading):
+    case_heading(1)
     return
 
 
@@ -487,10 +517,8 @@ def _(crossings, draw_case):
 
 
 @app.cell
-def _(cases, mo):
-    mo.md(f"""
-    ### {cases['name'][2]}
-    """)
+def _(case_heading):
+    case_heading(2)
     return
 
 
@@ -519,10 +547,8 @@ def _(crossings, draw_case):
 
 
 @app.cell
-def _(cases, mo):
-    mo.md(f"""
-    ### {cases['name'][3]}
-    """)
+def _(case_heading):
+    case_heading(3)
     return
 
 
