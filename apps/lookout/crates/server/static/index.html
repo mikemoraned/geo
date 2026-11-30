@@ -11,13 +11,20 @@
       footer { margin-top: 2rem; color: #888; font-size: 0.85rem; }
       #version { font-family: ui-monospace, monospace; }
     </style>
+    <script async src="https://plausible.io/js/pa-44SpBrQMn7fLhyc-Qs-xM.js"></script>
+    <script>
+      window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
+      plausible.init()
+    </script>
   </head>
   <body>
     <h1>Lookout</h1>
     <p>Things worth seeing from a train go past before you notice them coming — most often
       water. Lookout watches where you are and shows what you are about to cross.</p>
     <p>The crossings are the places a railway meets water, from
-      <a href="https://overturemaps.org/">Overture</a>'s data. How it is built and what it has
+      <a href="https://overturemaps.org/">Overture</a>'s data. The
+      <a href="https://geo.houseofmoran.io/posts/2026-11-21/">post introducing it</a> says why it
+      exists. How it is built and what it has
       learned so far are on
       <a href="https://github.com/mikemoraned/geo/tree/main/apps/lookout">GitHub</a>.</p>
     <dl>
@@ -31,7 +38,7 @@
       <dd>Gathering position and motion from this device, which is where the journeys the
         kiosk replays came from. Only registered users can record.</dd>
     </dl>
-    <footer>version: <span id="version">…</span></footer>
+    <footer>version: <span id="version">…</span> · <a href="https://geo.houseofmoran.io/posts/2026-11-21/">About</a></footer>
     <script type="module" src="/version.js"></script>
   </body>
 </html>

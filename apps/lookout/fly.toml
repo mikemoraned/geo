@@ -4,7 +4,7 @@ primary_region = 'lhr'
 [build]
 
 [env]
-  LOOKOUT_ORIGIN = 'https://lookout-hom.fly.dev'
+  LOOKOUT_ORIGIN = 'https://lookout.houseofmoran.io'
 
 [http_service]
   internal_port = 8080
