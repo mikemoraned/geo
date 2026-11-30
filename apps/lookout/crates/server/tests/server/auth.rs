@@ -502,7 +502,7 @@ async fn each_request_renews_the_session() {
     );
 }
 
-const UNGATED_PATHS: [&str; 3] = ["/index.html", "/signin/", "/version"];
+const UNGATED_PATHS: [&str; 3] = ["/", "/signin/", "/version"];
 
 #[tokio::test]
 async fn a_request_outside_the_gate_leaves_the_session_alone() {

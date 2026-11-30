@@ -1,23 +1,12 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Lookout</title>
-    <style>
-      body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 34rem; line-height: 1.5; }
+{% extends "base.html" %}
+
+{% block style %}
+      body { max-width: 34rem; }
       dt { font-weight: bold; margin-top: 1rem; }
       dd { margin: 0; }
-      footer { margin-top: 2rem; color: #888; font-size: 0.85rem; }
-      #version { font-family: ui-monospace, monospace; }
-    </style>
-    <script async src="https://plausible.io/js/pa-44SpBrQMn7fLhyc-Qs-xM.js"></script>
-    <script>
-      window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
-      plausible.init()
-    </script>
-  </head>
-  <body>
+{%- endblock %}
+
+{% block body %}
     <h1>Lookout</h1>
     <p>Things worth seeing from a train go past before you notice them coming — most often
       water. Lookout watches where you are and shows what you are about to cross.</p>
@@ -38,7 +27,5 @@
       <dd>Gathering position and motion from this device, which is where the journeys the
         kiosk replays came from. Only registered users can record.</dd>
     </dl>
-    <footer>version: <span id="version">…</span> · <a href="https://geo.houseofmoran.io/posts/2026-11-21/">About</a></footer>
-    <script type="module" src="/version.js"></script>
-  </body>
-</html>
+    {% include "footer.html" %}
+{%- endblock %}

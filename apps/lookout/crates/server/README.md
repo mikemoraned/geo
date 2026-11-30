@@ -2,17 +2,25 @@
 
 Serves the site and receives what its pages send. `/ws` takes telemetry, `/record/` serves the
 recording page to a signed-in browser, `/auth/` registers passkeys and signs them in, `/version`
-gives the build's git hash, and the static directory serves everything else.
+gives the build's git hash, each page has a route of its own, and the static directory serves
+everything else.
 [The telemetry wire](../../docs/telemetry.md) describes what arrives over the socket and when the
 server acks it; [the browser](../../docs/web.md) describes the pages it serves.
 
-## A page is a directory
+## A page is a template
 
-The server serves the static directory as it finds it, so `/live` is `live/index.html` and adding
-a page means adding a directory rather than a route in the binary. It compresses every response,
-which the crossings — 180 KB of coordinates — are the first to need and the rest get for free.
+Each page is an [Askama](https://github.com/askama-rs/askama) template in `templates/`, compiled
+into the binary and served through [`askama_web`](https://docs.rs/askama_web) by a route of its
+own. Every page extends `base.html`, which holds the shared head, styles, and Plausible script. Each
+includes `footer.html`, which renders the build's git hash and the About link. A template that fails
+to parse stops the build. Adding a page means adding a template, a type for it, and a route.
 
-Every static file goes out with `Cache-Control: no-cache`, so a browser [revalidates][no-cache] a
+The static directory holds what the pages load: scripts, the wasm, the crossings, and the map. A
+page's directory there holds its script, so `/live` redirects to `/live/`. The server compresses
+every response, which the crossings — 180 KB of coordinates — are the first to need and the rest
+get for free.
+
+Every page and static file goes out with `Cache-Control: no-cache`, so a browser [revalidates][no-cache] a
 stored copy with the server before reusing it. A page therefore loads its current script after a
 deploy. A response without `Cache-Control` is [heuristically fresh][heuristic], and a browser
 reuses it without asking.
@@ -214,7 +222,8 @@ gets `Cache-Control: private, no-cache` in place of the static files' `no-cache`
 keeps the page out of shared caches, and `no-cache` makes a browser ask the server before showing a
 stored copy. A browser that has signed out therefore gets the redirect, not its stored page.
 
-The page's files sit in `gated/record/`, outside `static/`, which the server serves to anyone.
+The record page's script sits in `gated/record/`, outside `static/`, which the server serves to
+anyone.
 [`ServeDir`][serve-dir] reads `//record/` as `record/`, and `/record%2Fapp.js` as `record/app.js`.
 Neither path matches the `/record` route, so each request goes to `static/`. Outside `static/`,
 the page is reachable only through the gate.

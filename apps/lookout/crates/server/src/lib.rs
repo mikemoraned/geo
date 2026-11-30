@@ -1,4 +1,5 @@
 pub mod auth;
+mod pages;
 pub mod queue;
 pub mod stores;
 mod ws;
@@ -40,15 +41,15 @@ const NEVER_STORE: &str = "no-store";
 
 pub fn build_app(state: AppState, site_dir: impl AsRef<Path>) -> Router {
     let site_dir = site_dir.as_ref();
-    let record = Router::new()
-        .nest_service(
-            RECORD_PAGE,
-            SetResponseHeader::overriding(
-                ServeDir::new(site_dir.join("gated/record")),
-                header::CACHE_CONTROL,
-                HeaderValue::from_static(ASK_FIRST_PRIVATELY),
-            ),
+    let record = pages::record(RECORD_PAGE)
+        .route_service(
+            &format!("{RECORD_PAGE}/{{*file}}"),
+            ServeDir::new(site_dir.join("gated")),
         )
+        .layer(SetResponseHeaderLayer::overriding(
+            header::CACHE_CONTROL,
+            HeaderValue::from_static(ASK_FIRST_PRIVATELY),
+        ))
         .layer(middleware::from_fn_with_state(
             state.relying_party.clone(),
             auth::gate::require_signin,
@@ -60,6 +61,10 @@ pub fn build_app(state: AppState, site_dir: impl AsRef<Path>) -> Router {
         .layer(state.relying_party.session_layer());
     Router::new()
         .route("/version", get(version))
+        .merge(pages::open().layer(SetResponseHeaderLayer::overriding(
+            header::CACHE_CONTROL,
+            HeaderValue::from_static(ASK_FIRST),
+        )))
         .merge(with_sessions)
         .fallback_service(SetResponseHeader::overriding(
             ServeDir::new(site_dir.join("static")),

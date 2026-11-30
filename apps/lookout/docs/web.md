@@ -127,12 +127,13 @@ loads no map library.
 
 `/record` captures and sends; [the telemetry wire](telemetry.md) describes what it sends.
 
-Every page shows the git hash of the build serving it, so a reader can match what is running to
-the source it came from. Its footer links the
+Every page shows the git hash of the build serving it, rendered by the server, so a reader can
+match what is running to the source it came from. Its footer links the
 [post introducing Lookout](https://geo.houseofmoran.io/posts/2026-11-21/) as About.
 
 Every page loads [Plausible](https://plausible.io)'s script, and reports its visits to one
-Plausible site named for `lookout.houseofmoran.io`.
+Plausible site named for `lookout.houseofmoran.io`. The pages share their head and footer through
+templates, which [the server](../crates/server/README.md#a-page-is-a-template) describes.
 
 ## Signing in before recording
 

@@ -157,16 +157,18 @@ page templates 2026-11-30.
 
 Only after the index's visit counts in Plausible.
 
-- [ ] Add `askama` and `askama_web`, with its axum feature, to `crates/server`
-- [ ] Move the five pages into `crates/server/templates/`, each extending a `base.html` that holds
+- [x] Add `askama` and `askama_web`, with its axum feature, to `crates/server`
+- [x] Move the five pages into `crates/server/templates/`, each extending a `base.html` that holds
   the shared head, the Plausible snippet, and the footer
-- [ ] Serve each page from an axum handler, keeping `/record` behind `require_signin` and each
+  - The footer is `footer.html`, which each page includes, since the kiosk's sits inside its panel
+- [x] Serve each page from an axum handler, keeping `/record` behind `require_signin` and each
   page's `Cache-Control`
-- [ ] Render the footer's version from the build's git hash in `base.html`, and delete
+- [x] Render the footer's version from the build's git hash in `base.html`, and delete
   `static/version.js`
-- [ ] Test over HTTP that every page carries the Plausible snippet, the About link, and the
+  - Rendered in `footer.html`, and `/version` stays for anything that asks for the hash alone
+- [x] Test over HTTP that every page carries the Plausible snippet, the About link, and the
   version
-- [ ] Describe the templates and the server-rendered version in `docs/web.md`
+- [x] Describe the templates and the server-rendered version in `docs/web.md`
 
 #### Wrap-up
 
