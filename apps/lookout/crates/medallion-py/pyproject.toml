@@ -34,7 +34,7 @@ cache-keys = [
 
 [dependency-groups]
 dev = [
-    "duckdb==1.5.5",
+    "duckdb==2.0.1",
     "geopandas==1.1.4",
     "pyarrow==25.0.0",
     "pytest>=9",

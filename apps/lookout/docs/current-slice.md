@@ -72,8 +72,9 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 
 #### duckdb 2.0.1 in medallion-py
 
-- [ ] Move the dev `duckdb` pin in `crates/medallion-py/pyproject.toml` to `2.0.1`
-- [ ] Run `just test-python`, which covers `tests/test_write_silver.py`
+- [x] Move the dev `duckdb` pin in `crates/medallion-py/pyproject.toml` to `2.0.1`
+- [x] Run `just test-python`, which covers `tests/test_write_silver.py` — ran medallion-py's
+  tests alone, as no other project pins duckdb
 
 #### rstar 0.14
 
