@@ -246,17 +246,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3bd47f2a6ddc39244bd722a27ee5da66c03369d087b9e024eafdb03e98b98ea7"
 dependencies = [
  "arrow-arith 57.3.1",
- "arrow-array 57.3.1",
- "arrow-buffer 57.3.2",
- "arrow-cast 57.3.1",
+ "arrow-array 57.3.3",
+ "arrow-buffer 57.3.3",
+ "arrow-cast 57.3.3",
  "arrow-csv",
- "arrow-data 57.3.2",
+ "arrow-data 57.3.3",
  "arrow-ipc",
  "arrow-json",
- "arrow-ord 57.3.1",
+ "arrow-ord 57.3.3",
  "arrow-row 57.3.1",
- "arrow-schema 57.3.2",
- "arrow-select 57.3.1",
+ "arrow-schema 57.3.3",
+ "arrow-select 57.3.3",
  "arrow-string 57.3.1",
 ]
 
@@ -284,10 +284,10 @@ version = "57.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7c7bbd679c5418b8639b92be01f361d60013c4906574b578b77b63c78356594c"
 dependencies = [
- "arrow-array 57.3.1",
- "arrow-buffer 57.3.2",
- "arrow-data 57.3.2",
- "arrow-schema 57.3.2",
+ "arrow-array 57.3.3",
+ "arrow-buffer 57.3.3",
+ "arrow-data 57.3.3",
+ "arrow-schema 57.3.3",
  "chrono",
  "num-traits",
 ]
@@ -308,14 +308,14 @@ dependencies = [
 
 [[package]]
 name = "arrow-array"
-version = "57.3.1"
+version = "57.3.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c8a4ab47b3f3eac60f7fd31b81e9028fda018607bcc63451aca4f2b755269862"
+checksum = "045909b258aa883996a25ed4f82aeddb7612b17af4273c623b53497facee1640"
 dependencies = [
  "ahash 0.8.12",
- "arrow-buffer 57.3.2",
- "arrow-data 57.3.2",
- "arrow-schema 57.3.2",
+ "arrow-buffer 57.3.3",
+ "arrow-data 57.3.3",
+ "arrow-schema 57.3.3",
  "chrono",
  "chrono-tz",
  "half",
@@ -345,9 +345,9 @@ dependencies = [
 
 [[package]]
 name = "arrow-buffer"
-version = "57.3.2"
+version = "57.3.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d9d1f6c599fe82bc5bab08bcefaded604b6049e337195e0309e8da346c8ed725"
+checksum = "72be03105a6ee460ecaad494c2c843a79bef2178d22c284f32e187b9cd84949d"
 dependencies = [
  "bytes",
  "half",
@@ -369,16 +369,16 @@ dependencies = [
 
 [[package]]
 name = "arrow-cast"
-version = "57.3.1"
+version = "57.3.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "722b5c41dd1d14d0a879a1bce92c6fe33f546101bb2acce57a209825edd075b3"
+checksum = "dbc3b374623098bf0df5eb386973c5ff24bf3e119c2c74d25621a7467d9ec814"
 dependencies = [
- "arrow-array 57.3.1",
- "arrow-buffer 57.3.2",
- "arrow-data 57.3.2",
- "arrow-ord 57.3.1",
- "arrow-schema 57.3.2",
- "arrow-select 57.3.1",
+ "arrow-array 57.3.3",
+ "arrow-buffer 57.3.3",
+ "arrow-data 57.3.3",
+ "arrow-ord 57.3.3",
+ "arrow-schema 57.3.3",
+ "arrow-select 57.3.3",
  "atoi",
  "base64 0.22.1",
  "chrono",
@@ -417,9 +417,9 @@ version = "57.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "27ddb80a4848e03b1655af496d5ac2563a779e5742fcb48f2ca2e089c9cd2197"
 dependencies = [
- "arrow-array 57.3.1",
- "arrow-cast 57.3.1",
- "arrow-schema 57.3.2",
+ "arrow-array 57.3.3",
+ "arrow-cast 57.3.3",
+ "arrow-schema 57.3.3",
  "chrono",
  "csv",
  "csv-core",
@@ -428,12 +428,12 @@ dependencies = [
 
 [[package]]
 name = "arrow-data"
-version = "57.3.2"
+version = "57.3.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c8ffe1898115a178cb3b39a34eb3038512da1d3a8421afb1a026d1174b1ec1af"
+checksum = "90d91cf65accca5571a193da79505d16555a16b7eb217606a3e2734119380871"
 dependencies = [
- "arrow-buffer 57.3.2",
- "arrow-schema 57.3.2",
+ "arrow-buffer 57.3.3",
+ "arrow-schema 57.3.3",
  "half",
  "num-integer",
  "num-traits",
@@ -454,15 +454,15 @@ dependencies = [
 
 [[package]]
 name = "arrow-ipc"
-version = "57.3.1"
+version = "57.3.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8cf72d04c07229fbf4dbebe7145cac37d7cf7ec582fe705c6b92cb314af096ab"
+checksum = "6327db8c20ccb2786d23744fbf1cb7c520b7b00085380ff573e01272a9cc5dd6"
 dependencies = [
- "arrow-array 57.3.1",
- "arrow-buffer 57.3.2",
- "arrow-data 57.3.2",
- "arrow-schema 57.3.2",
- "arrow-select 57.3.1",
+ "arrow-array 57.3.3",
+ "arrow-buffer 57.3.3",
+ "arrow-data 57.3.3",
+ "arrow-schema 57.3.3",
+ "arrow-select 57.3.3",
  "flatbuffers",
  "lz4_flex",
  "zstd",
@@ -474,11 +474,11 @@ version = "57.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a84a905f41fedfcd7679813c89a61dc369c0f932b27aa8dcc6aa051cc781a97d"
 dependencies = [
- "arrow-array 57.3.1",
- "arrow-buffer 57.3.2",
- "arrow-cast 57.3.1",
- "arrow-data 57.3.2",
- "arrow-schema 57.3.2",
+ "arrow-array 57.3.3",
+ "arrow-buffer 57.3.3",
+ "arrow-cast 57.3.3",
+ "arrow-data 57.3.3",
+ "arrow-schema 57.3.3",
  "chrono",
  "half",
  "indexmap 2.14.0",
@@ -494,15 +494,15 @@ dependencies = [
 
 [[package]]
 name = "arrow-ord"
-version = "57.3.1"
+version = "57.3.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "082342947d4e5a2bcccf029a0a0397e21cb3bb8421edd9571d34fb5dd2670256"
+checksum = "7491ef112ae31bf57b5746eab092ae3da91f3dcfd1e5acb3c28075dcd68caae9"
 dependencies = [
- "arrow-array 57.3.1",
- "arrow-buffer 57.3.2",
- "arrow-data 57.3.2",
- "arrow-schema 57.3.2",
- "arrow-select 57.3.1",
+ "arrow-array 57.3.3",
+ "arrow-buffer 57.3.3",
+ "arrow-data 57.3.3",
+ "arrow-schema 57.3.3",
+ "arrow-select 57.3.3",
 ]
 
 [[package]]
@@ -524,10 +524,10 @@ version = "57.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e3a931b520a2a5e22033e01a6f2486b4cdc26f9106b759abeebc320f125e94d7"
 dependencies = [
- "arrow-array 57.3.1",
- "arrow-buffer 57.3.2",
- "arrow-data 57.3.2",
- "arrow-schema 57.3.2",
+ "arrow-array 57.3.3",
+ "arrow-buffer 57.3.3",
+ "arrow-data 57.3.3",
+ "arrow-schema 57.3.3",
  "half",
 ]
 
@@ -546,9 +546,9 @@ dependencies = [
 
 [[package]]
 name = "arrow-schema"
-version = "57.3.2"
+version = "57.3.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "aa4512df738ac4c7b03ac93f185fefa294e4548ec0f8561e5f733a4a93f82cec"
+checksum = "1a1c956458f2c82e89aefc0213e76e41ef75bad8dffa21928e5601e80c9bf139"
 dependencies = [
  "bitflags",
  "serde_core",
@@ -566,15 +566,15 @@ dependencies = [
 
 [[package]]
 name = "arrow-select"
-version = "57.3.1"
+version = "57.3.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0b320d86a9806923663bb0fd9baa65ecaba81cb0cd77ff8c1768b9716b4ef891"
+checksum = "fbc53a3e99496197d8ec589a7e9480ab874cd61f0ea8f8ac560bf61cda165836"
 dependencies = [
  "ahash 0.8.12",
- "arrow-array 57.3.1",
- "arrow-buffer 57.3.2",
- "arrow-data 57.3.2",
- "arrow-schema 57.3.2",
+ "arrow-array 57.3.3",
+ "arrow-buffer 57.3.3",
+ "arrow-data 57.3.3",
+ "arrow-schema 57.3.3",
  "num-traits",
 ]
 
@@ -598,11 +598,11 @@ version = "57.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b493e99162e5764077e7823e50ba284858d365922631c7aaefe9487b1abd02c2"
 dependencies = [
- "arrow-array 57.3.1",
- "arrow-buffer 57.3.2",
- "arrow-data 57.3.2",
- "arrow-schema 57.3.2",
- "arrow-select 57.3.1",
+ "arrow-array 57.3.3",
+ "arrow-buffer 57.3.3",
+ "arrow-data 57.3.3",
+ "arrow-schema 57.3.3",
+ "arrow-select 57.3.3",
  "memchr",
  "num-traits",
  "regex",
@@ -1918,9 +1918,9 @@ dependencies = [
 
 [[package]]
 name = "cookie"
-version = "0.18.2"
+version = "0.18.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1a373e3602691c3cdea496d2f0ee5935151e6168fe87739483c463db1b2f2f87"
+checksum = "d55f2d6c30eeec7d5c6f98bd4395d4abb1895629eab97ee6522d340623615f8a"
 dependencies = [
  "percent-encoding",
  "time",
@@ -2356,7 +2356,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7541353e77dc7262b71ca27be07d8393661737e3a73b5d1b1c6f7d814c64fa2a"
 dependencies = [
  "arrow 57.3.1",
- "arrow-schema 57.3.2",
+ "arrow-schema 57.3.3",
  "async-trait",
  "bytes",
  "bzip2",
@@ -2692,7 +2692,7 @@ checksum = "26b04181cffefd632e57acfc233ed239626863682dd8bb30ab366293f441bba8"
 dependencies = [
  "abi_stable",
  "arrow 57.3.1",
- "arrow-schema 57.3.2",
+ "arrow-schema 57.3.3",
  "async-ffi",
  "async-trait",
  "datafusion-catalog",
@@ -2721,7 +2721,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "07356c94118d881130dd0ffbff127540407d969c8978736e324edcd6c41cd48f"
 dependencies = [
  "arrow 57.3.1",
- "arrow-buffer 57.3.2",
+ "arrow-buffer 57.3.3",
  "base64 0.22.1",
  "blake2",
  "blake3",
@@ -2786,7 +2786,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "552f8d92e4331ee91d23c02d12bb6acf32cbfd5215117e01c0fb63cd4b15af1a"
 dependencies = [
  "arrow 57.3.1",
- "arrow-ord 57.3.1",
+ "arrow-ord 57.3.3",
  "datafusion-common",
  "datafusion-doc",
  "datafusion-execution",
@@ -2960,8 +2960,8 @@ checksum = "68253dc0ee5330aa558b2549c9b0da5af9fc17d753ae73022939014ad616fc28"
 dependencies = [
  "ahash 0.8.12",
  "arrow 57.3.1",
- "arrow-ord 57.3.1",
- "arrow-schema 57.3.2",
+ "arrow-ord 57.3.3",
+ "arrow-schema 57.3.3",
  "async-trait",
  "datafusion-common",
  "datafusion-common-runtime",
@@ -3689,9 +3689,9 @@ checksum = "00b0228411908ca8685dba7fc2cdd70ec9990a6e753e89b6ac91a84c40fbaf4b"
 
 [[package]]
 name = "form_urlencoded"
-version = "1.2.2"
+version = "1.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cb4cb245038516f5f85277875cdaa4f7d2c9a0fa0468de06ed190163b1581fcf"
+checksum = "afa489199eaffb1211795df1c6236ce1ad0d41a6fa45250add73e3b02420f06e"
 dependencies = [
  "percent-encoding",
 ]
@@ -3903,9 +3903,9 @@ version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "dc1cc4106ac0a0a512c398961ce95d8150475c84a84e17c4511c3643fa120a17"
 dependencies = [
- "arrow-array 57.3.1",
- "arrow-buffer 57.3.2",
- "arrow-schema 57.3.2",
+ "arrow-array 57.3.3",
+ "arrow-buffer 57.3.3",
+ "arrow-schema 57.3.3",
  "geo-traits",
  "geoarrow-schema",
  "num-traits",
@@ -3919,7 +3919,7 @@ version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e97be4e9f523f92bd6a0e0458323f4b783d073d011664decd8dbf05651704f34"
 dependencies = [
- "arrow-schema 57.3.2",
+ "arrow-schema 57.3.3",
  "geo-traits",
  "serde",
  "serde_json",
@@ -3956,10 +3956,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "746cda8efa83cd830f85b5b8ee6b60d4ceccbd0a2977e534bfd2313ff4eca615"
 dependencies = [
  "arrow-arith 57.3.1",
- "arrow-array 57.3.1",
- "arrow-buffer 57.3.2",
- "arrow-ord 57.3.1",
- "arrow-schema 57.3.2",
+ "arrow-array 57.3.3",
+ "arrow-buffer 57.3.3",
+ "arrow-ord 57.3.3",
+ "arrow-schema 57.3.3",
  "geo-traits",
  "geo-types",
  "geoarrow-array",
@@ -5160,10 +5160,10 @@ version = "0.2.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "48b7541d9bd6781e25b0dfe7d638e5a8aa7950d5cdbf86f97537b5672768f7c4"
 dependencies = [
- "arrow-array 57.3.1",
- "arrow-buffer 57.3.2",
- "arrow-data 57.3.2",
- "arrow-schema 57.3.2",
+ "arrow-array 57.3.3",
+ "arrow-buffer 57.3.3",
+ "arrow-data 57.3.3",
+ "arrow-schema 57.3.3",
  "bytemuck",
  "half",
  "serde",
@@ -5803,9 +5803,9 @@ checksum = "04744f49eae99ab78e0d5c0b603ab218f515ea8cfe5a456d7629ad883a3b6e7d"
 
 [[package]]
 name = "ordered-float"
-version = "2.10.1"
+version = "3.9.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "68f19d67e5a2795c94e73e0bb1cc1a7edeb2e28efd39e2e1c9b7a40c1108b11c"
+checksum = "f1e1c390732d15f1d48471625cd92d154e66db2c56645e29a9cd26f4699f72dc"
 dependencies = [
  "num-traits",
 ]
@@ -5860,18 +5860,18 @@ dependencies = [
 
 [[package]]
 name = "parquet"
-version = "57.3.1"
+version = "57.3.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2e832c6aa20310fc6de7ea5a3f4e20d34fd83e3b43229d32b81ffe5c14d74692"
+checksum = "a0e2e41167a6280b89c982901f276394e8fd17158cc913b7784401a129e16a5c"
 dependencies = [
  "ahash 0.8.12",
- "arrow-array 57.3.1",
- "arrow-buffer 57.3.2",
- "arrow-cast 57.3.1",
- "arrow-data 57.3.2",
+ "arrow-array 57.3.3",
+ "arrow-buffer 57.3.3",
+ "arrow-cast 57.3.3",
+ "arrow-data 57.3.3",
  "arrow-ipc",
- "arrow-schema 57.3.2",
- "arrow-select 57.3.1",
+ "arrow-schema 57.3.3",
+ "arrow-select 57.3.3",
  "base64 0.22.1",
  "brotli",
  "bytes",
@@ -5898,11 +5898,11 @@ dependencies = [
 
 [[package]]
 name = "parquet-geospatial"
-version = "57.3.1"
+version = "57.3.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "773c0fe6df4b22cec393bb78ebc81f052f14157d2862d6d85edc2a0b0d6536a6"
+checksum = "6613102b4d5e5fa4132bae429362740b4c3c6b273472a8be40691d6d886343fc"
 dependencies = [
- "arrow-schema 57.3.2",
+ "arrow-schema 57.3.3",
  "geo-traits",
  "serde",
  "serde_json",
@@ -6475,7 +6475,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b570b25f7617e43d59005d0990ccb79e950a423952cea19671b7a876da390adf"
 dependencies = [
  "anyhow",
- "itertools 0.14.0",
+ "itertools 0.11.0",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
@@ -6572,12 +6572,12 @@ version = "0.16.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "03a08a376a6bbcb28f19122b901ca9ecb9fb7d8d677e886e0e13cd0101d99be4"
 dependencies = [
- "arrow-array 57.3.1",
- "arrow-buffer 57.3.2",
- "arrow-cast 57.3.1",
- "arrow-data 57.3.2",
- "arrow-schema 57.3.2",
- "arrow-select 57.3.1",
+ "arrow-array 57.3.3",
+ "arrow-buffer 57.3.3",
+ "arrow-cast 57.3.3",
+ "arrow-data 57.3.3",
+ "arrow-schema 57.3.3",
+ "arrow-select 57.3.3",
  "chrono",
  "chrono-tz",
  "half",
@@ -7448,9 +7448,9 @@ name = "sedona"
 version = "0.4.1"
 source = "git+https://github.com/apache/sedona-db?tag=apache-sedona-db-0.4.1#c9e41f8478856edcb3a995ecd3b2a8a91aa8f81e"
 dependencies = [
- "arrow-array 57.3.1",
- "arrow-buffer 57.3.2",
- "arrow-schema 57.3.2",
+ "arrow-array 57.3.3",
+ "arrow-buffer 57.3.3",
+ "arrow-schema 57.3.3",
  "async-trait",
  "aws-config",
  "aws-credential-types",
@@ -7505,8 +7505,8 @@ name = "sedona-datasource"
 version = "0.4.1"
 source = "git+https://github.com/apache/sedona-db?tag=apache-sedona-db-0.4.1#c9e41f8478856edcb3a995ecd3b2a8a91aa8f81e"
 dependencies = [
- "arrow-array 57.3.1",
- "arrow-schema 57.3.2",
+ "arrow-array 57.3.3",
+ "arrow-schema 57.3.3",
  "async-trait",
  "datafusion",
  "datafusion-catalog",
@@ -7528,9 +7528,9 @@ name = "sedona-expr"
 version = "0.4.1"
 source = "git+https://github.com/apache/sedona-db?tag=apache-sedona-db-0.4.1#c9e41f8478856edcb3a995ecd3b2a8a91aa8f81e"
 dependencies = [
- "arrow-array 57.3.1",
- "arrow-buffer 57.3.2",
- "arrow-schema 57.3.2",
+ "arrow-array 57.3.3",
+ "arrow-buffer 57.3.3",
+ "arrow-schema 57.3.3",
  "datafusion-common",
  "datafusion-execution",
  "datafusion-expr",
@@ -7548,9 +7548,9 @@ name = "sedona-functions"
 version = "0.4.1"
 source = "git+https://github.com/apache/sedona-db?tag=apache-sedona-db-0.4.1#c9e41f8478856edcb3a995ecd3b2a8a91aa8f81e"
 dependencies = [
- "arrow-array 57.3.1",
- "arrow-buffer 57.3.2",
- "arrow-schema 57.3.2",
+ "arrow-array 57.3.3",
+ "arrow-buffer 57.3.3",
+ "arrow-schema 57.3.3",
  "datafusion-common",
  "datafusion-expr",
  "geo-traits",
@@ -7580,8 +7580,8 @@ name = "sedona-geo"
 version = "0.4.1"
 source = "git+https://github.com/apache/sedona-db?tag=apache-sedona-db-0.4.1#c9e41f8478856edcb3a995ecd3b2a8a91aa8f81e"
 dependencies = [
- "arrow-array 57.3.1",
- "arrow-schema 57.3.2",
+ "arrow-array 57.3.3",
+ "arrow-schema 57.3.3",
  "datafusion-common",
  "datafusion-expr",
  "geo 0.31.0",
@@ -7644,8 +7644,8 @@ name = "sedona-geoparquet"
 version = "0.4.1"
 source = "git+https://github.com/apache/sedona-db?tag=apache-sedona-db-0.4.1#c9e41f8478856edcb3a995ecd3b2a8a91aa8f81e"
 dependencies = [
- "arrow-array 57.3.1",
- "arrow-schema 57.3.2",
+ "arrow-array 57.3.3",
+ "arrow-schema 57.3.3",
  "async-trait",
  "bytes",
  "chrono",
@@ -7691,7 +7691,7 @@ name = "sedona-query-planner"
 version = "0.4.1"
 source = "git+https://github.com/apache/sedona-db?tag=apache-sedona-db-0.4.1#c9e41f8478856edcb3a995ecd3b2a8a91aa8f81e"
 dependencies = [
- "arrow-schema 57.3.2",
+ "arrow-schema 57.3.3",
  "async-trait",
  "datafusion",
  "datafusion-common",
@@ -7710,9 +7710,9 @@ name = "sedona-raster"
 version = "0.4.1"
 source = "git+https://github.com/apache/sedona-db?tag=apache-sedona-db-0.4.1#c9e41f8478856edcb3a995ecd3b2a8a91aa8f81e"
 dependencies = [
- "arrow-array 57.3.1",
- "arrow-buffer 57.3.2",
- "arrow-schema 57.3.2",
+ "arrow-array 57.3.3",
+ "arrow-buffer 57.3.3",
+ "arrow-schema 57.3.3",
  "async-trait",
  "datafusion-common",
  "sedona-common",
@@ -7724,9 +7724,9 @@ name = "sedona-raster-functions"
 version = "0.4.1"
 source = "git+https://github.com/apache/sedona-db?tag=apache-sedona-db-0.4.1#c9e41f8478856edcb3a995ecd3b2a8a91aa8f81e"
 dependencies = [
- "arrow-array 57.3.1",
- "arrow-buffer 57.3.2",
- "arrow-schema 57.3.2",
+ "arrow-array 57.3.3",
+ "arrow-buffer 57.3.3",
+ "arrow-schema 57.3.3",
  "async-trait",
  "datafusion-common",
  "datafusion-expr",
@@ -7746,9 +7746,9 @@ name = "sedona-raster-gdal"
 version = "0.4.1"
 source = "git+https://github.com/apache/sedona-db?tag=apache-sedona-db-0.4.1#c9e41f8478856edcb3a995ecd3b2a8a91aa8f81e"
 dependencies = [
- "arrow-array 57.3.1",
- "arrow-buffer 57.3.2",
- "arrow-schema 57.3.2",
+ "arrow-array 57.3.3",
+ "arrow-buffer 57.3.3",
+ "arrow-schema 57.3.3",
  "async-trait",
  "datafusion-common",
  "datafusion-expr",
@@ -7769,8 +7769,8 @@ name = "sedona-schema"
 version = "0.4.1"
 source = "git+https://github.com/apache/sedona-db?tag=apache-sedona-db-0.4.1#c9e41f8478856edcb3a995ecd3b2a8a91aa8f81e"
 dependencies = [
- "arrow-array 57.3.1",
- "arrow-schema 57.3.2",
+ "arrow-array 57.3.3",
+ "arrow-schema 57.3.3",
  "datafusion-common",
  "lru",
  "sedona-common",
@@ -7783,9 +7783,9 @@ name = "sedona-testing"
 version = "0.4.1"
 source = "git+https://github.com/apache/sedona-db?tag=apache-sedona-db-0.4.1#c9e41f8478856edcb3a995ecd3b2a8a91aa8f81e"
 dependencies = [
- "arrow-array 57.3.1",
- "arrow-cast 57.3.1",
- "arrow-schema 57.3.2",
+ "arrow-array 57.3.3",
+ "arrow-cast 57.3.3",
+ "arrow-schema 57.3.3",
  "datafusion-common",
  "datafusion-expr",
  "datafusion-physical-expr",
@@ -7808,8 +7808,8 @@ name = "sedona-tg"
 version = "0.4.1"
 source = "git+https://github.com/apache/sedona-db?tag=apache-sedona-db-0.4.1#c9e41f8478856edcb3a995ecd3b2a8a91aa8f81e"
 dependencies = [
- "arrow-array 57.3.1",
- "arrow-schema 57.3.2",
+ "arrow-array 57.3.3",
+ "arrow-schema 57.3.3",
  "cc",
  "datafusion-common",
  "datafusion-expr",
@@ -7876,8 +7876,8 @@ version = "0.13.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "038967a6dda16f5c6ca5b6e1afec9cd2361d39f0db681ca338ac5f0ccece6469"
 dependencies = [
- "arrow-array 57.3.1",
- "arrow-schema 57.3.2",
+ "arrow-array 57.3.3",
+ "arrow-schema 57.3.3",
  "bytemuck",
  "chrono",
  "half",
@@ -8742,13 +8742,14 @@ dependencies = [
 
 [[package]]
 name = "thrift"
-version = "0.17.0"
+version = "0.23.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7e54bc85fc7faa8bc175c4bab5b92ba8d9a3ce893d0e9f42cc455c8ab16a9e09"
+checksum = "1f650151e44bb59950b3adf32de0064813d1148f34f4884b7f5b539f29596859"
 dependencies = [
  "byteorder",
  "integer-encoding",
  "ordered-float",
+ "uuid",
 ]
 
 [[package]]
@@ -9397,9 +9398,9 @@ dependencies = [
 
 [[package]]
 name = "url"
-version = "2.5.8"
+version = "2.5.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ff67a8a4397373c3ef660812acab3268222035010ab8680ec4215f38ba3d0eed"
+checksum = "f00cd2407bb42c0ef17be88d4cf020f5cceffd121665bac9b8b9493a369b3b1a"
 dependencies = [
  "form_urlencoded",
  "idna",
