@@ -78,8 +78,10 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 
 #### rstar 0.14
 
-- [ ] Move `rstar` in the workspace `Cargo.toml` to `0.14`
-- [ ] Run `cargo test -p session_crossings`, which builds the `RTree` in `src/matching.rs`
+- [x] Move `rstar` in the workspace `Cargo.toml` to `0.14`
+- [x] Run `cargo test -p session_crossings`, which builds the `RTree` in `src/matching.rs` — ran
+  through `cargo nextest run --profile no-docker`, since the `geo` test target needs a filled
+  store and only `just test-geo` runs it
 
 #### nmea 0.8
 

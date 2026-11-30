@@ -88,7 +88,7 @@ geo = "0.32"
 geo-traits = "0.3"
 a5 = "=1.0.0"
 itertools = "0.15"
-rstar = "0.13"
+rstar = "0.14"
 chrono = { version = "0.4", features = ["serde"] }
 pyo3 = "0.28"
 # 0.16 is the pyo3-arrow release built against arrow 57, so the tables it hands over from
