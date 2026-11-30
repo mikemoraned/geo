@@ -13,13 +13,39 @@ before the next arrow generation:
 
 ### Decisions
 
-- **heapless 0.8 stays in the lock until geo moves.** rstar 0.12 reaches the lock through geo
-  0.31 and 0.32, and `sedona-geo` 0.4.1 resolves geo 0.31. The upgrade removes heapless 0.8 from
-  the crates the repo pins, not from the lock.
-- **The nmea move needs a device build.** The device shares `crates/predictor`, and its own lock
-  in `crates/platform/m5/m5plus` holds nmea 0.7. heapless 0.8 also reaches the device through
-  embassy-sync and mipidsi, which the move leaves in place. `just audit` reads only the
-  workspace lock.
+Decisions taken before starting, as each changes what gets built. Confirmed 2026-11-30.
+
+- **heapless 0.8 stays in the lock until geo and SedonaDB move.** rstar 0.12 reaches the lock
+  through geo 0.31 and 0.32, and `sedona-geo` 0.4.1 resolves geo 0.31. `sedona-geo-generic-alg`
+  0.4.1 also pins rstar 0.13. The upgrade removes heapless 0.8 from the crates the repo pins, not
+  from the lock.
+- **heapless 0.6.1 and 0.7.17, and atomic-polyfill, stay in the lock and are never built.** geo-types
+  0.7.19 lists rstar 0.8 to 0.11 as optional dependencies, and the lock records them although no
+  feature turns them on. Their advisories are warnings, so they leave `just audit`'s exit code
+  alone.
+- **rkyv 0.7.46 is in the lock only through a weak feature.** duckdb 1.10501 pulls rust_decimal,
+  and rust_decimal's `std` feature names `rkyv?/std`. Cargo locks a weak dependency without
+  building it. duckdb 1.20001 lists rust_decimal as optional, so the move can drop rkyv from the
+  lock.
+- **If rkyv stays, `.cargo/audit.toml` ignores RUSTSEC-2026-0235.** The ignore cites the weak
+  feature, so `just audit` fails only on a crate the build compiles. The alternative, leaving it
+  flagged, keeps the audit failing until rust_decimal or duckdb drops the feature.
+- **The duckdb move swaps arrow 58 for arrow 60, and adds no arrow generation.** duckdb 1.20001
+  builds on arrow 60, and duckdb 1.10501 is the only crate on arrow 58. The multi-engine test reads
+  rows through duckdb's SQL API and never passes an arrow array between generations.
+- **The engine is already DuckDB 2.0.** The workspace links Homebrew's libduckdb, which is 2.0.0, so
+  the Rust bindings move from 1.5.1 to 2.0.1 without the engine changing.
+- **Homebrew's DuckDB moves to 2.0.1 before the bindings do.** Homebrew carries 2.0.1, so the
+  bindings, the engine they link, and the Python package all land on one release.
+- **medallion-py's dev `duckdb` moves to 2.0.1 too.** The Python tests then read the store with the
+  engine the Rust test links. Leaving it waits for an upgrades slice and keeps two engines in the
+  tests.
+- **Each upgrade is a commit of its own.** duckdb, the Python duckdb, rstar, and nmea each land
+  separately, so a regression bisects to one move.
+- **The nmea move needs a device build and a flash.** The device shares `crates/predictor`, and its
+  own lock in `crates/platform/m5/m5plus` holds nmea 0.7. heapless 0.8 also reaches the device
+  through embassy-sync and mipidsi, which the move leaves in place. `just audit` reads only the
+  workspace lock. The flash checks the parser on live sentences from the receiver.
 
 #### Rejected / deferred
 
@@ -33,11 +59,37 @@ before the next arrow generation:
   paste, pin-utils, generational-arena, bincode, proc-macro-error, unsafe-libyaml, and
   astral-tokio-tar. They wait for an upgrades slice.
 
-#### Open questions
+### Tasks
 
-- **Whether DuckDB 2.0 changes what the store relies on.** duckdb 1.20001 is DuckDB 2.0.1, and
-  [2026-11-15-duckdb-types.md](2026-11-15-duckdb-types.md) records how DuckDB 2.0.0 reads the
-  store's types through the Python package. The workspace's Rust crate is on DuckDB 1.5.1.
-- **Where rkyv 0.7.46, atomic-polyfill, and heapless 0.6.1 and 0.7.17 come from.** All four are in
-  the workspace lock, and `cargo tree` finds no path to any of them. The answer decides whether
-  this slice can clear the rkyv advisory, RUSTSEC-2026-0235.
+#### duckdb 1.20001
+
+- [ ] Run `brew upgrade duckdb` to reach 2.0.1 — yours, outside the sandbox
+- [ ] Move `duckdb` in the workspace `Cargo.toml` to `1.20001`
+- [ ] Run `cargo test -p medallion --test multi_engine`
+- [ ] Confirm that zip 6.0.0 and arrow 58 have left `Cargo.lock`, and check whether rkyv has
+- [ ] If rkyv stays, add `.cargo/audit.toml` ignoring RUSTSEC-2026-0235, with the weak feature as
+  its reason
+
+#### duckdb 2.0.1 in medallion-py
+
+- [ ] Move the dev `duckdb` pin in `crates/medallion-py/pyproject.toml` to `2.0.1`
+- [ ] Run `just test-python`, which covers `tests/test_write_silver.py`
+
+#### rstar 0.14
+
+- [ ] Move `rstar` in the workspace `Cargo.toml` to `0.14`
+- [ ] Run `cargo test -p session_crossings`, which builds the `RTree` in `src/matching.rs`
+
+#### nmea 0.8
+
+- [ ] Move `nmea` in `crates/predictor/Cargo.toml` to `0.8`, and fix `src/parser.rs` for any API
+  change
+- [ ] Run `cargo test -p predictor`
+- [ ] Run `cargo update -p nmea` in `crates/platform/m5/m5plus`, then `just m5plus-build`
+- [ ] Flash with `just m5plus-flash`, and paste back the boot log with fixes parsed — yours
+
+#### Wrap-up
+
+- [ ] Check free disk before the workspace test build, as `working-with-claude.md` sets out
+- [ ] Run `just test-no-docker`, then `just test` for the Docker tests — yours
+- [ ] Run `just audit`, and confirm that only the pyo3 and quick-xml vulnerabilities remain
