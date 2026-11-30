@@ -82,7 +82,7 @@ We may not need all of the above to be ready for the Fosdem submission, but we s
 ### Decisions
 
 Decisions taken before starting, as each changes what gets built. Confirmed 2026-11-28, and the
-page templates 2026-11-30.
+page templates and the release version 2026-11-30.
 
 - **The site moves to `lookout.houseofmoran.io`, origin included.** The domain is a certificate
   on the existing `lookout-hom` fly app, and `LOOKOUT_ORIGIN` names it. A passkey works only on
@@ -106,6 +106,17 @@ page templates 2026-11-30.
 - **The site and the proposal come before the posts.** The submission deadline is midnight
   Brussels time on 30 November 2026. The proposal needs a stable link more than it needs the
   new posts.
+- **The workspace carries one version, `1.0.0-alpha.1`, and every member inherits it.**
+  `[workspace.package]` in `Cargo.toml` sets it, and each member's manifest says
+  `version.workspace = true`. The version names the whole system, so no crate keeps a version of its
+  own. SemVer spells V1 alpha1 as `1.0.0-alpha.1`.
+- **Each page's footer shows the version and the git hash, as `1.0.0-alpha.1 (54a4cbaa)`.** The
+  server reads the version from `CARGO_PKG_VERSION` at build time, beside `GIT_HASH`. `/version`
+  keeps answering with the hash alone.
+- **The version moves by hand, in one edit to `Cargo.toml`.** No crate is published, so a release
+  tool would only rewrite one line.
+- **The posts name the version as the site does, written by hand.** Each post states the version
+  it was written at, so a later release leaves it unchanged.
 
 #### Rejected / deferred
 
@@ -115,6 +126,12 @@ page templates 2026-11-30.
   support turned up. It returns as a slice of its own.
 - **MiniJinja.** Rejected. It renders templates at runtime, so a mistake surfaces only when a page
   is served. It returns if editing a page without a rebuild comes to matter.
+- **Showing the version as `V1 alpha1`.** Rejected. Reformatting SemVer for display takes code
+  of its own, and the footer would then show a string found nowhere in the source.
+- **A version on the device.** Deferred. `m5plus` is a workspace of its own, so it cannot inherit
+  the version, and its panel shows none. It returns when the panel shows a version.
+- **A release tool, such as `cargo-release`.** Rejected with publishing. It returns if a crate is
+  published.
 
 #### Open questions
 
@@ -169,6 +186,20 @@ Only after the index's visit counts in Plausible.
 - [x] Test over HTTP that every page carries the Plausible snippet, the About link, and the
   version
 - [x] Describe the templates and the server-rendered version in `docs/web.md`
+
+#### The release version
+
+- [ ] Set `version = "1.0.0-alpha.1"` under `[workspace.package]` in `Cargo.toml`, and replace
+  `version = "0.1.0"` with `version.workspace = true` in each member's manifest
+- [ ] Render the footer in `crates/server/templates/footer.html` as
+  `version: 1.0.0-alpha.1 (<git hash>)`, from `CARGO_PKG_VERSION` and `GIT_HASH`
+- [ ] Extend `crates/server/tests/server/pages.rs` to check every page shows `1.0.0-alpha.1`
+  beside the hash
+- [ ] State in `docs/web.md` that the footer shows the workspace version, and in the server README
+  where it comes from
+- [ ] Deploy with `just deploy`, and check the footer on `https://lookout.houseofmoran.io`
+- [ ] Replace `V1 alpha1` with `1.0.0-alpha.1` in `web/content/posts/2026-11-21.md`,
+  `2026-11-22.md`, and `2026-11-28.md`
 
 #### Wrap-up
 
