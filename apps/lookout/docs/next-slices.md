@@ -27,6 +27,8 @@ Based on live usage of the App when travelling to Dundee from Edinburgh we now n
 2. Better positional accuracy: we've always known that using raw GPS positions is not a good long-term plan, and we also don't need to just do that. It's becoming needed now that we have a more accurate LightCone Predictor as innaccuracy in the base of the LightCone means it can exclude real passes.
 3. Continuous position update: we know we are likely moving even if we haven't received a recent GPS sample. We should update display of position, and related predictions, based on this.
 
+We also need to add a blog post describing this to geo.houseofmoran.io as part of the Lookout devblog.
+
 ### Straw Man
 
 #### Short-term position memory
