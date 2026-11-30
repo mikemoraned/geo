@@ -117,7 +117,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 
 #### The posts
 
-- [ ] Finish the points of interest post, `web/content/posts/2026-11-28.md`, cutting the text it
+- [x] Finish the points of interest post, `web/content/posts/2026-11-28.md`, cutting the text it
   repeats from 2026-11-22, and clear its `draft` flag
 - [ ] Outline the evaluation post, and choose which `notebooks/evaluation/` cells it captures
 - [ ] Capture the evaluation pictures into `web/static/images/lookout/`
