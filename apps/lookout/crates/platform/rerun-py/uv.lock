@@ -47,7 +47,7 @@ source = { directory = "../../medallion-py" }
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "duckdb", specifier = "==1.5.5" },
+    { name = "duckdb", specifier = "==2.0.1" },
     { name = "geopandas", specifier = "==1.1.4" },
     { name = "pyarrow", specifier = "==25.0.0" },
     { name = "pytest", specifier = ">=9" },
