@@ -13,7 +13,8 @@ function introduce(count) {
     : plural(Math.round(WATCH_EACH_SESSION_MS / 1_000), "second");
   const journeys = plural(count, "journey");
   document.querySelector("#intro").textContent =
-    `${journeys[0].toUpperCase()}${journeys.slice(1)}, replayed. ` +
+    `${journeys[0].toUpperCase()}${journeys.slice(1)} recorded on trains, ` +
+    "replayed to show what Lookout sees coming up. " +
     `Each takes ${each} to replay, and ` +
     `${count === 1 ? "it runs" : "they run in turn"} for as long as this is left open.`;
 }
