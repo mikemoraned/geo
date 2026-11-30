@@ -150,7 +150,7 @@ page templates 2026-11-30.
 - [x] Link the 2026-11-21 post as About in the text of `crates/server/static/index.html`, and in
   every page's footer
 - [x] State in `docs/web.md` that every page reports to Plausible and links to the About post
-- [ ] Deploy with `just deploy`, check that Plausible counts a visit to the index, and register
+- [x] Deploy with `just deploy`, check that Plausible counts a visit to the index, and register
   each recording device's passkey on the new origin
 
 #### Page templates
@@ -173,4 +173,4 @@ Only after the index's visit counts in Plausible.
 #### Wrap-up
 
 - [ ] Build the blog with `zola build` in `web/`, and follow each new post's links
-- [ ] Open each page of `https://lookout.houseofmoran.io`, and check that Plausible counts the visit
+- [x] Open each page of `https://lookout.houseofmoran.io`, and check that Plausible counts the visit
