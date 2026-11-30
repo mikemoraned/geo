@@ -63,12 +63,12 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 
 #### duckdb 1.20001
 
-- [ ] Run `brew upgrade duckdb` to reach 2.0.1 — yours, outside the sandbox
-- [ ] Move `duckdb` in the workspace `Cargo.toml` to `1.20001`
-- [ ] Run `cargo test -p medallion --test multi_engine`
-- [ ] Confirm that zip 6.0.0 and arrow 58 have left `Cargo.lock`, and check whether rkyv has
-- [ ] If rkyv stays, add `.cargo/audit.toml` ignoring RUSTSEC-2026-0235, with the weak feature as
-  its reason
+- [x] Run `brew upgrade duckdb` to reach 2.0.1 — yours, outside the sandbox
+- [x] Move `duckdb` in the workspace `Cargo.toml` to `1.20001`
+- [x] Run `cargo test -p medallion --test multi_engine`
+- [x] Confirm that zip 6.0.0 and arrow 58 have left `Cargo.lock`, and check whether rkyv has
+- [-] If rkyv stays, add `.cargo/audit.toml` ignoring RUSTSEC-2026-0235, with the weak feature as
+  its reason — moot: duckdb 1.20001 drops rust_decimal, and rkyv with it
 
 #### duckdb 2.0.1 in medallion-py
 

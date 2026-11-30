@@ -69,7 +69,7 @@ serde_arrow = { version = "0.13", features = ["arrow-57"] }
 # DuckDB, in-process, for the multi-engine invariant test. Links the system libduckdb
 # (`brew install duckdb`) rather than compiling a bundled copy, which needs a full C++
 # toolchain and minutes of build time on every clean build.
-duckdb = "1.105"
+duckdb = "1.20001"
 dirs = "6"
 futures = "0.3"
 md5 = "0.7"
