@@ -95,6 +95,12 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 
 #### Wrap-up
 
-- [ ] Check free disk before the workspace test build, as `working-with-claude.md` sets out
+- [x] Check free disk before the workspace test build, as `working-with-claude.md` sets out
 - [ ] Run `just test-no-docker`, then `just test` for the Docker tests — yours
-- [ ] Run `just audit`, and confirm that only the pyo3 and quick-xml vulnerabilities remain
+- [x] Run `just audit`, and confirm that only the pyo3 and quick-xml vulnerabilities remain
+
+### Pending refactors
+
+- [ ] Give `session_rows` the `store` fixture's root in `crates/evaluation-py/tests/test_bootstrap.py`.
+  Its `summary` fixture passes no `root`, so it reads the store in the repo, and fails with
+  `dataset train_session_crossing_v1 in silver does not exist` in a checkout without one
