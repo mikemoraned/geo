@@ -126,12 +126,13 @@ page templates and the release version 2026-11-30, and the evaluation posts 2026
 - **The posts' notebooks only read the runs in gold.** They illustrate what was done, and replay,
   score, or derive nothing. The posts' numbers then equal those in `docs/evaluations/`. A figure
   that needs data no run holds is raised as a gap, not computed in the notebook.
-- **A movie shows the Motis capture's trains moving across Germany.** A lonboard `TripsLayer`
-  animates in the CrowFlies notebook, each train a dot with a fading trail, and the user records
-  the screen. A day plays in 30 seconds: at 30 frames a second, each frame steps 96 seconds. The
-  samples are thinned to one a minute per train, about 2 million points over the capture. Rendering
-  frames to a file with matplotlib and ffmpeg is the alternative, kept for if the movie needs
-  regenerating.
+- **A movie shows the Motis capture's trains moving across Germany, on 18 and 19 October.** Those
+  are the two days the evaluation's sessions come from. A lonboard `TripsLayer` in the CrowFlies
+  notebook draws each train as a dot with a ten-minute trail, and the user records the screen. A
+  marimo timer drives it, since lonboard's own `animate` control is an ipywidget that marimo cannot
+  show: every 0.1 seconds it steps the layer 288 seconds, so a day plays in 30 seconds. Each train
+  keeps one position a minute, 2.4 million over the two days. Rendering frames to a file with
+  matplotlib and ffmpeg is the alternative, kept for if the movie needs regenerating.
 - **The view draws the cone.** The browser's picture shows the heading and half-width LightCone
   filters by, so a reader of the second post sees the filter at work on `/live` and `/kiosk`.
 
@@ -157,9 +158,6 @@ page templates and the release version 2026-11-30, and the evaluation posts 2026
 - **What each post's pictures come from.** The water crossings notebooks are in
   `notebooks/water_crossings/`, and the evaluation ones in `notebooks/evaluation/`. The outline of
   each post decides which cells it captures, and whether a notebook needs extending first.
-- **Which day the movie shows.** Realtime fell to 0% during 20 October, so later days show trains
-  running to the timetable. 18 and 19 October hold realtime. The notebook offers a day to choose,
-  starting on 19 October.
 - **Which examples the LightCone post uses.** `notebooks/evaluation/explore8.py` finds where
   LightCone beats CrowFlies and where it loses. Its findings decide the examples.
 
@@ -171,35 +169,32 @@ it goes wrong. Each step is a cell with a small result beside it, and each figur
 for the post. Every cell reads the store: the sessions in silver, and the runs of
 `docs/evaluations/2026-11-10-crow-flies-radius.md` in gold, which include the oracle.
 
-1. **The sessions.** Train sessions from the Motis capture, by country: their count, their hours,
-   and each session's share of realtime positions. *Figure: the realtime share as a histogram,
-   with the 90% filter marked.*
-2. **One session.** One session from those runs: its route and the crossings it passes. *Figure: a
-   map of the route, its samples, and its passes.*
-3. **A day of trains.** Every train session of one chosen day, thinned to a sample a minute, as a
-   `TripsLayer` with a fading trail. *Movie: the day played in 30 seconds, recorded from the
-   screen.*
-4. **A pass.** One approach to one crossing: the samples within the match radius, and the nearest
-   one, which gives the pass its instant. *Figure: distance to the crossing against time, with the
-   match radius and the pass marked.*
-5. **The score of a notification.** The stored outcomes of one CrowFlies run, each credit against
+1. **The sessions.** Train sessions from the Motis capture, by day: their count, and how many
+   reach 90% realtime. *Figure: the realtime share as a histogram, with the 90% filter marked.*
+2. **Two days of trains.** Every train on 18 and 19 October, one position a minute, as a
+   `TripsLayer` with a ten-minute trail and a marimo timer as its player. *Movie: the two days
+   played in a minute, recorded from the screen.*
+3. **One session.** A session from those runs, chosen from those with 5 to 15 passes: its route,
+   its samples, and the crossings it passes. *Figure: a map of the route, its samples, and its
+   passes, each ringed by its match radius.*
+4. **A pass.** One pass of the session: the session's samples near the crossing, the match radius,
+   and the sample at the pass's instant. *Figure: a map of the pass.*
+5. **The score of a notification.** The stored outcomes of one CrowFlies run, each score against
    its lead. They trace the hit window, the ramp, the floor, and the last-moment credit. *Figure:
-   credit against lead.* The examples table in `docs/evaluation.md` sits beside it.
+   score against lead,* beside the rule as a table.
 6. **The oracle and CrowFlies on one session.** The session's transitions under each, rebuilt
-   from the runs' episodes with `transitions_of`, with each crossing's state over time. *Figure: a timeline per crossing, out of reach, candidate, alerted,
-   and passed, one panel per predictor.*
+   from the runs' episodes with `transitions_of`. *Figure: each crossing's state over time,
+   candidate, alerted, and passed, one panel per predictor.*
 7. **The measures.** Precision, recall, false alarms per hour, and F0.5, with intervals, for the
-   oracle and for CrowFlies at each radius, from the runs in
-   `docs/evaluations/2026-11-10-crow-flies-radius.md`. *Table.*
+   oracle and for CrowFlies at each radius. *Table.*
 8. **The radius sweep.** *Figure: precision against recall for each radius, with the oracle at
-   (1, 1) and curves of equal F0.5.* *Figure: false alarms per hour against radius.*
-9. **The intervals.** The same measure over 1,000 sessions and over every session. *Figure: each
-   measure with its interval, showing the interval narrow as sessions grow.*
+   (1, 1) and curves of equal F0.5,* and *false alarms per hour against radius.*
+9. **The intervals.** 1, 2, and 3 km over 1,000 sessions and over all 34,521. *Figure: precision,
+   recall, and F0.5 with their intervals, narrowing as sessions grow.*
 10. **The lead.** *Figure: the lead of credited notifications as a histogram, CrowFlies against
-   the oracle's fixed 5 minutes.*
-11. **Where CrowFlies goes wrong.** The false alarms by crossing, as
-    `notebooks/evaluation/explore4.py` maps them. *Figure: a map of false alarms per crossing,*
-    which sets up the second post.
+    the oracle's fixed 5 minutes.*
+11. **Where CrowFlies goes wrong.** The false alarms by crossing. *Figure: a map of false alarms
+    per crossing,* which sets up the second post.
 
 ### Tasks
 
@@ -225,8 +220,9 @@ Focus on: deriving and evaluating the simplest possible predictor: CrowFlies. Th
 
 - [ ] Build `notebooks/evaluation/crow_flies_post.py` with the user in a live session, cell by
   cell, as [The CrowFlies notebook](#the-crowflies-notebook) sets out
+  - Built overnight without review at each cell, at the user's request. Ticks once reviewed.
 - [ ] Choose the figures the post uses, and capture them into `web/static/images/lookout/`
-- [ ] Record the day of trains from the notebook's `TripsLayer`, and add the movie to
+- [ ] Record the two days of trains from the notebook's `TripsLayer`, and add the movie to
   `web/static/images/lookout/` — yours to do
 - [ ] Draft the post in `web/content/posts/`: evaluation first, the Motis sessions as ground truth,
   scoring, the measures and the bootstrap, and CrowFlies against the oracle
