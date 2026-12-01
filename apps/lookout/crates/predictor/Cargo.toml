@@ -10,7 +10,7 @@ chrono = { version = "0.4", default-features = false, features = ["std", "serde"
 domain = { workspace = true }
 geo-types = { workspace = true, features = ["serde"] }
 geo = { version = "0.32", default-features = false }
-nmea = "0.7"
+nmea = "0.8"
 nutype = { workspace = true }
 num-traits = { version = "0.2", default-features = false }
 serde = { version = "1", features = ["derive"] }

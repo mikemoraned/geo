@@ -85,11 +85,13 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 
 #### nmea 0.8
 
-- [ ] Move `nmea` in `crates/predictor/Cargo.toml` to `0.8`, and fix `src/parser.rs` for any API
+- [x] Move `nmea` in `crates/predictor/Cargo.toml` to `0.8`, and fix `src/parser.rs` for any API
   change
-- [ ] Run `cargo test -p predictor`
-- [ ] Run `cargo update -p nmea` in `crates/platform/m5/m5plus`, then `just m5plus-build`
-- [ ] Flash with `just m5plus-flash`, and paste back the boot log with fixes parsed — yours
+- [x] Run `cargo test -p predictor`
+- [x] Run `cargo update -p nmea` in `crates/platform/m5/m5plus`, then `just m5plus-build`
+- [-] Flash with `just m5plus-flash`, and paste back the boot log with fixes parsed — yours. Moot:
+  the device was out of reach, so the move rests on the predictor's tests, whose fixes are all
+  synthetic
 
 #### Wrap-up
 
