@@ -197,7 +197,7 @@ Only after the index's visit counts in Plausible.
   beside the hash
 - [x] State in `docs/web.md` that the footer shows the workspace version, and in the server README
   where it comes from
-- [ ] Deploy with `just deploy`, and check the footer on `https://lookout.houseofmoran.io`
+- [x] Deploy with `just deploy`, and check the footer on `https://lookout.houseofmoran.io`
 - [x] Replace `V1 alpha1` with `1.0.0-alpha.1` in `web/content/posts/2026-11-21.md`,
   `2026-11-22.md`, and `2026-11-28.md`
 
