@@ -38,6 +38,8 @@ for working practice and for the limits of this environment. Current notes:
   prefer community-governed open-source libraries and formats, such as MapLibre's, over a vendor's
 - [`.claude/memory/testing-limits.md`](.claude/memory/testing-limits.md) — Docker tests
   don't run in the sandbox, so binaries need running directly
+- [`.claude/memory/illustrating-notebooks.md`](.claude/memory/illustrating-notebooks.md) — a
+  notebook for a post only reads what the store holds, and never runs or derives anything new
 - [`.claude/memory/working-with-claude.md`](.claude/memory/working-with-claude.md) —
   committing only on explicit instruction, staging only the files the work changed, recording each step as a tree until it is
   committed, keeping a slice's decomposition to a plan the user can check, keeping formatting

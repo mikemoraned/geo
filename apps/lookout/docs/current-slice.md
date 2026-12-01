@@ -81,8 +81,8 @@ We may not need all of the above to be ready for the Fosdem submission, but we s
 
 ### Decisions
 
-Decisions taken before starting, as each changes what gets built. Confirmed 2026-11-28, and the
-page templates and the release version 2026-11-30.
+Decisions taken before starting, as each changes what gets built. Confirmed 2026-11-28, the
+page templates and the release version 2026-11-30, and the evaluation posts 2026-12-01.
 
 - **The site moves to `lookout.houseofmoran.io`, origin included.** The domain is a certificate
   on the existing `lookout-hom` fly app, and `LOOKOUT_ORIGIN` names it. A passkey works only on
@@ -117,6 +117,17 @@ page templates and the release version 2026-11-30.
   tool would only rewrite one line.
 - **The posts name the version as the site does, written by hand.** Each post states the version
   it was written at, so a later release leaves it unchanged.
+- **The evaluation post splits in two.** The first derives the simplest predictor, CrowFlies, and
+  the evaluation that measures it, against the oracle. The second adds LightCone, and shows why it
+  scores higher. One post covering both would bury the method under the comparison.
+- **The LightCone post compares like with like.** Each example shows one session past one crossing
+  under both predictors, at the settings the apps run, from their runs in gold: CrowFlies at 1 km,
+  `545e271e`, and LightCone at 1 km and 45°, `882111f4`.
+- **The posts' notebooks only read the runs in gold.** They illustrate what was done, and replay,
+  score, or derive nothing. The posts' numbers then equal those in `docs/evaluations/`. A figure
+  that needs data no run holds is raised as a gap, not computed in the notebook.
+- **The view draws the cone.** The browser's picture shows the heading and half-width LightCone
+  filters by, so a reader of the second post sees the filter at work on `/live` and `/kiosk`.
 
 #### Rejected / deferred
 
@@ -132,12 +143,51 @@ page templates and the release version 2026-11-30.
   the version, and its panel shows none. It returns when the panel shows a version.
 - **A release tool, such as `cargo-release`.** Rejected with publishing. It returns if a crate is
   published.
+- **The cone on the device's panel.** Deferred. The panel shows text, not a picture. It returns if
+  the panel draws one.
 
 #### Open questions
 
 - **What each post's pictures come from.** The water crossings notebooks are in
   `notebooks/water_crossings/`, and the evaluation ones in `notebooks/evaluation/`. The outline of
   each post decides which cells it captures, and whether a notebook needs extending first.
+- **Which examples the LightCone post uses.** `notebooks/evaluation/explore8.py` finds where
+  LightCone beats CrowFlies and where it loses. Its findings decide the examples.
+
+### The CrowFlies notebook
+
+`notebooks/evaluation/crow_flies_post.py` tells the first evaluation post's story in order: what we
+measure against, how a notification is scored, what CrowFlies scores against the oracle, and where
+it goes wrong. Each step is a cell with a small result beside it, and each figure is a candidate
+for the post. Every cell reads the store: the sessions in silver, and the runs of
+`docs/evaluations/2026-11-10-crow-flies-radius.md` in gold, which include the oracle.
+
+1. **The sessions.** Train sessions from the Motis capture, by country: their count, their hours,
+   and each session's share of realtime positions. *Figure: the realtime share as a histogram,
+   with the 90% filter marked.*
+2. **One session.** One session from those runs: its route and the crossings it passes. *Figure: a
+   map of the route, its samples, and its passes.*
+3. **A pass.** One approach to one crossing: the samples within the match radius, and the nearest
+   one, which gives the pass its instant. *Figure: distance to the crossing against time, with the
+   match radius and the pass marked.*
+4. **The score of a notification.** The stored outcomes of one CrowFlies run, each credit against
+   its lead. They trace the hit window, the ramp, the floor, and the last-moment credit. *Figure:
+   credit against lead.* The examples table in `docs/evaluation.md` sits beside it.
+5. **The oracle and CrowFlies on one session.** The session's transitions under each, rebuilt
+   from the runs' episodes with `transitions_of`, with each crossing's state over time. *Figure: a timeline per crossing, out of reach, candidate, alerted,
+   and passed, one panel per predictor.*
+6. **The measures.** Precision, recall, false alarms per hour, and F0.5, with intervals, for the
+   oracle and for CrowFlies at each radius, from the runs in
+   `docs/evaluations/2026-11-10-crow-flies-radius.md`. *Table.*
+7. **The radius sweep.** *Figure: precision against recall for each radius, with the oracle at
+   (1, 1) and curves of equal F0.5.* *Figure: false alarms per hour against radius.*
+8. **The intervals.** The same measure over 1,000 sessions and over every session. *Figure: each
+   measure with its interval, showing the interval narrow as sessions grow.*
+9. **The lead.** *Figure: the lead of credited notifications as a histogram, CrowFlies against
+   the oracle's fixed 5 minutes.*
+10. **Where CrowFlies goes wrong.** The false alarms by crossing, as
+    `notebooks/evaluation/explore4.py` maps them. *Figure: a map of false alarms per crossing,*
+    which sets up the second post.
 
 ### Tasks
 
@@ -151,9 +201,41 @@ page templates and the release version 2026-11-30.
 
 - [x] Finish the points of interest post, `web/content/posts/2026-11-28.md`, cutting the text it
   repeats from 2026-11-22, and clear its `draft` flag
-- [ ] Outline the evaluation post, and choose which `notebooks/evaluation/` cells it captures
-- [ ] Capture the evaluation pictures into `web/static/images/lookout/`
+- [-] Outline the evaluation post, and choose which `notebooks/evaluation/` cells it captures
+  - Split into the CrowFlies post and the LightCone post below
+- [-] Capture the evaluation pictures into `web/static/images/lookout/`
+  - Split into the CrowFlies post and the LightCone post below
 - [ ] Replace the `...` in the 2026-11-21 catch-up list with each post as it is published
+
+#### The CrowFlies post
+
+Focus on: deriving and evaluating the simplest possible predictor: CrowFlies. This should cover: "evaluation first development" (getting the motis data we could replay as sessions, establishing a measurement framework (scoring, precision/recall/f0.5, bootstrap), comparing CrowFlies against an oracle)
+
+- [ ] Build `notebooks/evaluation/crow_flies_post.py` with the user in a live session, cell by
+  cell, as [The CrowFlies notebook](#the-crowflies-notebook) sets out
+- [ ] Choose the figures the post uses, and capture them into `web/static/images/lookout/`
+- [ ] Draft the post in `web/content/posts/`: evaluation first, the Motis sessions as ground truth,
+  scoring, the measures and the bootstrap, and CrowFlies against the oracle
+- [ ] Link the slices and docs behind it at the post's end, as the 2026-11-22 post does
+
+#### The LightCone post
+
+Focus on: adding LightCone as a predictor that appears to do better than CrowFlies; we should do like-for-like examples which show why. As part of this, we should also update the View so that can visualise the LightCone.
+
+- [ ] Add the cone to the browser's `ViewModel` in `crates/platform/web/core/src/view.rs`: the
+  heading LightCone last took, and its half-width
+- [ ] Draw the cone as a wedge in `crates/server/static/lookout-predictor.js`, on `/live` and
+  `/kiosk`
+- [ ] Describe the cone in the picture in `docs/web.md`
+- [ ] Choose like-for-like examples from `notebooks/evaluation/explore8.py`: passes where LightCone
+  drops a CrowFlies false alarm, and passes where it misses one CrowFlies credits
+- [ ] Build `notebooks/evaluation/light_cone_post.py` with the user in a live session, reading the
+  runs of `docs/evaluations/2026-11-16-light-cone.md` from gold: each example mapped under both
+  predictors with the cone drawn, and the half-width sweep as precision, recall, and false alarms
+  per hour
+- [ ] Capture the notebook's figures, and the kiosk replaying one example with the cone, into
+  `web/static/images/lookout/`
+- [ ] Draft the post in `web/content/posts/`, and link the slices and docs behind it at its end
 
 #### lookout.houseofmoran.io
 
