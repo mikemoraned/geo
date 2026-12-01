@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Lookout — sign in{% endblock %}
+
+{% block style %}
+      button { font-size: 1.1rem; padding: 0.6rem 1.2rem; margin-right: 0.5rem; }
+      #status { font-weight: bold; }
+      #code { font-family: ui-monospace, monospace; font-size: 2rem; letter-spacing: 0.1em; user-select: all; }
+{%- endblock %}
+
+{% block body %}
+    <h1><a href="/">Lookout</a> — sign in</h1>
+    <p>Recording needs a passkey that the admin has allowed.</p>
+    <button id="signin">Sign in with a passkey</button>
+    <button id="register">Register this device</button>
+    <p id="status"></p>
+    <p id="code" hidden></p>
+    {% include "footer.html" %}
+    <script src="/signin/signin.js"></script>
+{%- endblock %}

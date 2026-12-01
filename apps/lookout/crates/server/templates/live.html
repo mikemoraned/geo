@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Lookout — live{% endblock %}
+
+{% block body %}
+    <h1><a href="/">Lookout</a> — live</h1>
+    <p>What is coming up on the railway ahead of you, from where this device is: the places
+      the line crosses water. Nearer crossings get more of the picture, and a dot on the rim is
+      as far ahead as Lookout looks.</p>
+    <lookout-predictor></lookout-predictor>
+    <p id="said"></p>
+    {% include "footer.html" %}
+    <script type="module" src="/live/live.js"></script>
+{%- endblock %}

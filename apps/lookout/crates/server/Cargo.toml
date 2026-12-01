@@ -1,6 +1,6 @@
 [package]
 name = "server"
-version = "0.1.0"
+version.workspace = true
 edition.workspace = true
 default-run = "server"
 
@@ -30,6 +30,8 @@ backon = { workspace = true }
 chrono = { workspace = true }
 serde = { workspace = true }
 uuid = { workspace = true }
+askama = "0.16"
+askama_web = { version = "0.16", features = ["axum-0.8"] }
 
 [dev-dependencies]
 domain = { workspace = true }

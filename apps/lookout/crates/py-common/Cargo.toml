@@ -1,6 +1,6 @@
 [package]
 name = "py-common"
-version = "0.1.0"
+version.workspace = true
 edition.workspace = true
 
 # It links pyo3, so a test binary of it has no interpreter to run in and aborts on start.

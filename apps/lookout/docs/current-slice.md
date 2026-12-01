@@ -81,7 +81,8 @@ We may not need all of the above to be ready for the Fosdem submission, but we s
 
 ### Decisions
 
-Decisions taken before starting, as each changes what gets built. Confirmed 2026-11-28.
+Decisions taken before starting, as each changes what gets built. Confirmed 2026-11-28, and the
+page templates and the release version 2026-11-30.
 
 - **The site moves to `lookout.houseofmoran.io`, origin included.** The domain is a certificate
   on the existing `lookout-hom` fly app, and `LOOKOUT_ORIGIN` names it. A passkey works only on
@@ -89,17 +90,48 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
   `lookout-hom.fly.dev` origin would spare that, but would leave recording on a different host
   from the one the proposal names.
 - **Every page loads Plausible**: index, live, kiosk, signin, and record. All of them report to
-  one Plausible site named for the new domain, as the blog reports to its own.
+  one Plausible site named for the new domain, as the blog reports to its own. The snippet is the
+  site-specific one from Plausible's installation settings.
+- **The index alone loads Plausible first, and templates then carry it to every page.** One page
+  proves the snippet counts visits on the new domain, without pasting it into five hand-written
+  files.
+- **The pages become Askama templates, served through `askama_web` on the existing axum server.**
+  A base template holds the shared head, the Plausible snippet, and the footer, and each page
+  extends it. Askama compiles templates into the binary, so a broken one fails the build. cot.rs
+  uses Askama too, so the templates carry over if the server later moves to it.
+- **The server renders the footer's version from the build's git hash.** A page shows its version
+  without a second request, and `version.js` goes.
 - **Every page links to the 2026-11-21 post as its About.** The index carries the link in its
   text, and every page's footer carries it beside the version.
 - **The site and the proposal come before the posts.** The submission deadline is midnight
   Brussels time on 30 November 2026. The proposal needs a stable link more than it needs the
   new posts.
+- **The workspace carries one version, `1.0.0-alpha.1`, and every member inherits it.**
+  `[workspace.package]` in `Cargo.toml` sets it, and each member's manifest says
+  `version.workspace = true`. The version names the whole system, so no crate keeps a version of its
+  own. SemVer spells V1 alpha1 as `1.0.0-alpha.1`.
+- **Each page's footer shows the version and the git hash, as `1.0.0-alpha.1 (54a4cbaa)`.** The
+  server reads the version from `CARGO_PKG_VERSION` at build time, beside `GIT_HASH`. `/version`
+  keeps answering with the hash alone.
+- **The version moves by hand, in one edit to `Cargo.toml`.** No crate is published, so a release
+  tool would only rewrite one line.
+- **The posts name the version as the site does, written by hand.** Each post states the version
+  it was written at, so a later release leaves it unchanged.
 
 #### Rejected / deferred
 
 - **A separate host for recording.** Rejected with the fly.dev origin. It returns if registering
   the passkeys again turns out to cost more than a split host.
+- **cot.rs.** Deferred. Adopting it rewrites the server and the passkey gate, and no cot.rs passkey
+  support turned up. It returns as a slice of its own.
+- **MiniJinja.** Rejected. It renders templates at runtime, so a mistake surfaces only when a page
+  is served. It returns if editing a page without a rebuild comes to matter.
+- **Showing the version as `V1 alpha1`.** Rejected. Reformatting SemVer for display takes code
+  of its own, and the footer would then show a string found nowhere in the source.
+- **A version on the device.** Deferred. `m5plus` is a workspace of its own, so it cannot inherit
+  the version, and its panel shows none. It returns when the panel shows a version.
+- **A release tool, such as `cargo-release`.** Rejected with publishing. It returns if a crate is
+  published.
 
 #### Open questions
 
@@ -125,19 +157,51 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 
 #### lookout.houseofmoran.io
 
-- [ ] Point a `lookout.houseofmoran.io` CNAME at `lookout-hom.fly.dev`, and issue its
+- [x] Point a `lookout.houseofmoran.io` CNAME at `lookout-hom.fly.dev`, and issue its
   certificate with `fly certs add`
-- [ ] Set `LOOKOUT_ORIGIN` in `fly.toml` to `https://lookout.houseofmoran.io`, and name the
+- [x] Set `LOOKOUT_ORIGIN` in `fly.toml` to `https://lookout.houseofmoran.io`, and name the
   domain in the `deploy` recipe's comment — only after the certificate is issued
-- [ ] Create a `lookout.houseofmoran.io` site in Plausible
-- [ ] Load Plausible's script in each page under `crates/server/static/` and in
-  `crates/server/gated/record/index.html`
-- [ ] Link the 2026-11-21 post as About in the text of `crates/server/static/index.html`, and in
+- [x] Create a `lookout.houseofmoran.io` site in Plausible
+- [x] Load Plausible's site-specific snippet in `crates/server/static/index.html` alone, and
+  remove the placeholder script from the other four pages
+- [x] Link the 2026-11-21 post as About in the text of `crates/server/static/index.html`, and in
   every page's footer
-- [ ] State in `docs/web.md` that every page reports to Plausible and links to the About post
-- [ ] Deploy with `just deploy`, and register each recording device's passkey on the new origin
+- [x] State in `docs/web.md` that every page reports to Plausible and links to the About post
+- [x] Deploy with `just deploy`, check that Plausible counts a visit to the index, and register
+  each recording device's passkey on the new origin
+
+#### Page templates
+
+Only after the index's visit counts in Plausible.
+
+- [x] Add `askama` and `askama_web`, with its axum feature, to `crates/server`
+- [x] Move the five pages into `crates/server/templates/`, each extending a `base.html` that holds
+  the shared head, the Plausible snippet, and the footer
+  - The footer is `footer.html`, which each page includes, since the kiosk's sits inside its panel
+- [x] Serve each page from an axum handler, keeping `/record` behind `require_signin` and each
+  page's `Cache-Control`
+- [x] Render the footer's version from the build's git hash in `base.html`, and delete
+  `static/version.js`
+  - Rendered in `footer.html`, and `/version` stays for anything that asks for the hash alone
+- [x] Test over HTTP that every page carries the Plausible snippet, the About link, and the
+  version
+- [x] Describe the templates and the server-rendered version in `docs/web.md`
+
+#### The release version
+
+- [x] Set `version = "1.0.0-alpha.1"` under `[workspace.package]` in `Cargo.toml`, and replace
+  `version = "0.1.0"` with `version.workspace = true` in each member's manifest
+- [x] Render the footer in `crates/server/templates/footer.html` as
+  `version: 1.0.0-alpha.1 (<git hash>)`, from `CARGO_PKG_VERSION` and `GIT_HASH`
+- [x] Extend `crates/server/tests/server/pages.rs` to check every page shows `1.0.0-alpha.1`
+  beside the hash
+- [x] State in `docs/web.md` that the footer shows the workspace version, and in the server README
+  where it comes from
+- [ ] Deploy with `just deploy`, and check the footer on `https://lookout.houseofmoran.io`
+- [x] Replace `V1 alpha1` with `1.0.0-alpha.1` in `web/content/posts/2026-11-21.md`,
+  `2026-11-22.md`, and `2026-11-28.md`
 
 #### Wrap-up
 
 - [ ] Build the blog with `zola build` in `web/`, and follow each new post's links
-- [ ] Open each page of `https://lookout.houseofmoran.io`, and check that Plausible counts the visit
+- [x] Open each page of `https://lookout.houseofmoran.io`, and check that Plausible counts the visit

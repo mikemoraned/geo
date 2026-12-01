@@ -26,7 +26,7 @@ async fn fetch(path: &str, accept_encoding: Option<&str>) -> (StatusCode, Option
 
 #[tokio::test]
 async fn a_client_that_takes_gzip_is_served_gzip() {
-    let (status, encoding, _) = fetch("/index.html", Some("gzip")).await;
+    let (status, encoding, _) = fetch("/", Some("gzip")).await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(encoding.as_deref(), Some("gzip"));
@@ -34,7 +34,7 @@ async fn a_client_that_takes_gzip_is_served_gzip() {
 
 #[tokio::test]
 async fn a_client_that_asks_for_nothing_is_served_as_it_is() {
-    let (status, encoding, _) = fetch("/index.html", None).await;
+    let (status, encoding, _) = fetch("/", None).await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(encoding, None);

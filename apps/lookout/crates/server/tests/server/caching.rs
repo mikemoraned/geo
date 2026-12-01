@@ -24,7 +24,6 @@ async fn a_browser_asks_the_server_before_reusing_any_other_file() {
         "/",
         "/signin/",
         "/signin/signin.js",
-        "/version.js",
         "/map.pmtiles",
     ] {
         let reply = get(&server.app, path, None).await;

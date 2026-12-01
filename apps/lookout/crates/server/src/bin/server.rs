@@ -158,9 +158,9 @@ mod tests {
         };
 
         assert_eq!(
-            origin("https://lookout-hom.fly.dev").ok().as_deref(),
-            Some("https://lookout-hom.fly.dev/")
+            origin("https://example.com").ok().as_deref(),
+            Some("https://example.com/")
         );
-        assert!(origin("lookout-hom.fly.dev").is_err());
+        assert!(origin("example.com").is_err());
     }
 }

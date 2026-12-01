@@ -33,12 +33,7 @@ use webauthn_rs::prelude::{CredentialID, Url};
 pub const ORIGIN: &str = "https://lookout.example.com";
 pub const LOCALHOST: &str = "http://localhost:3000";
 
-pub const RECORD_PATHS: [&str; 4] = [
-    "/record",
-    "/record/",
-    "/record/index.html",
-    "/record/app.js",
-];
+pub const RECORD_PATHS: [&str; 3] = ["/record", "/record/", "/record/app.js"];
 
 pub struct Browser {
     origin: Url,

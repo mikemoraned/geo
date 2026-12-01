@@ -8,6 +8,7 @@ mod auth;
 mod caching;
 mod compression;
 mod gate;
+mod pages;
 mod ranges;
 mod status;
 mod support;

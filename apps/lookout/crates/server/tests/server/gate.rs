@@ -36,7 +36,7 @@ async fn no_other_spelling_of_a_record_path_reaches_the_record_page() {
         "//record/",
         "//record/app.js",
         "/record%2Fapp.js",
-        "/./record/index.html",
+        "/./record/app.js",
     ] {
         let reply = get(&server.app, path, None).await;
         assert_eq!(reply.status, StatusCode::NOT_FOUND, "{path}");
