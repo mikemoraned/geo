@@ -96,7 +96,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 #### Wrap-up
 
 - [x] Check free disk before the workspace test build, as `working-with-claude.md` sets out
-- [ ] Run `just test-no-docker`, then `just test` for the Docker tests — yours
+- [x] Run `just test-no-docker`, then `just test` for the Docker tests — yours
 - [x] Run `just audit`, and confirm that only the pyo3 and quick-xml vulnerabilities remain
 
 ### Pending refactors
