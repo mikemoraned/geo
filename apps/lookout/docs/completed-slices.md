@@ -754,3 +754,17 @@ it suppresses nothing. New crates: `test-countries` and `test-predictor`.
 - **Rust and the ESP toolchain both moved to 1.100**, after the device built and soaked without a
   reboot. The crates the device shares declare that version, so Clippy flags a newer library item.
 - **The resolver skips a release under seven days old**, except when patching an advisory.
+
+## Slice: the security upgrades that need no SedonaDB move
+
+Upgrades that clear security advisories without moving SedonaDB. `just audit` now reports only the
+pyo3 and quick-xml advisories, which wait for SedonaDB's next arrow release.
+
+- **DuckDB moved to 2.0.1**: the Rust crate, the library it links, and the Python package. This
+  cleared the zip and rkyv advisories.
+- **rstar moved to 0.14 and nmea to 0.8**, on the host and the device.
+- **curve25519-dalek moved to 5.1.0** for a new advisory.
+- **Older heapless releases stay in the lock** until geo and SedonaDB move.
+- **Each Python project pins Python 3.13**, which pyarrow has wheels for.
+- **The bootstrap test builds its own store**, so it passes without the real one.
+- **The device was not flashed**, so nmea 0.8 is checked only by the parser's tests.

@@ -69,7 +69,7 @@ serde_arrow = { version = "0.13", features = ["arrow-57"] }
 # DuckDB, in-process, for the multi-engine invariant test. Links the system libduckdb
 # (`brew install duckdb`) rather than compiling a bundled copy, which needs a full C++
 # toolchain and minutes of build time on every clean build.
-duckdb = "1.105"
+duckdb = "1.20001"
 dirs = "6"
 futures = "0.3"
 md5 = "0.7"
@@ -88,7 +88,7 @@ geo = "0.32"
 geo-traits = "0.3"
 a5 = "=1.0.0"
 itertools = "0.15"
-rstar = "0.13"
+rstar = "0.14"
 chrono = { version = "0.4", features = ["serde"] }
 pyo3 = "0.28"
 # 0.16 is the pyo3-arrow release built against arrow 57, so the tables it hands over from

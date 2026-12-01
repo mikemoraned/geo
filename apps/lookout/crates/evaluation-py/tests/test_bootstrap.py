@@ -7,7 +7,8 @@ import pytest
 from scipy import stats
 
 import lookout_evaluation
-from conftest import train_session_table
+import lookout_medallion
+from conftest import train_pass_table, train_session_table
 
 SESSIONS = [f"session-{n:04}" for n in range(300)]
 RESAMPLES = 10_000
@@ -79,12 +80,24 @@ def tallies(outcomes):
 
 
 @pytest.fixture(scope="module")
-def summary(outcomes):
+def store_without_their_passes(tmp_path_factory):
+    root = str(tmp_path_factory.mktemp("store"))
+    lookout_medallion.write_silver(
+        "train_session_crossing_v1",
+        train_pass_table([("another-session", "crossing-1", 300)]),
+        root=root,
+    )
+    return root
+
+
+@pytest.fixture(scope="module")
+def summary(outcomes, store_without_their_passes):
     return pa.table(
         lookout_evaluation.summarise(
             sessions=lookout_evaluation.session_rows(
                 country="DE",
                 picked=train_session_table(SESSIONS, [100.0] * len(SESSIONS), lasting=3_600),
+                root=store_without_their_passes,
             ),
             outcomes=outcomes,
             bootstrap=lookout_evaluation.Bootstrap(resamples=RESAMPLES, seed=1),
