@@ -189,16 +189,16 @@ Only after the index's visit counts in Plausible.
 
 #### The release version
 
-- [ ] Set `version = "1.0.0-alpha.1"` under `[workspace.package]` in `Cargo.toml`, and replace
+- [x] Set `version = "1.0.0-alpha.1"` under `[workspace.package]` in `Cargo.toml`, and replace
   `version = "0.1.0"` with `version.workspace = true` in each member's manifest
-- [ ] Render the footer in `crates/server/templates/footer.html` as
+- [x] Render the footer in `crates/server/templates/footer.html` as
   `version: 1.0.0-alpha.1 (<git hash>)`, from `CARGO_PKG_VERSION` and `GIT_HASH`
-- [ ] Extend `crates/server/tests/server/pages.rs` to check every page shows `1.0.0-alpha.1`
+- [x] Extend `crates/server/tests/server/pages.rs` to check every page shows `1.0.0-alpha.1`
   beside the hash
-- [ ] State in `docs/web.md` that the footer shows the workspace version, and in the server README
+- [x] State in `docs/web.md` that the footer shows the workspace version, and in the server README
   where it comes from
 - [ ] Deploy with `just deploy`, and check the footer on `https://lookout.houseofmoran.io`
-- [ ] Replace `V1 alpha1` with `1.0.0-alpha.1` in `web/content/posts/2026-11-21.md`,
+- [x] Replace `V1 alpha1` with `1.0.0-alpha.1` in `web/content/posts/2026-11-21.md`,
   `2026-11-22.md`, and `2026-11-28.md`
 
 #### Wrap-up

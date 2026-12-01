@@ -1,6 +1,6 @@
 [package]
 name = "evaluation-py"
-version = "0.1.0"
+version.workspace = true
 edition.workspace = true
 
 # A python extension module, so a cdylib. The `pyo3/extension-module` feature is left for

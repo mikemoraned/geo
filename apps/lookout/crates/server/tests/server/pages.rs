@@ -11,7 +11,7 @@ const ABOUT: &str = r#"<a href="https://geo.houseofmoran.io/posts/2026-11-21/">A
 async fn every_page_reports_to_plausible_links_about_and_shows_its_version() {
     let server = Server::hosted(Allowing::ByAdmin);
     let (_, cookie) = signed_in_with_code(&server).await;
-    let version = format!(r#"<span id="version">{GIT_HASH}</span>"#);
+    let version = format!(r#"<span id="version">1.0.0-alpha.1 ({GIT_HASH})</span>"#);
 
     for path in ["/", "/live/", "/kiosk/", "/signin/", "/record/"] {
         let reply = get(&server.app, path, Some(&cookie)).await;

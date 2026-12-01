@@ -12,7 +12,7 @@ server acks it; [the browser](../../docs/web.md) describes the pages it serves.
 Each page is an [Askama](https://github.com/askama-rs/askama) template in `templates/`, compiled
 into the binary and served through [`askama_web`](https://docs.rs/askama_web) by a route of its
 own. Every page extends `base.html`, which holds the shared head, styles, and Plausible script. Each
-includes `footer.html`, which renders the build's git hash and the About link. A template that fails
+includes `footer.html`, which renders the build's version and the About link. A template that fails
 to parse stops the build. Adding a page means adding a template, a type for it, and a route.
 
 The static directory holds what the pages load: scripts, the wasm, the crossings, and the map. A
@@ -349,3 +349,6 @@ installs.
 The Docker build context holds no `.git`, so the hash arrives as a build argument and is compiled
 in, falling back to `unknown` for a bare `cargo build`. The server logs it at startup and serves
 it at `/version`, which is how a reader matches a running deploy to its source.
+
+The footer shows the hash beside the workspace's version, which `[workspace.package]` in the
+workspace's `Cargo.toml` sets and Cargo passes to the build as `CARGO_PKG_VERSION`.

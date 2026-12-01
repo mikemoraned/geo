@@ -21,6 +21,7 @@ use crate::auth::RelyingParty;
 use crate::queue::SampleSink;
 
 pub const GIT_HASH: &str = env!("BUILD_GIT_HASH");
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[derive(Clone)]
 pub struct AppState {
