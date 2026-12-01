@@ -101,6 +101,8 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 
 ### Pending refactors
 
-- [ ] Give `session_rows` the `store` fixture's root in `crates/evaluation-py/tests/test_bootstrap.py`.
+- [x] Give `session_rows` the `store` fixture's root in `crates/evaluation-py/tests/test_bootstrap.py`.
   Its `summary` fixture passes no `root`, so it reads the store in the repo, and fails with
-  `dataset train_session_crossing_v1 in silver does not exist` in a checkout without one
+  `dataset train_session_crossing_v1 in silver does not exist` in a checkout without one. Done
+  through a module-scoped store instead, since `summary` is module-scoped and `store` is not. It
+  holds one pass for a session outside the test, as an empty table writes no dataset
