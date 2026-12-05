@@ -194,6 +194,30 @@ def _(lookout_medallion, pa, pl):
 
 @app.cell
 def _(mo, movie_positions, pa, pl):
+    movie_positions_path = mo.notebook_dir() / "movie_positions.arrow"
+    _table = movie_positions.to_arrow(
+        compat_level=pl.CompatLevel.oldest()
+    ).cast(
+        pa.schema(
+            [
+                pa.field("session_id", pa.string()),
+                pa.field("t", pa.timestamp("ms", "UTC")),
+                pa.field("lon", pa.float64()),
+                pa.field("lat", pa.float64()),
+            ]
+        )
+    )
+    with pa.ipc.new_file(movie_positions_path, _table.schema) as _writer:
+        _writer.write_table(_table)
+    mo.md(
+        f"Wrote {movie_positions.height:,} positions to `{movie_positions_path.name}`, "
+        f"{movie_positions_path.stat().st_size / 1e6:,.0f} MB, for kepler.gl"
+    )
+    return
+
+
+@app.cell
+def _(mo, movie_positions, pa, pl):
     TRIP_SCHEMA = pa.schema(
         [
             pa.field("session_id", pa.string()),
@@ -228,7 +252,7 @@ def _(mo, movie_positions, pa, pl):
         .cast(TRIP_SCHEMA)
     )
     mo.md(f"{trips.num_rows:,} trains with at least two positions")
-    return (trips,)
+    return TRIP_SCHEMA, trips
 
 
 @app.cell
@@ -253,8 +277,86 @@ def _(lonboard, mo, movie_positions, timedelta, trips):
 
 
 @app.cell
+def _(FRAMES, MOVIE_START, STEP, movie_positions, pl):
+    _spans = movie_positions.group_by("session_id").agg(
+        first=pl.col("t").min(), last=pl.col("t").max()
+    )
+    _frames = pl.DataFrame(
+        {
+            "t": pl.datetime_range(
+                MOVIE_START,
+                MOVIE_START + (FRAMES - 1) * STEP,
+                STEP,
+                eager=True,
+            )
+        }
+    )
+    trains_running = (
+        _frames.join(
+            _frames.join_where(
+                _spans,
+                pl.col("t") >= pl.col("first"),
+                pl.col("t") <= pl.col("last"),
+            )
+            .group_by("t")
+            .agg(trains=pl.len()),
+            on="t",
+            how="left",
+            validate="1:1",
+        )
+        .with_columns(pl.col("trains").fill_null(0))
+        .sort("t")
+    )
+    trains_running.select(
+        frames=pl.len(),
+        fewest=pl.col("trains").min(),
+        most=pl.col("trains").max(),
+    )
+    return (trains_running,)
+
+
+@app.cell
+def _(MOVIE_START, TRIP_SCHEMA, lonboard, mo, pl, trains_running):
+    GRAPH_WEST, GRAPH_SOUTH, GRAPH_WIDTH, GRAPH_HEIGHT = 13.2, 49.2, 4.5, 1.2
+    _curve = trains_running.with_columns(
+        x=GRAPH_WEST
+        + (pl.col("t") - MOVIE_START)
+        / (trains_running["t"].max() - MOVIE_START)
+        * GRAPH_WIDTH,
+        y=GRAPH_SOUTH
+        + pl.col("trains") / pl.col("trains").max() * GRAPH_HEIGHT,
+    )
+    _line = (
+        _curve.select(
+            geometry=pl.struct("x", "y").implode(),
+            timestamps=pl.col("t").implode(),
+        )
+        .to_arrow()
+        .cast(TRIP_SCHEMA.remove(0))
+    )
+    graph_backdrop = lonboard.PathLayer(
+        table=_line.drop(["timestamps"]),
+        get_color=[0, 190, 230, 140],
+        width_min_pixels=1,
+    )
+    graph_trace = lonboard.TripsLayer(
+        table=_line,
+        get_timestamps=_line["timestamps"],
+        trail_length=(trains_running["t"].max() - MOVIE_START).total_seconds(),
+        fade_trail=False,
+        get_color=[255, 210, 0],
+        width_min_pixels=2,
+        cap_rounded=True,
+    )
+    mo.md(f"Graph of {trains_running.height} frames, over Czechia")
+    return graph_backdrop, graph_trace
+
+
+@app.cell
 def _(TICK, mo):
-    player = mo.ui.refresh(options=[TICK.total_seconds()], label="play")
+    player = mo.ui.refresh(
+        options=[TICK.total_seconds(), 0.2, 1], label="play"
+    )
     get_frame, set_frame = mo.state(0)
     player
     return get_frame, player, set_frame
@@ -268,22 +370,37 @@ def _(FRAMES, player, set_frame):
 
 
 @app.cell
-def _(MOVIE_START, STEP, get_frame, mo, trips_layer):
+def _(
+    MOVIE_START,
+    STEP,
+    get_frame,
+    graph_trace,
+    mo,
+    trains_map,
+    trains_running,
+    trips_layer,
+):
     trips_layer.current_time = MOVIE_START + get_frame() * STEP
+    graph_trace.current_time = trips_layer.current_time
+    trains_map.custom_attribution = (
+        f"{trips_layer.current_time:%a %d %b %H:%M} UTC, "
+        f"{trains_running['trains'][get_frame()]:,} trains running"
+    )
     mo.md(f"**{trips_layer.current_time:%A %d %B, %H:%M} UTC**")
     return
 
 
 @app.cell
-def _(lonboard, trips_layer):
-    lonboard.Map(
-        trips_layer,
+def _(graph_backdrop, graph_trace, lonboard, trips_layer):
+    trains_map = lonboard.Map(
+        [trips_layer, graph_backdrop, graph_trace],
         basemap=lonboard.basemap.MaplibreBasemap(
             style=lonboard.basemap.CartoStyle.DarkMatter
         ),
-        view_state={"longitude": 10.4, "latitude": 51.2, "zoom": 5.3},
+        view_state={"longitude": 11.8, "latitude": 51.0, "zoom": 5.2},
     )
-    return
+    trains_map
+    return (trains_map,)
 
 
 @app.cell
