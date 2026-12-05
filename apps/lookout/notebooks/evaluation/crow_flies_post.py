@@ -72,6 +72,8 @@ def _(mo):
 def _(lookout_medallion, pa, pl):
     ORACLE = "09f24e97-2e2c-56f3-8c71-7f9e8ff48eb6"
     CROW_FLIES_1KM = "dde3b0ed-5380-5bef-aa52-7a9878f7c4d5"
+    CROW_FLIES_1KM_STILL_20M = "545e271e-3980-5d24-8457-0a957c68716f"
+    LIGHT_CONE_1KM_45 = "882111f4-c49d-5a18-b1d5-d3c848cccd90"
     REPORT_RUNS = [
         ORACLE,
         CROW_FLIES_1KM,
@@ -115,7 +117,13 @@ def _(lookout_medallion, pa, pl):
         "recall",
         "f_half",
     )
-    return CROW_FLIES_1KM, ORACLE, runs
+    return (
+        CROW_FLIES_1KM,
+        CROW_FLIES_1KM_STILL_20M,
+        LIGHT_CONE_1KM_45,
+        ORACLE,
+        runs,
+    )
 
 
 @app.cell
@@ -777,6 +785,10 @@ def _(mo):
     The oracle alerts each pass exactly its horizon before it, so its arcs are long and all hits.
     CrowFlies alerts whatever comes within 1 km, so its arcs are short, and some end at crossings the
     train never passes.
+
+    The last two choices are the runs the LightCone post compares, over every session rather than
+    1,000. Both leave out a train that has moved less than 20 m. LightCone also alerts only for a
+    crossing within 45° of the train's heading.
     """)
     return
 
@@ -784,6 +796,8 @@ def _(mo):
 @app.cell
 def _(
     CROW_FLIES_1KM,
+    CROW_FLIES_1KM_STILL_20M,
+    LIGHT_CONE_1KM_45,
     ORACLE,
     evaluation,
     lookout_medallion,
@@ -820,6 +834,12 @@ def _(
             session_outcomes(ORACLE).with_columns(predictor=pl.lit("oracle")),
             session_outcomes(CROW_FLIES_1KM).with_columns(
                 predictor=pl.lit("CrowFlies, 1 km")
+            ),
+            session_outcomes(CROW_FLIES_1KM_STILL_20M).with_columns(
+                predictor=pl.lit("CrowFlies, 1 km, still within 20 m")
+            ),
+            session_outcomes(LIGHT_CONE_1KM_45).with_columns(
+                predictor=pl.lit("LightCone, 1 km, 45°, still within 20 m")
             ),
         ]
     )
@@ -906,7 +926,12 @@ def _(Bbox, bbox_to_zoom_level, crossings, outcomes, pl, session_alerts):
 @app.cell
 def _(mo):
     predictor_choice = mo.ui.radio(
-        options=["oracle", "CrowFlies, 1 km"],
+        options=[
+            "oracle",
+            "CrowFlies, 1 km",
+            "CrowFlies, 1 km, still within 20 m",
+            "LightCone, 1 km, 45°, still within 20 m",
+        ],
         value="CrowFlies, 1 km",
         label="predictor",
     )
