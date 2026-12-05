@@ -25,11 +25,10 @@ app = marimo.App(width="medium")
 
 @app.cell
 def _():
+    import math
     from datetime import timedelta
 
     import lonboard
-    from lonboard._geoarrow.ops.bbox import Bbox
-    from lonboard._viewport import bbox_to_zoom_level
     import lookout_evaluation as evaluation
     import lookout_medallion
     import marimo as mo
@@ -39,11 +38,10 @@ def _():
     import pyarrow as pa
 
     return (
-        Bbox,
-        bbox_to_zoom_level,
         evaluation,
         lonboard,
         lookout_medallion,
+        math,
         mo,
         np,
         pa,
@@ -856,49 +854,71 @@ def _(crossings, outcomes, pl, session_samples):
 
 
 @app.cell
-def _(Bbox, bbox_to_zoom_level, crossings, outcomes, pl, session_alerts):
-    VIEW_MARGIN = 0.1
-    ZOOM_IN = 2
-    _bounds = (
-        pl.concat(
-            [
-                session_alerts.select(lon="train_lon", lat="train_lat"),
-                crossings.join(
-                    outcomes.filter(pl.col("outcome") != "unscored").select(
-                        "crossing_compact_id"
-                    ),
-                    on="crossing_compact_id",
-                    how="semi",
-                ).select("lon", "lat"),
-            ]
-        )
-        .select(
-            min_lon=pl.col("lon").min(),
-            max_lon=pl.col("lon").max(),
-            min_lat=pl.col("lat").min(),
-            max_lat=pl.col("lat").max(),
-        )
-        .with_columns(
-            lon_margin=(pl.col("max_lon") - pl.col("min_lon")) * VIEW_MARGIN,
-            lat_margin=(pl.col("max_lat") - pl.col("min_lat")) * VIEW_MARGIN,
-        )
-        .row(0, named=True)
-    )
-    session_view = {
-        "longitude": (_bounds["min_lon"] + _bounds["max_lon"]) / 2,
-        "latitude": (_bounds["min_lat"] + _bounds["max_lat"]) / 2,
-        "zoom": bbox_to_zoom_level(
-            Bbox(
-                minx=_bounds["min_lon"] - _bounds["lon_margin"],
-                miny=_bounds["min_lat"] - _bounds["lat_margin"],
-                maxx=_bounds["max_lon"] + _bounds["lon_margin"],
-                maxy=_bounds["max_lat"] + _bounds["lat_margin"],
+def _(crossings, outcomes, pl, session_alerts):
+    view_positions = pl.concat(
+        [
+            session_alerts.select(
+                "predictor", lon="train_lon", lat="train_lat"
+            ).with_columns(position=pl.lit("train at an alert")),
+            outcomes.filter(pl.col("outcome") != "unscored")
+            .select("predictor", "crossing_compact_id")
+            .join(
+                crossings.select("crossing_compact_id", "lon", "lat"),
+                on="crossing_compact_id",
+                validate="m:1",
             )
+            .select("predictor", "lon", "lat")
+            .with_columns(position=pl.lit("crossing")),
+        ]
+    )
+    view_positions.group_by("predictor", "position").agg(
+        positions=pl.len()
+    ).sort("predictor", "position")
+    return (view_positions,)
+
+
+@app.cell
+def _(pl, view_positions):
+    view_bounds = view_positions.select(
+        min_lon=pl.col("lon").min(),
+        max_lon=pl.col("lon").max(),
+        min_lat=pl.col("lat").min(),
+        max_lat=pl.col("lat").max(),
+    ).row(0, named=True)
+    view_bounds
+    return (view_bounds,)
+
+
+@app.cell
+def _(math, view_bounds):
+    MAP_WIDTH_PX, MAP_HEIGHT_PX, MAP_PADDING_PX = 1000, 500, 40
+
+    def fitted_view(bounds, width_px, height_px, padding_px):
+        def mercator_y(lat):
+            return math.log(math.tan(math.pi / 4 + math.radians(lat) / 2))
+
+        _south, _north = (
+            mercator_y(bounds["min_lat"]),
+            mercator_y(bounds["max_lat"]),
         )
-        + ZOOM_IN,
-    }
+        _across = math.radians(bounds["max_lon"] - bounds["min_lon"])
+        _pixels_per_radian = min(
+            (width_px - 2 * padding_px) / _across,
+            (height_px - 2 * padding_px) / (_north - _south),
+        )
+        return {
+            "longitude": (bounds["min_lon"] + bounds["max_lon"]) / 2,
+            "latitude": math.degrees(
+                math.atan(math.sinh((_south + _north) / 2))
+            ),
+            "zoom": math.log2(_pixels_per_radian * 2 * math.pi / 512),
+        }
+
+    session_view = fitted_view(
+        view_bounds, MAP_WIDTH_PX, MAP_HEIGHT_PX, MAP_PADDING_PX
+    )
     session_view
-    return (session_view,)
+    return MAP_HEIGHT_PX, session_view
 
 
 @app.cell
@@ -919,6 +939,7 @@ def _(mo):
 
 @app.cell
 def _(
+    MAP_HEIGHT_PX,
     crossings,
     lonboard,
     mo,
@@ -1031,6 +1052,7 @@ def _(
                     style=lonboard.basemap.CartoStyle.Positron,
                 ),
                 view_state=session_view,
+                height=MAP_HEIGHT_PX,
             ),
             _outcomes.group_by("kind").len().sort("len", descending=True),
         ]
