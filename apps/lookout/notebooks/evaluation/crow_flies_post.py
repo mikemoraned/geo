@@ -410,6 +410,7 @@ def _(
 def _(graph_backdrop, graph_trace, lonboard, trips_layer):
     trains_map = lonboard.Map(
         [trips_layer, graph_backdrop, graph_trace],
+        controls=(),
         basemap=lonboard.basemap.MaplibreBasemap(
             style=lonboard.basemap.CartoStyle.DarkMatter
         ),
@@ -458,24 +459,70 @@ def _(ORACLE, lookout_medallion, pa, pl):
     run_sessions.select(
         sessions=pl.len(), with_passes=pl.col("passes").is_not_null().sum()
     )
-    return (run_sessions,)
+    return
 
 
 @app.cell
-def _(mo, pl, run_sessions):
+def _(CROW_FLIES_1KM, lookout_medallion, pa, pl):
+    CROW_FLIES_KINDS = [
+        "hit",
+        "last_moment",
+        "too_early",
+        "repeat",
+        "false_alarm",
+    ]
+    crow_flies_tallies = (
+        pl.DataFrame(
+            pa.table(
+                lookout_medallion.query_gold(
+                    "SELECT s.session_id, s.started_at, s.duration, o.outcome, o.class, count(*) AS n "
+                    "FROM evaluation_outcome_v3 o JOIN evaluation_session_v3 s "
+                    "ON o.run_id = s.run_id AND o.session_index = s.session_index "
+                    "WHERE o.run_id = $run "
+                    "GROUP BY s.session_id, s.started_at, s.duration, o.outcome, o.class",
+                    params={"run": CROW_FLIES_1KM},
+                )
+            )
+        )
+        .with_columns(
+            kind=pl.when(pl.col("outcome") == "credited")
+            .then(pl.col("class"))
+            .otherwise(pl.col("outcome"))
+        )
+        .pivot(
+            on="kind",
+            index=["session_id", "started_at", "duration"],
+            values="n",
+            aggregate_function="sum",
+        )
+        .with_columns(pl.col(CROW_FLIES_KINDS).fill_null(0))
+        .with_columns(
+            minutes=pl.col("duration").dt.total_minutes(),
+            kinds=pl.sum_horizontal(pl.col(CROW_FLIES_KINDS) > 0),
+        )
+    )
+    crow_flies_tallies.select(
+        sessions=pl.len(), with_every_kind=(pl.col("kinds") == 5).sum()
+    )
+    return (crow_flies_tallies,)
+
+
+@app.cell
+def _(crow_flies_tallies, mo, pl):
+    _candidates = crow_flies_tallies.filter(
+        pl.col("minutes") <= 30, pl.col("kinds") >= 4
+    ).sort(["kinds", "minutes"], descending=[True, False])
     _options = {
-        f"{_row['started_at']:%d %b %H:%M}, {_row['duration']}, {_row['passes']} passes": _row[
+        f"{_row['started_at']:%d %b %H:%M}, {_row['minutes']} min: "
+        f"{_row['hit']} hit, {_row['last_moment']} last moment, {_row['too_early']} too early, "
+        f"{_row['repeat']} repeat, {_row['false_alarm']} false alarm": _row[
             "session_id"
         ]
-        for _row in run_sessions.filter(pl.col("passes").is_between(5, 15))
-        .sort("started_at")
-        .iter_rows(named=True)
+        for _row in _candidates.iter_rows(named=True)
     }
     session_choice = mo.ui.dropdown(
         options=_options,
-        value=next(
-            _label for _label in _options if _label.startswith("19 Oct")
-        ),
+        value=next(iter(_options)),
         label="session",
     )
     session_choice
@@ -528,7 +575,7 @@ def _(crossings, lookout_medallion, mo, pa, pl, session_choice):
                 )
             )
         )
-        .join(crossings, on="crossing_id", validate="1:1")
+        .join(crossings, on="crossing_id", validate="m:1")
         .sort("crossed_at")
     )
     mo.md(
@@ -562,6 +609,7 @@ def _(lonboard, session_passes, session_route, session_samples):
                 radius_min_pixels=4,
             ),
         ],
+        controls=(),
         basemap=lonboard.basemap.MaplibreBasemap(
             style=lonboard.basemap.CartoStyle.Positron
         ),
@@ -625,6 +673,7 @@ def _(lonboard, mo, pass_choice, pl, session_passes, session_samples):
                 radius_min_pixels=6,
             ),
         ],
+        controls=(),
         basemap=lonboard.basemap.MaplibreBasemap(
             style=lonboard.basemap.CartoStyle.Positron
         ),
@@ -973,6 +1022,7 @@ def _(
                         radius_min_pixels=4,
                     ),
                 ],
+                controls=(),
                 basemap=lonboard.basemap.MaplibreBasemap(
                     style=lonboard.basemap.CartoStyle.Positron
                 ),
@@ -1258,6 +1308,7 @@ def _(false_alarms, lonboard, plt):
             get_radius=(false_alarms["false_alarms"].sqrt() * 300).to_numpy(),
             radius_min_pixels=2,
         ),
+        controls=(),
         basemap=lonboard.basemap.MaplibreBasemap(
             style=lonboard.basemap.CartoStyle.Positron
         ),
