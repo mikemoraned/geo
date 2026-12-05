@@ -1,2 +1,6 @@
 preview:
     zola serve
+
+# Convert a screen recording to an MP4 every browser plays inline, beside the original
+mp4 mov:
+    ffmpeg -i "{{mov}}" -an -c:v libx264 -preset slow -crf 26 -r 30 -pix_fmt yuv420p -movflags +faststart "{{without_extension(mov)}}.mp4"
