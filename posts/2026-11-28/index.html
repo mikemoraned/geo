@@ -1,0 +1,204 @@
+
+
+
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <!-- HTML Meta Tags -->
+    <title>Geo projects of Mike Moran</title>
+    <meta
+      name="description"
+      content="Geo projects of Mike Moran"
+    />
+
+    <!-- Facebook Meta Tags -->
+    <meta property="og:url" content="https://geo.houseofmoran.io" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Geo projects of Mike Moran" />
+    <meta
+      property="og:description"
+      content="Geo projects of Mike Moran"
+    />
+
+    <!-- Twitter Meta Tags -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="twitter:domain" content="geo.houseofmoran.io" />
+    <meta property="twitter:url" content="https://geo.houseofmoran.io" />
+    <meta name="twitter:title" content="Geo projects of Mike Moran" />
+    <meta
+      name="twitter:description"
+      content="Geo projects of Mike Moran"
+    />
+
+    
+      <link rel="alternate" type="application/atom+xml" title="Atom" href="https://geo.houseofmoran.io/atom.xml">
+    
+
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bulma@1.0.4/css/bulma.min.css"
+    >
+    <script src="https://kit.fontawesome.com/d6b9545e6b.js" crossorigin="anonymous"></script>
+    <script defer data-domain="geo.houseofmoran.io" src="https://plausible.io/js/script.file-downloads.hash.outbound-links.js"></script>
+    <style>
+      aside {
+        font-size: smaller;
+        border: 1px solid lightgray;
+        border-radius: 5px;
+        padding: 0.5em;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="columns">
+        <div class="column">
+          
+<nav class="navbar is-info" role="navigation" aria-label="main navigation">
+    <div class="navbar-brand">
+        <a class="navbar-item" href="/">
+            <i class="fa-solid fa-globe"></i> Geo Projects
+        </a>
+
+        <a class="navbar-item" href="https://www.houseofmoran.com">
+            by Mike Moran
+        </a>
+    </div>
+</nav>
+
+<section class="section">
+    <article>
+    
+<div class="block">
+  <div class="card">
+    <header class="card-header">
+      <a href="&#x2F;posts&#x2F;2026-11-28&#x2F;">
+        <p class="card-header-title">Catch-up to Lookout V1: points of interest</p>
+      </a>
+    </header>
+    
+    
+    
+    
+    
+    <div class="card-image">
+      <figure class="image">
+        <a href="&#x2F;posts&#x2F;2026-11-28&#x2F;">
+          <img src="https:&#x2F;&#x2F;geo.houseofmoran.io&#x2F;processed_images&#x2F;horseshoe_water_crossings.1521fe20a49fd6e9.jpg" width="1000" height="557" alt="Horseshoe Water Crossing" />
+        </a>
+      </figure>
+    </div>
+    
+    <div class="card-content">
+      <div class="content">
+        
+        <p>See the <a href="/posts/2026-11-21/">announcement</a> for context, but TLDR: this is a catch-up devblog-style post on where I am with Lookout, which is currently at <code>1.0.0-alpha.1</code>. Today we'll focus on getting "water crossings" as points of interest.</p>
+<p>The original idea for Lookout came when I was travelling through Denmark in late 2025 on the way to visit a friend who lives there. I was on the way from Hamburg and there are some nice views down rivers, but they are only occasional, and if you don't know one is coming, you won't know to look. This is why I selected "water crossings" as my first kind of point of interest for Lookout.</p>
+<span id="continue-reading"></span>
+<p>I knew <a href="https://overturemaps.org">Overture Maps</a> contained information about water bodies and train lines from my work on <a href="/posts/2025-06-27/">Linzer (where water is used as a mask)</a> and <a href="/posts/2025-12-23/">spelunking on finding Tube stations in London</a>. <em>In principle</em>, finding where water crosses train lines should be as simple as doing an intersection between them. However, as with many things in life, geo brings you edge cases.</p>
+<p>We don't attempt to handle all of these cases in their entirety, like the fact that whilst you can <em>conceptually</em> think of a single train line, it's often actually multiple tracks, and each of these can be multiple segments.</p>
+
+
+
+<figure class="image mb-5">
+    <img src="https:&#x2F;&#x2F;geo.houseofmoran.io&#x2F;processed_images&#x2F;mannheim_input.0f8e6aa449f7080c.jpg" width="1000" height="557" alt="Mannheim Train Lines and Water Bodies" />
+</figure>
+<p>A future version of Lookout would probably benefit from collapsing parallel tracks into one. For simplicity we allow ourselves to end up with a cluster of water crossings, one for each track, but deduped to only include one segment per track/water overlap (if multiple segments of a track overlap the same water body, then we choose one segment to be the representative):</p>
+
+
+
+<figure class="image mb-5">
+    <img src="https:&#x2F;&#x2F;geo.houseofmoran.io&#x2F;processed_images&#x2F;mannheim_water_crossing.89fb470990b7459c.jpg" width="1000" height="557" alt="Mannheim Water Crossings" />
+</figure>
+<aside class="notification">
+<p>Btw, these bounding boxes you see here come from the <a href="https://github.com/mikemoraned/geo/blob/main/apps/lookout/notebooks/water_crossings/test_cases.geojson">test cases</a> accrued during building Lookout, which we use to ensure if we encounter a geo-oddity then we consistently handle it.</p>
+
+</aside>
+<p>However, some edge cases are more fundamental to the use-case of Lookout. I noticed a water-crossing appearing in an area I recognised in Hamburg, which surprised me. Have a look at this, can you spot anything?</p>
+
+
+
+<figure class="image mb-5">
+    <img src="https:&#x2F;&#x2F;geo.houseofmoran.io&#x2F;processed_images&#x2F;hamburg_intersection.d265bf4d2cbaeb9f.jpg" width="1000" height="557" alt="Hamburg Water &#x2F; Train intersection" />
+</figure>
+<p>Yes, that's right, these lines are, of course, subway lines running underwater. You can try to filter these out by excluding <code>subway</code> as a type, but then you end up unable to handle more complicated examples like:</p>
+
+
+
+<figure class="image mb-5">
+    <img src="https:&#x2F;&#x2F;geo.houseofmoran.io&#x2F;processed_images&#x2F;horseshoe_input.8506d26b246de6ef.jpg" width="1000" height="557" alt="Horseshoe Train Lines and Water Bodies" />
+</figure>
+<p>This is a horseshoe river which interacts with the same line twice, once via a tunnel and then via a bridge.</p>
+<p>Thankfully, Overture lets parts of the same <a href="https://docs.overturemaps.org/schema/reference/transportation/segment/">segment</a> carry <a href="https://docs.overturemaps.org/schema/reference/transportation/types/segment/rail_flag/">rail_flags</a>, which let us exclude water crossings where the segment has <code>is_tunnel</code> or <code>is_covered</code> in that part:</p>
+
+
+
+<figure class="image mb-5">
+    <img src="https:&#x2F;&#x2F;geo.houseofmoran.io&#x2F;processed_images&#x2F;horseshoe_water_crossings.1521fe20a49fd6e9.jpg" width="1000" height="557" alt="Horseshoe Water Crossing" />
+</figure>
+<p>Most of this will never be perfect and a lot of this ends up being a trade-off between avoiding false positives and getting a dataset good enough to unblock the next cycle of development. As it stands this was enough to allow us to get data for the UK and Germany.</p>
+<p>UK:</p>
+
+
+
+<figure class="image mb-5">
+    <img src="https:&#x2F;&#x2F;geo.houseofmoran.io&#x2F;processed_images&#x2F;uk_water_crossings.b80b0309f6321f4c.jpg" width="1000" height="557" alt="UK Water Crossings" />
+</figure>
+<p>Germany:</p>
+
+
+
+<figure class="image mb-5">
+    <img src="https:&#x2F;&#x2F;geo.houseofmoran.io&#x2F;processed_images&#x2F;german_water_crossings.02955b426661fab1.jpg" width="1000" height="557" alt="German Water Crossings" />
+</figure>
+<p>But, once we have these points of interest, what do we do with them? Next up: <em>building and evaluating a predictor</em>.</p>
+<p>Related development detail if interested:</p>
+<ul>
+<li><a href="https://github.com/mikemoraned/geo/blob/main/apps/lookout/docs/completed-slices.md#minimal-version-of-water-crossings">minimal version of water crossings</a></li>
+<li><a href="https://github.com/mikemoraned/geo/blob/main/apps/lookout/docs/completed-slices.md#extend-to-uk">extend to UK</a></li>
+</ul>
+
+        
+        <a href="&#x2F;posts&#x2F;2026-11-28&#x2F;">
+          <time datetime="2026-11-28">
+            <i class="fa-solid fa-calendar-day"></i> 28 November 2026
+          </time>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+    </article>
+</section>
+
+        </div>
+      </div>
+    </div>
+    <footer class="footer">
+      <div class="content has-text-centered">
+        <p>
+          Last updated on  5 December 2026 at  5:42am
+        </p>
+      </div>
+    </footer>
+    <script type="module">
+      import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/+esm';
+      mermaid.initialize({ startOnLoad: true });
+    </script>
+    <script defer>
+      const youtube_iframes = Array.from(
+        document.getElementsByClassName("youtube")
+      );
+      youtube_iframes.forEach((youtube_iframe) => {
+        const data_src = youtube_iframe.getAttribute("data-src");
+        if (data_src) {
+          youtube_iframe.setAttribute("src", data_src);
+        }
+      });
+    </script>
+  </body>
+</html>
