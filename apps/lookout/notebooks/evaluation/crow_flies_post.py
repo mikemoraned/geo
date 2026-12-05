@@ -471,61 +471,108 @@ def _(ORACLE, lookout_medallion, pa, pl):
 
 
 @app.cell
-def _(CROW_FLIES_1KM, lookout_medallion, pa, pl):
-    CROW_FLIES_KINDS = [
-        "hit",
-        "last_moment",
-        "too_early",
-        "repeat",
-        "false_alarm",
-    ]
-    crow_flies_tallies = (
-        pl.DataFrame(
-            pa.table(
-                lookout_medallion.query_gold(
-                    "SELECT s.session_id, s.started_at, s.duration, o.outcome, o.class, count(*) AS n "
-                    "FROM evaluation_outcome_v3 o JOIN evaluation_session_v3 s "
-                    "ON o.run_id = s.run_id AND o.session_index = s.session_index "
-                    "WHERE o.run_id = $run "
-                    "GROUP BY s.session_id, s.started_at, s.duration, o.outcome, o.class",
-                    params={"run": CROW_FLIES_1KM},
-                )
+def _(lookout_medallion, pa, pl):
+    session_extents = pl.DataFrame(
+        pa.table(
+            lookout_medallion.query_silver(
+                "SELECT session_id, "
+                "(ST_XMax(geometry_projected) - ST_XMin(geometry_projected)) / 1000 AS width_km, "
+                "(ST_YMax(geometry_projected) - ST_YMin(geometry_projected)) / 1000 AS height_km "
+                "FROM train_session_v3",
+                country="DE",
             )
         )
-        .with_columns(
-            kind=pl.when(pl.col("outcome") == "credited")
-            .then(pl.col("class"))
-            .otherwise(pl.col("outcome"))
-        )
-        .pivot(
-            on="kind",
-            index=["session_id", "started_at", "duration"],
-            values="n",
-            aggregate_function="sum",
-        )
-        .with_columns(pl.col(CROW_FLIES_KINDS).fill_null(0))
-        .with_columns(
-            minutes=pl.col("duration").dt.total_minutes(),
-            kinds=pl.sum_horizontal(pl.col(CROW_FLIES_KINDS) > 0),
-        )
+    ).with_columns(extent_km=pl.max_horizontal("width_km", "height_km"))
+    session_extents.select(
+        pl.col("extent_km").quantile(_q).alias(f"extent_km p{_q * 100:.0f}")
+        for _q in [0.25, 0.5, 0.75]
     )
-    crow_flies_tallies.select(
-        sessions=pl.len(), with_every_kind=(pl.col("kinds") == 5).sum()
-    )
-    return (crow_flies_tallies,)
+    return (session_extents,)
 
 
 @app.cell
-def _(crow_flies_tallies, mo, pl):
-    _candidates = crow_flies_tallies.filter(
-        pl.col("minutes") <= 30, pl.col("kinds") >= 4
-    ).sort(["kinds", "minutes"], descending=[True, False])
+def _(
+    CROW_FLIES_1KM_STILL_20M,
+    LIGHT_CONE_1KM_45,
+    ORACLE,
+    lookout_medallion,
+    pa,
+    pl,
+):
+    def session_f_half(run_id: str) -> pl.DataFrame:
+        return (
+            pl.DataFrame(
+                pa.table(
+                    lookout_medallion.query_gold(
+                        "SELECT s.session_id, s.started_at, "
+                        "sum(o.score) FILTER (WHERE o.outcome = 'credited') AS credit, "
+                        "count(*) FILTER (WHERE o.outcome IN ('credited', 'repeat', 'false_alarm')) "
+                        "AS notifications, "
+                        "count(*) FILTER (WHERE o.outcome IN ('credited', 'miss')) AS passes "
+                        "FROM evaluation_outcome_v3 o JOIN evaluation_session_v3 s "
+                        "ON o.run_id = s.run_id AND o.session_index = s.session_index "
+                        "WHERE o.run_id = $run GROUP BY s.session_id, s.started_at",
+                        params={"run": run_id},
+                    )
+                )
+            )
+            .with_columns(
+                precision=pl.col("credit") / pl.col("notifications"),
+                recall=pl.col("credit") / pl.col("passes"),
+            )
+            .select(
+                "session_id",
+                "started_at",
+                f_half=1.25
+                * pl.col("precision")
+                * pl.col("recall")
+                / (0.25 * pl.col("precision") + pl.col("recall")),
+            )
+        )
+
+    session_measures = (
+        session_f_half(ORACLE)
+        .join(
+            session_f_half(CROW_FLIES_1KM_STILL_20M).drop("started_at"),
+            on="session_id",
+            suffix="_crow_flies",
+            validate="1:1",
+        )
+        .join(
+            session_f_half(LIGHT_CONE_1KM_45).drop("started_at"),
+            on="session_id",
+            suffix="_light_cone",
+            validate="1:1",
+        )
+        .rename({"f_half": "f_half_oracle"})
+        .drop_nulls()
+        .with_columns(
+            light_cone_gap=pl.col("f_half_light_cone")
+            - pl.col("f_half_crow_flies")
+        )
+    )
+    session_measures.select(
+        sessions=pl.len(),
+        light_cone_better=(pl.col("light_cone_gap") > 0).sum(),
+        light_cone_worse=(pl.col("light_cone_gap") < 0).sum(),
+    )
+    return (session_measures,)
+
+
+@app.cell
+def _(mo, pl, session_extents, session_measures):
+    EXTENT_KM_AT_MOST = 20
+    _candidates = (
+        session_measures.join(
+            session_extents, on="session_id", how="inner", validate="1:1"
+        )
+        .filter(pl.col("extent_km") <= EXTENT_KM_AT_MOST)
+        .sort(pl.col("light_cone_gap").abs(), descending=True)
+    )
     _options = {
-        f"{_row['started_at']:%d %b %H:%M}, {_row['minutes']} min: "
-        f"{_row['hit']} hit, {_row['last_moment']} last moment, {_row['too_early']} too early, "
-        f"{_row['repeat']} repeat, {_row['false_alarm']} false alarm": _row[
-            "session_id"
-        ]
+        f"{_row['started_at']:%d %b %H:%M}, {_row['extent_km']:.0f} km · F0.5: "
+        f"oracle {_row['f_half_oracle']:.2f}, CrowFlies {_row['f_half_crow_flies']:.2f}, "
+        f"LightCone {_row['f_half_light_cone']:.2f}": _row["session_id"]
         for _row in _candidates.iter_rows(named=True)
     }
     session_choice = mo.ui.dropdown(
