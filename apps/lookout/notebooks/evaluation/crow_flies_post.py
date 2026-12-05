@@ -507,7 +507,8 @@ def _(
                         "sum(o.score) FILTER (WHERE o.outcome = 'credited') AS credit, "
                         "count(*) FILTER (WHERE o.outcome IN ('credited', 'repeat', 'false_alarm')) "
                         "AS notifications, "
-                        "count(*) FILTER (WHERE o.outcome IN ('credited', 'miss')) AS passes "
+                        "count(*) FILTER (WHERE o.outcome IN ('credited', 'miss')) AS passes, "
+                        "count(*) FILTER (WHERE o.outcome = 'false_alarm') AS false_alarms "
                         "FROM evaluation_outcome_v3 o JOIN evaluation_session_v3 s "
                         "ON o.run_id = s.run_id AND o.session_index = s.session_index "
                         "WHERE o.run_id = $run GROUP BY s.session_id, s.started_at",
@@ -522,6 +523,8 @@ def _(
             .select(
                 "session_id",
                 "started_at",
+                "passes",
+                "false_alarms",
                 f_half=1.25
                 * pl.col("precision")
                 * pl.col("recall")
@@ -532,18 +535,21 @@ def _(
     session_measures = (
         session_f_half(ORACLE)
         .join(
-            session_f_half(CROW_FLIES_1KM_STILL_20M).drop("started_at"),
+            session_f_half(CROW_FLIES_1KM_STILL_20M).drop(
+                "started_at", "passes"
+            ),
             on="session_id",
             suffix="_crow_flies",
             validate="1:1",
         )
         .join(
-            session_f_half(LIGHT_CONE_1KM_45).drop("started_at"),
+            session_f_half(LIGHT_CONE_1KM_45).drop("started_at", "passes"),
             on="session_id",
             suffix="_light_cone",
             validate="1:1",
         )
         .rename({"f_half": "f_half_oracle"})
+        .drop("false_alarms")
         .drop_nulls()
         .with_columns(
             light_cone_gap=pl.col("f_half_light_cone")
@@ -569,7 +575,9 @@ def _(mo, pl, session_extents, session_measures):
         .sort(pl.col("light_cone_gap").abs(), descending=True)
     )
     _options = {
-        f"{_row['started_at']:%d %b %H:%M}, {_row['extent_km']:.0f} km · F0.5: "
+        f"{_row['started_at']:%d %b %H:%M}, {_row['extent_km']:.0f} km, {_row['passes']} pass{'' if _row['passes'] == 1 else 'es'} · "
+        f"false alarms: CrowFlies {_row['false_alarms_crow_flies']}, "
+        f"LightCone {_row['false_alarms_light_cone']} · F0.5: "
         f"oracle {_row['f_half_oracle']:.2f}, CrowFlies {_row['f_half_crow_flies']:.2f}, "
         f"LightCone {_row['f_half_light_cone']:.2f}": _row["session_id"]
         for _row in _candidates.iter_rows(named=True)
