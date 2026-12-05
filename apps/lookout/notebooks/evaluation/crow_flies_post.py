@@ -28,6 +28,8 @@ def _():
     from datetime import timedelta
 
     import lonboard
+    from lonboard._geoarrow.ops.bbox import Bbox
+    from lonboard._viewport import bbox_to_zoom_level
     import lookout_evaluation as evaluation
     import lookout_medallion
     import marimo as mo
@@ -37,6 +39,8 @@ def _():
     import pyarrow as pa
 
     return (
+        Bbox,
+        bbox_to_zoom_level,
         evaluation,
         lonboard,
         lookout_medallion,
@@ -779,6 +783,77 @@ def _(
 
 
 @app.cell
+def _(crossings, outcomes, pl, session_samples):
+    session_alerts = (
+        outcomes.filter(
+            pl.col("notified_at").is_not_null(),
+            pl.col("outcome") != "unscored",
+        )
+        .join(
+            session_samples.unique("t").select(
+                "t", train_lon="lon", train_lat="lat"
+            ),
+            left_on="notified_at",
+            right_on="t",
+            validate="m:1",
+        )
+        .join(
+            crossings.select("crossing_compact_id", "lon", "lat"),
+            on="crossing_compact_id",
+            validate="m:1",
+        )
+    )
+    session_alerts.group_by("predictor").agg(alerts=pl.len())
+    return (session_alerts,)
+
+
+@app.cell
+def _(Bbox, bbox_to_zoom_level, crossings, outcomes, pl, session_alerts):
+    VIEW_MARGIN = 0.1
+    ZOOM_IN = 2
+    _bounds = (
+        pl.concat(
+            [
+                session_alerts.select(lon="train_lon", lat="train_lat"),
+                crossings.join(
+                    outcomes.filter(pl.col("outcome") != "unscored").select(
+                        "crossing_compact_id"
+                    ),
+                    on="crossing_compact_id",
+                    how="semi",
+                ).select("lon", "lat"),
+            ]
+        )
+        .select(
+            min_lon=pl.col("lon").min(),
+            max_lon=pl.col("lon").max(),
+            min_lat=pl.col("lat").min(),
+            max_lat=pl.col("lat").max(),
+        )
+        .with_columns(
+            lon_margin=(pl.col("max_lon") - pl.col("min_lon")) * VIEW_MARGIN,
+            lat_margin=(pl.col("max_lat") - pl.col("min_lat")) * VIEW_MARGIN,
+        )
+        .row(0, named=True)
+    )
+    session_view = {
+        "longitude": (_bounds["min_lon"] + _bounds["max_lon"]) / 2,
+        "latitude": (_bounds["min_lat"] + _bounds["max_lat"]) / 2,
+        "zoom": bbox_to_zoom_level(
+            Bbox(
+                minx=_bounds["min_lon"] - _bounds["lon_margin"],
+                miny=_bounds["min_lat"] - _bounds["lat_margin"],
+                maxx=_bounds["max_lon"] + _bounds["lon_margin"],
+                maxy=_bounds["max_lat"] + _bounds["lat_margin"],
+            )
+        )
+        + ZOOM_IN,
+    }
+    session_view
+    return (session_view,)
+
+
+@app.cell
 def _(mo):
     predictor_choice = mo.ui.radio(
         options=["oracle", "CrowFlies, 1 km"],
@@ -798,8 +873,10 @@ def _(
     outcomes,
     pl,
     predictor_choice,
+    session_alerts,
     session_route,
     session_samples,
+    session_view,
 ):
     OUTCOME_COLOURS = {
         "hit": [46, 160, 67],
@@ -816,16 +893,17 @@ def _(
     def _colours(kinds):
         return np.array([OUTCOME_COLOURS[_k] for _k in kinds], dtype=np.uint8)
 
-    _outcomes = outcomes.filter(
-        pl.col("predictor") == predictor_choice.value,
-        pl.col("outcome") != "unscored",
-    ).with_columns(
-        kind=pl.when(pl.col("outcome") == "credited")
+    _kind = (
+        pl.when(pl.col("outcome") == "credited")
         .then(pl.col("class").str.replace("_", " "))
         .when(pl.col("outcome") == "false_alarm")
         .then(pl.lit("false alarm"))
         .otherwise(pl.col("outcome"))
     )
+    _outcomes = outcomes.filter(
+        pl.col("predictor") == predictor_choice.value,
+        pl.col("outcome") != "unscored",
+    ).with_columns(kind=_kind)
     _crossings = (
         _outcomes.with_columns(rank=pl.col("kind").replace_strict(_rank))
         .sort("rank")
@@ -834,20 +912,9 @@ def _(
         .select("crossing_compact_id", "kind")
         .join(crossings, on="crossing_compact_id")
     )
-    _alerts = (
-        _outcomes.filter(pl.col("notified_at").is_not_null())
-        .join(
-            session_samples.unique("t").select(
-                "t", train_lon="lon", train_lat="lat"
-            ),
-            left_on="notified_at",
-            right_on="t",
-        )
-        .join(
-            crossings.select("crossing_compact_id", "lon", "lat"),
-            on="crossing_compact_id",
-        )
-    )
+    _alerts = session_alerts.filter(
+        pl.col("predictor") == predictor_choice.value
+    ).with_columns(kind=_kind)
     _alert_colours = _colours(_alerts["kind"])
     _alerted_from = session_samples.filter(
         pl.col("t").is_in(_alerts["notified_at"].implode())
@@ -902,6 +969,7 @@ def _(
                 basemap=lonboard.basemap.MaplibreBasemap(
                     style=lonboard.basemap.CartoStyle.Positron
                 ),
+                view_state=session_view,
             ),
             _outcomes.group_by("kind").len().sort("len", descending=True),
         ]
