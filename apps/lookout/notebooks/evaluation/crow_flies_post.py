@@ -1,5 +1,6 @@
 # /// script
 # dependencies = [
+#     "contextily==1.7.1",
 #     "lonboard==0.17.0",
 #     "lookout-evaluation",
 #     "lookout-medallion",
@@ -25,9 +26,9 @@ app = marimo.App(width="medium")
 
 @app.cell
 def _():
-    import math
     from datetime import timedelta
 
+    import contextily as cx
     import lonboard
     import lookout_evaluation as evaluation
     import lookout_medallion
@@ -38,10 +39,10 @@ def _():
     import pyarrow as pa
 
     return (
+        cx,
         evaluation,
         lonboard,
         lookout_medallion,
-        math,
         mo,
         np,
         pa,
@@ -635,38 +636,36 @@ def _(crossings, lookout_medallion, mo, pa, pl, session_choice):
         f"{session_samples.height:,} samples and {session_passes.height} passes, "
         f"from {session_samples['t'].min():%H:%M} to {session_samples['t'].max():%H:%M}"
     )
-    return session_passes, session_route, session_samples
+    return session_passes, session_samples
 
 
 @app.cell
-def _(lonboard, session_passes, session_route, session_samples):
-    lonboard.Map(
-        [
-            lonboard.PathLayer(
-                table=session_route, get_color=[60, 60, 60], width_min_pixels=2
-            ),
-            lonboard.ScatterplotLayer(
-                table=session_samples.select(
-                    "t", "realtime", "geometry"
-                ).to_arrow(),
-                get_fill_color=[120, 120, 120],
-                radius_min_pixels=2,
-            ),
-            lonboard.ScatterplotLayer(
-                table=session_passes.select(
-                    "crossing_id", "crossed_at", "geometry"
-                ).to_arrow(),
-                get_fill_color=[30, 90, 200],
-                get_radius=session_passes["match_radius_m"].to_numpy(),
-                opacity=0.4,
-                radius_min_pixels=4,
-            ),
-        ],
-        controls=(),
-        basemap=lonboard.basemap.MaplibreBasemap(
-            mode="interleaved", style=lonboard.basemap.CartoStyle.Positron
-        ),
+def _(cx, np, plt, session_passes, session_samples):
+    _track = session_samples.sort("t")
+    _fig, _ax = plt.subplots(figsize=(10, 6))
+    _ax.plot(
+        _track["lon"], _track["lat"], color="#3c3c3c", linewidth=1.5, zorder=1
     )
+    _ax.scatter(_track["lon"], _track["lat"], s=3, color="#787878", zorder=2)
+    _ax.scatter(
+        session_passes["lon"],
+        session_passes["lat"],
+        s=60,
+        color="#1e5ac8",
+        alpha=0.5,
+        zorder=3,
+        label="pass",
+    )
+    _ax.set_aspect(1 / np.cos(np.radians(_track["lat"].mean())))
+    cx.add_basemap(
+        _ax,
+        crs="EPSG:4326",
+        source=cx.providers.OpenStreetMap.DE,
+        alpha=0.5,
+    )
+    _ax.set_axis_off()
+    _ax.legend(loc="upper left", fontsize=8)
+    _fig
     return
 
 
@@ -890,35 +889,24 @@ def _(pl, view_positions):
 
 
 @app.cell
-def _(math, view_bounds):
-    MAP_WIDTH_PX, MAP_HEIGHT_PX, MAP_PADDING_PX = 1000, 500, 40
-
-    def fitted_view(bounds, width_px, height_px, padding_px):
-        def mercator_y(lat):
-            return math.log(math.tan(math.pi / 4 + math.radians(lat) / 2))
-
-        _south, _north = (
-            mercator_y(bounds["min_lat"]),
-            mercator_y(bounds["max_lat"]),
-        )
-        _across = math.radians(bounds["max_lon"] - bounds["min_lon"])
-        _pixels_per_radian = min(
-            (width_px - 2 * padding_px) / _across,
-            (height_px - 2 * padding_px) / (_north - _south),
-        )
-        return {
-            "longitude": (bounds["min_lon"] + bounds["max_lon"]) / 2,
-            "latitude": math.degrees(
-                math.atan(math.sinh((_south + _north) / 2))
-            ),
-            "zoom": math.log2(_pixels_per_radian * 2 * math.pi / 512),
-        }
-
-    session_view = fitted_view(
-        view_bounds, MAP_WIDTH_PX, MAP_HEIGHT_PX, MAP_PADDING_PX
-    )
-    session_view
-    return MAP_HEIGHT_PX, session_view
+def _(view_bounds):
+    VIEW_MARGIN = 0.1
+    view_limits = {
+        "lon": (
+            view_bounds["min_lon"]
+            - VIEW_MARGIN * (view_bounds["max_lon"] - view_bounds["min_lon"]),
+            view_bounds["max_lon"]
+            + VIEW_MARGIN * (view_bounds["max_lon"] - view_bounds["min_lon"]),
+        ),
+        "lat": (
+            view_bounds["min_lat"]
+            - VIEW_MARGIN * (view_bounds["max_lat"] - view_bounds["min_lat"]),
+            view_bounds["max_lat"]
+            + VIEW_MARGIN * (view_bounds["max_lat"] - view_bounds["min_lat"]),
+        ),
+    }
+    view_limits
+    return (view_limits,)
 
 
 @app.cell
@@ -939,34 +927,30 @@ def _(mo):
 
 @app.cell
 def _(
-    MAP_HEIGHT_PX,
     crossings,
-    lonboard,
+    cx,
     mo,
     np,
     outcomes,
     pl,
+    plt,
     predictor_choice,
     session_alerts,
-    session_route,
     session_samples,
-    session_view,
+    view_limits,
 ):
     OUTCOME_COLOURS = {
-        "hit": [46, 160, 67],
-        "too early": [130, 80, 223],
-        "last moment": [235, 170, 52],
-        "miss": [20, 20, 20],
-        "false alarm": [207, 34, 46],
-        "repeat": [137, 135, 129],
+        "hit": "#2ea043",
+        "too early": "#8250df",
+        "last moment": "#ebaa34",
+        "miss": "#141414",
+        "false alarm": "#cf222e",
+        "repeat": "#898781",
     }
+    ALERTED_FROM_COLOUR = "#212121"
     _rank = {
         _kind: _position for _position, _kind in enumerate(OUTCOME_COLOURS)
     }
-
-    def _colours(kinds):
-        return np.array([OUTCOME_COLOURS[_k] for _k in kinds], dtype=np.uint8)
-
     _kind = (
         pl.when(pl.col("outcome") == "credited")
         .then(pl.col("class").str.replace("_", " "))
@@ -989,73 +973,76 @@ def _(
     _alerts = session_alerts.filter(
         pl.col("predictor") == predictor_choice.value
     ).with_columns(kind=_kind)
-    _alert_colours = _colours(_alerts["kind"])
-    _from_colours = np.column_stack(
-        [_alert_colours, np.full(len(_alert_colours), 30, dtype=np.uint8)]
+    _track = session_samples.sort("t")
+    _fig, _ax = plt.subplots(figsize=(10, 6))
+    _ax.plot(
+        _track["lon"], _track["lat"], color="#787878", linewidth=1.5, zorder=1
     )
+    for _alert in _alerts.iter_rows(named=True):
+        _ax.annotate(
+            "",
+            xy=(_alert["lon"], _alert["lat"]),
+            xytext=(_alert["train_lon"], _alert["train_lat"]),
+            arrowprops={
+                "arrowstyle": "-|>",
+                "color": OUTCOME_COLOURS[_alert["kind"]],
+                "linewidth": 1.2,
+                "shrinkA": 2,
+                "shrinkB": 5,
+                "connectionstyle": "arc3,rad=0.2",
+            },
+            zorder=2,
+        )
+    _ax.scatter(
+        _alerts["train_lon"],
+        _alerts["train_lat"],
+        s=12,
+        color=ALERTED_FROM_COLOUR,
+        zorder=3,
+    )
+    _ax.scatter(
+        _crossings["lon"],
+        _crossings["lat"],
+        s=50,
+        c=[OUTCOME_COLOURS[_k] for _k in _crossings["kind"]],
+        edgecolors="white",
+        zorder=4,
+    )
+    _ax.set_xlim(view_limits["lon"])
+    _ax.set_ylim(view_limits["lat"])
+    _ax.set_aspect(1 / np.cos(np.radians(np.mean(view_limits["lat"]))))
+    cx.add_basemap(
+        _ax,
+        crs="EPSG:4326",
+        source=cx.providers.OpenStreetMap.DE,
+        alpha=0.5,
+    )
+    _ax.set_axis_off()
     _shown = set(_alerts["kind"]) | set(_crossings["kind"])
-    _alerted_from = session_samples.filter(
-        pl.col("t").is_in(_alerts["notified_at"].implode())
-    ).unique("t")
-    mo.vstack(
-        [
-            mo.md(
-                "Colours: "
-                + ", ".join(
-                    f"<span style='color: rgb({_r},{_g},{_b})'>●</span> {_name}"
-                    for _name, (_r, _g, _b) in OUTCOME_COLOURS.items()
-                    if _name in _shown
-                )
-                + ", <span style='color: rgb(33,33,33)'>●</span> where the train alerted"
-            ),
-            lonboard.Map(
-                [
-                    lonboard.PathLayer(
-                        table=session_route,
-                        get_color=[120, 120, 120],
-                        width_min_pixels=2,
-                    ),
-                    lonboard.ArcLayer(
-                        table=_alerts.select(
-                            "crossing_compact_id",
-                            "kind",
-                            "notified_at",
-                            "lead",
-                        ).to_arrow(),
-                        get_source_position=_alerts.select(
-                            "train_lon", "train_lat"
-                        ).to_numpy(),
-                        get_target_position=_alerts.select(
-                            "lon", "lat"
-                        ).to_numpy(),
-                        get_source_color=_from_colours,
-                        get_target_color=_alert_colours,
-                        get_tilt=90,
-                        width_min_pixels=2,
-                    ),
-                    lonboard.ScatterplotLayer(
-                        table=_alerted_from.select("t", "geometry").to_arrow(),
-                        get_fill_color=[33, 33, 33],
-                        radius_min_pixels=3,
-                    ),
-                    lonboard.ScatterplotLayer(
-                        table=_crossings.select(
-                            "crossing_id", "kind", "geometry"
-                        ).to_arrow(),
-                        get_fill_color=_colours(_crossings["kind"]),
-                        radius_min_pixels=4,
-                    ),
-                ],
-                controls=(),
-                basemap=lonboard.basemap.MaplibreBasemap(
-                    mode="interleaved",
-                    style=lonboard.basemap.CartoStyle.Positron,
-                ),
-                view_state=session_view,
-                height=MAP_HEIGHT_PX,
-            ),
-            _outcomes.group_by("kind").len().sort("len", descending=True),
+    _ax.legend(
+        handles=[
+            plt.Line2D(
+                [], [], marker="o", linestyle="", color=_colour, label=_name
+            )
+            for _name, _colour in OUTCOME_COLOURS.items()
+            if _name in _shown
         ]
+        + [
+            plt.Line2D(
+                [],
+                [],
+                marker="o",
+                markersize=4,
+                linestyle="",
+                color=ALERTED_FROM_COLOUR,
+                label="where the train alerted",
+            )
+        ],
+        loc="upper left",
+        fontsize=8,
+    )
+    mo.vstack(
+        [_fig, _outcomes.group_by("kind").len().sort("len", descending=True)]
     )
     return
 
@@ -1319,27 +1306,27 @@ def _(CROW_FLIES_1KM, crossings, lookout_medallion, pa, pl):
 
 
 @app.cell
-def _(false_alarms, lonboard, plt):
-    _shares = (
-        false_alarms["false_alarms"] / false_alarms["false_alarms"].max()
-    ).to_numpy()
-    lonboard.Map(
-        lonboard.ScatterplotLayer(
-            table=false_alarms.select(
-                "crossing_id", "false_alarms", "geometry"
-            ).to_arrow(),
-            get_fill_color=lonboard.colormap.apply_continuous_cmap(
-                _shares, plt.get_cmap("plasma")
-            ),
-            get_radius=(false_alarms["false_alarms"].sqrt() * 300).to_numpy(),
-            radius_min_pixels=2,
-        ),
-        controls=(),
-        basemap=lonboard.basemap.MaplibreBasemap(
-            mode="interleaved", style=lonboard.basemap.CartoStyle.Positron
-        ),
-        view_state={"longitude": 10.4, "latitude": 51.2, "zoom": 5.3},
+def _(cx, false_alarms, np, plt):
+    _fig, _ax = plt.subplots(figsize=(8, 9))
+    _points = _ax.scatter(
+        false_alarms["lon"],
+        false_alarms["lat"],
+        s=false_alarms["false_alarms"].sqrt() * 6,
+        c=false_alarms["false_alarms"],
+        cmap="plasma",
+        alpha=0.8,
+        linewidths=0,
     )
+    _ax.set_aspect(1 / np.cos(np.radians(51)))
+    cx.add_basemap(
+        _ax,
+        crs="EPSG:4326",
+        source=cx.providers.OpenStreetMap.DE,
+        alpha=0.5,
+    )
+    _ax.set_axis_off()
+    _fig.colorbar(_points, ax=_ax, shrink=0.5, label="false alarms")
+    _fig
     return
 
 
