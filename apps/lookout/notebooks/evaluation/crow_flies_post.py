@@ -5,6 +5,7 @@
 #     "lookout-medallion",
 #     "marimo>=0.26.0",
 #     "matplotlib==3.11.2",
+#     "numpy==2.5.5",
 #     "polars==2.1.0",
 #     "pyarrow==25.0.0",
 #     "shapely==2.2.0",
@@ -31,10 +32,21 @@ def _():
     import lookout_medallion
     import marimo as mo
     import matplotlib.pyplot as plt
+    import numpy as np
     import polars as pl
     import pyarrow as pa
 
-    return evaluation, lonboard, lookout_medallion, mo, pa, pl, plt, timedelta
+    return (
+        evaluation,
+        lonboard,
+        lookout_medallion,
+        mo,
+        np,
+        pa,
+        pl,
+        plt,
+        timedelta,
+    )
 
 
 @app.cell
@@ -471,7 +483,8 @@ def _(lookout_medallion, pa, pl):
     crossings = pl.DataFrame(
         pa.table(
             lookout_medallion.query_silver(
-                "SELECT crossing_id, crossing_compact_id, geometry FROM water_crossing_v2",
+                "SELECT crossing_id, crossing_compact_id, ST_X(geometry) AS lon, "
+                "ST_Y(geometry) AS lat, geometry FROM water_crossing_v2",
                 country="DE",
             )
         )
@@ -701,11 +714,15 @@ def _(mo):
     mo.md(r"""
     ## The oracle and CrowFlies on one session
 
-    The chosen session's transitions, rebuilt from each run's stored episodes. Each row is a crossing
-    within reach of the session at some point, and its colour the crossing's state: a candidate the
-    predictor is following, alerted, which is a notification, or passed. The oracle alerts each pass
-    exactly its horizon before it. CrowFlies alerts whatever comes within 1 km, so its rows include
-    crossings the train never passes.
+    The chosen session on a map, with each run's outcomes as it stored them. The track is grey, and a
+    black dot marks where the train was each time the predictor alerted. An arc leaves that dot for
+    each crossing the alert named, coloured by what came of the alert: a hit, too early, at the last
+    moment, a false alarm, or a repeat of an earlier alert. Each crossing is a dot coloured by its best
+    outcome, with black for a pass no alert announced.
+
+    The oracle alerts each pass exactly its horizon before it, so its arcs are long and all hits.
+    CrowFlies alerts whatever comes within 1 km, so its arcs are short, and some end at crossings the
+    train never passes.
     """)
     return
 
@@ -720,7 +737,7 @@ def _(
     pl,
     session_choice,
 ):
-    def session_transitions(run_id: str) -> pl.DataFrame:
+    def session_outcomes(run_id: str) -> pl.DataFrame:
         _sessions = pa.table(
             lookout_medallion.query_gold(
                 "SELECT * EXCLUDE (run_date, run_id) FROM evaluation_session_v3 "
@@ -728,9 +745,9 @@ def _(
                 params={"run": run_id, "session": session_choice.value},
             )
         )
-        _episodes = pa.table(
+        _outcomes = pa.table(
             lookout_medallion.query_gold(
-                "SELECT * EXCLUDE (run_date, run_id) FROM evaluation_episode_v1 "
+                "SELECT * EXCLUDE (run_date, run_id) FROM evaluation_outcome_v3 "
                 "WHERE run_id = $run AND session_index = $index",
                 params={
                     "run": run_id,
@@ -740,76 +757,155 @@ def _(
         )
         return pl.DataFrame(
             pa.table(
-                evaluation.transitions_of(
-                    sessions=_sessions, episodes=_episodes
-                )
+                evaluation.outcomes_of(sessions=_sessions, outcomes=_outcomes)
             )
         )
 
-    transitions = pl.concat(
+    outcomes = pl.concat(
         [
-            session_transitions(ORACLE).with_columns(
-                predictor=pl.lit("oracle")
-            ),
-            session_transitions(CROW_FLIES_1KM).with_columns(
+            session_outcomes(ORACLE).with_columns(predictor=pl.lit("oracle")),
+            session_outcomes(CROW_FLIES_1KM).with_columns(
                 predictor=pl.lit("CrowFlies, 1 km")
             ),
         ]
     )
-    transitions.group_by("predictor", "to").agg(transitions=pl.len()).sort(
-        "predictor", "to"
-    )
-    return (transitions,)
+    outcomes.pivot(
+        on="predictor",
+        index=["outcome", "class"],
+        values="session_id",
+        aggregate_function="len",
+    ).sort("outcome", "class")
+    return (outcomes,)
 
 
 @app.cell
-def _(pl, plt, session_samples, transitions):
-    STATE_COLOURS = {
-        "candidate_pass": "#bdbdbd",
-        "alerted_pass": "#d95f02",
-        "actual_pass": "#1f78b4",
-    }
-    _ended_at = session_samples["t"].max()
-    _spans = (
-        transitions.sort("predictor", "crossing_compact_id", "at")
-        .with_columns(
-            until=pl.col("at")
-            .shift(-1)
-            .over("predictor", "crossing_compact_id")
-            .fill_null(_ended_at)
-        )
-        .filter(pl.col("to") != "out_of_reach")
+def _(mo):
+    predictor_choice = mo.ui.radio(
+        options=["oracle", "CrowFlies, 1 km"],
+        value="CrowFlies, 1 km",
+        label="predictor",
     )
-    _rows = {
-        _crossing: _row
-        for _row, _crossing in enumerate(
-            _spans["crossing_compact_id"].unique().sort()
-        )
+    predictor_choice
+    return (predictor_choice,)
+
+
+@app.cell
+def _(
+    crossings,
+    lonboard,
+    mo,
+    np,
+    outcomes,
+    pl,
+    predictor_choice,
+    session_route,
+    session_samples,
+):
+    OUTCOME_COLOURS = {
+        "hit": [46, 160, 67],
+        "too early": [130, 80, 223],
+        "last moment": [235, 170, 52],
+        "miss": [20, 20, 20],
+        "false alarm": [207, 34, 46],
+        "repeat": [137, 135, 129],
     }
-    _fig, _axes = plt.subplots(2, 1, figsize=(9, 6), sharex=True)
-    for _ax, _predictor in zip(_axes, ["oracle", "CrowFlies, 1 km"]):
-        for _span in _spans.filter(
-            pl.col("predictor") == _predictor
-        ).iter_rows(named=True):
-            _ax.barh(
-                _rows[_span["crossing_compact_id"]],
-                _span["until"] - _span["at"],
-                left=_span["at"],
-                height=0.8,
-                color=STATE_COLOURS[_span["to"]],
-            )
-        _ax.set(title=_predictor, ylabel="crossing", yticks=[])
-    _axes[-1].set_xlabel("time (UTC)")
-    _fig.legend(
-        handles=[
-            plt.Rectangle(
-                (0, 0), 1, 1, color=_colour, label=_state.replace("_", " ")
-            )
-            for _state, _colour in STATE_COLOURS.items()
-        ],
-        loc="upper right",
+    _rank = {
+        _kind: _position for _position, _kind in enumerate(OUTCOME_COLOURS)
+    }
+
+    def _colours(kinds):
+        return np.array([OUTCOME_COLOURS[_k] for _k in kinds], dtype=np.uint8)
+
+    _outcomes = outcomes.filter(
+        pl.col("predictor") == predictor_choice.value,
+        pl.col("outcome") != "unscored",
+    ).with_columns(
+        kind=pl.when(pl.col("outcome") == "credited")
+        .then(pl.col("class").str.replace("_", " "))
+        .when(pl.col("outcome") == "false_alarm")
+        .then(pl.lit("false alarm"))
+        .otherwise(pl.col("outcome"))
     )
-    _fig
+    _crossings = (
+        _outcomes.with_columns(rank=pl.col("kind").replace_strict(_rank))
+        .sort("rank")
+        .group_by("crossing_compact_id")
+        .first()
+        .select("crossing_compact_id", "kind")
+        .join(crossings, on="crossing_compact_id")
+    )
+    _alerts = (
+        _outcomes.filter(pl.col("notified_at").is_not_null())
+        .join(
+            session_samples.unique("t").select(
+                "t", train_lon="lon", train_lat="lat"
+            ),
+            left_on="notified_at",
+            right_on="t",
+        )
+        .join(
+            crossings.select("crossing_compact_id", "lon", "lat"),
+            on="crossing_compact_id",
+        )
+    )
+    _alert_colours = _colours(_alerts["kind"])
+    _alerted_from = session_samples.filter(
+        pl.col("t").is_in(_alerts["notified_at"].implode())
+    ).unique("t")
+    mo.vstack(
+        [
+            mo.md(
+                "Colours: "
+                + ", ".join(
+                    f"<span style='color: rgb({_r},{_g},{_b})'>●</span> {_name}"
+                    for _name, (_r, _g, _b) in OUTCOME_COLOURS.items()
+                )
+            ),
+            lonboard.Map(
+                [
+                    lonboard.PathLayer(
+                        table=session_route,
+                        get_color=[120, 120, 120],
+                        width_min_pixels=2,
+                    ),
+                    lonboard.ArcLayer(
+                        table=_alerts.select(
+                            "crossing_compact_id",
+                            "kind",
+                            "notified_at",
+                            "lead",
+                        ).to_arrow(),
+                        get_source_position=_alerts.select(
+                            "train_lon", "train_lat"
+                        ).to_numpy(),
+                        get_target_position=_alerts.select(
+                            "lon", "lat"
+                        ).to_numpy(),
+                        get_source_color=_alert_colours,
+                        get_target_color=_alert_colours,
+                        get_tilt=90,
+                        width_min_pixels=2,
+                    ),
+                    lonboard.ScatterplotLayer(
+                        table=_alerted_from.select("t", "geometry").to_arrow(),
+                        get_fill_color=[33, 33, 33],
+                        radius_min_pixels=3,
+                    ),
+                    lonboard.ScatterplotLayer(
+                        table=_crossings.select(
+                            "crossing_id", "kind", "geometry"
+                        ).to_arrow(),
+                        get_fill_color=_colours(_crossings["kind"]),
+                        radius_min_pixels=4,
+                    ),
+                ],
+                basemap=lonboard.basemap.MaplibreBasemap(
+                    style=lonboard.basemap.CartoStyle.Positron
+                ),
+            ),
+            _outcomes.group_by("kind").len().sort("len", descending=True),
+        ]
+    )
     return
 
 
