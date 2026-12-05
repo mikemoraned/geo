@@ -670,14 +670,23 @@ def _(credited, plt):
         "too_early": "#d95f02",
         "last_moment": "#7570b3",
     }
+    _traced = credited.sort("lead_minutes")
     _fig, _ax = plt.subplots(figsize=(8, 3.5))
-    for _class, _rows in credited.group_by("class"):
+    _ax.plot(
+        _traced["lead_minutes"],
+        _traced["score"],
+        color="#999999",
+        linewidth=1,
+        zorder=1,
+    )
+    for _class, _rows in _traced.group_by("class"):
         _ax.scatter(
             _rows["lead_minutes"],
             _rows["score"],
             s=6,
             color=CLASS_COLOURS[_class[0]],
             label=_class[0].replace("_", " "),
+            zorder=2,
         )
     _ax.set(
         xlabel="lead (minutes before the pass)", ylabel="score", xlim=(0, 10)
