@@ -720,8 +720,9 @@ def _(mo):
 
     The chosen session on a map, with each run's outcomes as it stored them. The track is grey, and a
     black dot marks where the train was each time the predictor alerted. An arc leaves that dot for
-    each crossing the alert named, coloured by what came of the alert: a hit, too early, at the last
-    moment, a false alarm, or a repeat of an earlier alert. Each crossing is a dot coloured by its best
+    each crossing the alert named, faint at the train and solid at the crossing. Its colour says what
+    came of the alert: a hit, too early, at the last moment, a false alarm, or a repeat of an earlier
+    alert. Each crossing is a dot coloured by its best
     outcome, with black for a pass no alert announced.
 
     The oracle alerts each pass exactly its horizon before it, so its arcs are long and all hits.
@@ -916,6 +917,10 @@ def _(
         pl.col("predictor") == predictor_choice.value
     ).with_columns(kind=_kind)
     _alert_colours = _colours(_alerts["kind"])
+    _from_colours = np.column_stack(
+        [_alert_colours, np.full(len(_alert_colours), 30, dtype=np.uint8)]
+    )
+    _shown = set(_alerts["kind"]) | set(_crossings["kind"])
     _alerted_from = session_samples.filter(
         pl.col("t").is_in(_alerts["notified_at"].implode())
     ).unique("t")
@@ -926,7 +931,9 @@ def _(
                 + ", ".join(
                     f"<span style='color: rgb({_r},{_g},{_b})'>●</span> {_name}"
                     for _name, (_r, _g, _b) in OUTCOME_COLOURS.items()
+                    if _name in _shown
                 )
+                + ", <span style='color: rgb(33,33,33)'>●</span> where the train alerted"
             ),
             lonboard.Map(
                 [
@@ -948,7 +955,7 @@ def _(
                         get_target_position=_alerts.select(
                             "lon", "lat"
                         ).to_numpy(),
-                        get_source_color=_alert_colours,
+                        get_source_color=_from_colours,
                         get_target_color=_alert_colours,
                         get_tilt=90,
                         width_min_pixels=2,
