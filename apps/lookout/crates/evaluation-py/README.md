@@ -47,16 +47,18 @@ that holds no Overture extract of the country.
 
 A step's table crosses as Arrow, through the PyCapsule interface. A table of transitions, outcomes,
 a summary, a skew, or a split has the columns of the gold dataset of that name,
-`evaluation_session_v3`, `evaluation_transition_v1`, `evaluation_outcome_v2`,
-`evaluation_summary_v3`, `evaluation_skew_v2`, or `evaluation_split_v1`. A table handed back to
+[`evaluation_session_v3`](../medallion-model/README.md#evaluation_session_v3),
+[`evaluation_transition_v1`](../medallion-model/README.md#evaluation_transition_v1),
+[`evaluation_outcome_v2`](../medallion-model/README.md#evaluation_outcome_v2),
+[`evaluation_summary_v3`](../medallion-model/README.md#evaluation_summary_v3), [`evaluation_skew_v2`](../medallion-model/README.md#evaluation_skew_v2),
+or [`evaluation_split_v1`](../medallion-model/README.md#evaluation_split_v1). A table handed back to
 a step is read through those columns. A table that lacks one, or that names a session the step was
 not given, raises a `ValueError`.
 
-Gold stores a run's transitions and outcomes in fewer bytes than those tables take:
-`evaluation_episode_v1` holds one row per episode, a stay of a crossing within the predictor's
-reach, and `evaluation_outcome_v3` holds each outcome by session index, with times as offsets from
-the session's start. `transitions_of` and `outcomes_of` rebuild the tables from a run's rows of
-those datasets and of `evaluation_session_v3`:
+Gold stores a run's transitions and outcomes in fewer bytes than those tables take, as
+[`evaluation_episode_v1`](../medallion-model/README.md#evaluation_episode_v1) and
+[`evaluation_outcome_v3`](../medallion-model/README.md#evaluation_outcome_v3). `transitions_of` and `outcomes_of` rebuild
+the tables from a run's rows of those datasets and of `evaluation_session_v3`:
 
 ```python
 transitions = evaluation.transitions_of(sessions=sessions, episodes=episodes)
@@ -90,7 +92,7 @@ built from uncommitted code. `evaluate` also raises one if gold already holds th
 `cone_stages` runs the stages that measure how far a train turns from its heading within a horizon,
 and returns each stage's table, as the `evaluation_cone_angles` binary computes them. `velocities`
 returns the speed and heading LightCone estimates at each sample. Both take a table of samples as
-silver `train_session_sample_v3` holds them.
+silver [`train_session_sample_v3`](../medallion-model/README.md#train_session_sample_v3) holds them.
 
 ## Using it from a notebook
 

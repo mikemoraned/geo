@@ -55,6 +55,9 @@ train_session_v3 +
                                            evaluation_split_v1
 ```
 
+[medallion-model](../crates/medallion-model/README.md#the-datasets) says what each dataset in the
+graph means.
+
 Two properties of that graph matter more than the order:
 
 - **An Overture extract is a prerequisite for the observation derivations, not only for the

@@ -1,6 +1,7 @@
 # medallion-model
 
 Every dataset lookout holds, defined once: its layer, its partition key, and its columns.
+[The datasets](#the-datasets) says what each one means and why the store keeps it.
 [medallion.md](../../docs/medallion.md) describes that layout in prose, and this is it in code, so
 a writer and a reader of one dataset agree by referring to one definition rather than each
 spelling out a name, a key and a struct of its own.
@@ -21,28 +22,201 @@ dataset instead, and the name resolves to the definition a Rust writer uses. Onl
 can be named that way, because writing a table replaces what it writes, and silver is the layer a
 derivation may replace.
 
-## The bronze datasets: what arrived
+## The datasets
 
-Every telemetry payload lands verbatim in `raw_sample`, keyed on its md5, and the readings
-interpreted from it go to one dataset per sensor. `device_session_v2` holds what a device said about
-itself as recording began.
+Each dataset has a heading of its own below, saying what a row stands for and why the store keeps
+it. The row type beside the dataset's spec gives its columns, and
+[medallion.md](../../docs/medallion.md) gives the rules every dataset of a layer follows.
+[The pipeline](../../docs/architecture.md#derivation) shows which dataset derives from which.
 
-`motis_segment_v3` holds trip segments as polled, duplication allowed, with the times as instants
-and the path as a polyline id. `motis_polyline_v2` holds each id's encoded polyline as the service
-sent it — bronze records what arrived rather than a normalised form of it. A capture reaches bronze
-through the landing dataset `motis_poll_v2`.
+### Landing
 
-`overture_extract` holds upstream reference rows in the upstream's own shape and layout, so those
-rows have no row type here: they keep whatever columns the release gives them, plus the
-`extract_id` joining them to `extract_manifest_v3`. An `ExtractId` is the instant the extract was
-taken, in compact UTC. Within an extract, each Overture type lies under its theme and type, which
+#### `motis_poll_v2`
+
+What one poll of a Motis server saw: each leg, with its polyline as the server sent it. A poll
+lands here first, and a drain moves it into [`motis_segment_v3`](#motis_segment_v3) and
+[`motis_polyline_v2`](#motis_polyline_v2). [motis.md](../../docs/motis.md#a-capture-names-the-server-that-answered-it)
+describes the drain.
+
+### Bronze
+
+Bronze records what arrived, rather than a normalised form of it.
+
+#### `raw_sample`
+
+Every telemetry payload, verbatim, keyed on its md5. The readings below are interpreted from it, so
+it holds what a device sent, whatever the interpretation. [The telemetry wire](../../docs/telemetry.md)
+describes a payload.
+
+#### `gps_reading_v2`
+
+Each GPS fix a device reported, as its receiver gave it. No fix is judged or grouped yet.
+
+#### `accel_reading_v2`
+
+Each accelerometer reading a device reported. A reading summarises a window of motion rather than
+an instant, as [the telemetry wire](../../docs/telemetry.md#an-accelerometer-reading-is-a-window-not-an-instant)
+describes.
+
+#### `device_session_v2`
+
+What a device said about itself as recording began: its type, its platform, and its operating
+system. The report also starts a session, as
+[recorder](../recorder/README.md#what-starts-a-session) describes.
+
+#### `motis_source_v4`
+
+Each Motis server setup a capture came from: the server, its version, its feed, its area, and a
+label. A capture names its source, so every train says which server answered for it.
+[motis.md](../../docs/motis.md#a-capture-names-the-server-that-answered-it) describes what makes
+one setup a new source.
+
+#### `motis_segment_v3`
+
+Every leg each poll saw, repeats included, with its path as a polyline id. Polls overlap, so one
+leg appears many times here. [`train_segment_v4`](#train_segment_v4) collapses the repeats.
+
+#### `motis_polyline_v2`
+
+Each distinct polyline a capture has seen, once, as the service encoded it. Polyline text is most
+of a capture's bytes, so a leg holds an id in its place, as
+[motis.md](../../docs/motis.md#polyline-text-dominates-a-capture) measures.
+
+#### `overture_extract`
+
+Point-in-time Overture rows for one country: its rail, its water, and its administrative divisions.
+The rows keep the upstream's own shape and layout, so they have no row type here. They keep
+whatever columns the release gives them, plus the `extract_id` joining them to
+[`extract_manifest_v3`](#extract_manifest_v3). An `ExtractId` is the instant the extract was taken,
+in compact UTC. Within an extract, each Overture type lies under its theme and type, which
 `OvertureType` names, so every crate that reads an extract finds a type in the same place.
+[overture.md](../../docs/overture.md) describes taking an extract.
 
-The manifest is one row per extraction, and its bbox is four bounds — `xmin`, `ymin`, `xmax`,
-`ymax` — rather than a geometry column in a Simple Features encoding. It is provenance, answering
-"what was this restricted to", which comparing numbers settles. It is also the upstream's own
-shape: [an extracted row](../../docs/overture.md#every-row-carries-its-own-bbox) carries a
-bbox of the same four bounds beside its geometry, so both are read the same way.
+#### `extract_manifest_v3`
+
+One row per extract taken: when, from which Overture release, for which country, and within which
+bounds. A store can hold the manifest without the rows, and filling bronze in takes every extract
+it records.
+
+Its bbox is four bounds — `xmin`, `ymin`, `xmax`, `ymax` — rather than a geometry column in a
+Simple Features encoding. It is provenance, answering "what was this restricted to", which
+comparing numbers settles. It is also the upstream's own shape:
+[an extracted row](../../docs/overture.md#every-row-carries-its-own-bbox) carries a bbox of the
+same four bounds beside its geometry, so both are read the same way.
+
+### Silver
+
+#### `session_v3`
+
+A journey a device recorded: a contiguous run of its samples, from a start to the last sample
+before a long enough silence. It carries the thresholds that split it, so it stays interpretable
+after the defaults change. [recorder](../recorder/README.md#a-session-is-a-contiguous-run-of-samples-from-one-device)
+describes the split.
+
+#### `session_sample_v3`
+
+Each GPS fix of a [recorded session](#session_v3), in time order. Every fix is kept, and a
+doubtful one is flagged rather than dropped, as
+[sessions keep every sample](#sessions-keep-every-sample-and-flag-the-doubtful-ones) explains.
+
+#### `train_segment_v4`
+
+One row per scheduled leg a capture saw, its newest capture winning, so a realtime correction
+survives. Only the modes [motis](../motis/README.md#what-counts-as-a-train) counts as trains are
+kept. [motis.md](../../docs/motis.md#a-legs-identity-is-its-source-trip-departure-stop-and-scheduled-departure)
+sets out what makes two captures one leg.
+
+#### `train_session_v3`
+
+A train's trip, shaped as a [recorded session](#session_v3) is, so whatever replays a recorded
+session replays a train too. One trip from one source is one session. Its realtime percentage says
+how much of it places the train where it was, rather than where it was planned to be.
+[motis](../motis/README.md#a-train-as-a-session) describes the derivation.
+
+#### `train_session_sample_v3`
+
+The positions of a [train session](#train_session_v3), as a device on board would have recorded
+them. They stand in for the vehicle positions that
+[no German open feed provides](../../docs/motis.md#there-is-no-vehicle-position-from-any-german-open-feed).
+Each says whether it was placed at a stop or along the leg's shape, and whether its time is
+realtime.
+
+#### `water_crossing_v2`
+
+Each place a stretch of track crosses a body of water, taken from an Overture extract. These are
+the points of interest a device alerts on.
+[A crossing carries how it was collapsed](#a-crossing-carries-how-it-was-collapsed-because-that-defines-it)
+says what makes one crossing. The [water crossings notebooks](../../notebooks/water_crossings/)
+derive it.
+
+#### `session_crossing_v3`
+
+The ground truth for [recorded sessions](#session_v3): each time a session passed a water
+crossing. [session_crossings](../session_crossings/README.md#a-crossing-is-passed-when-a-sample-comes-near-it)
+states the rule that decides a pass, and its known failure.
+
+#### `train_session_crossing_v1`
+
+The ground truth for [train sessions](#train_session_v3), which an evaluation scores a predictor
+against. [session_crossings](../session_crossings/README.md#train-sessions) describes how it
+differs from a recorded session's.
+
+### Gold
+
+Each dataset here holds the rows of evaluation runs, one partition per run.
+[evaluation.md](../../docs/evaluation.md) sets out what a run measures, and why.
+
+#### `evaluation_run_v6`
+
+One row per run: the predictor and its settings, the code it was built from, and a fingerprint of
+each dataset it read. The same settings over the same code and data identify the same run, so gold
+holds a run once.
+
+#### `evaluation_session_v3`
+
+Each session a run replayed, numbered in route order, with how much of it was scored. The number
+names a session in the run's other datasets in place of its id.
+
+#### `evaluation_episode_v1`
+
+Each stay of a crossing within the predictor's reach, holding the states the predictor moved
+through and the time between them. Episodes and [compact outcomes](#evaluation_outcome_v3) store a
+run in about a quarter of the bytes of one row per transition, as
+[the gold layer](../../docs/medallion.md#gold) sets out.
+
+#### `evaluation_outcome_v3`
+
+What each notification and each miss came to: credited, a repeat, a false alarm, unscored, or a
+miss. Its times are offsets from the session's start, which keeps a run's rows small.
+[Scoring a notification](../../docs/evaluation.md#scoring-a-notification) defines each outcome.
+
+#### `evaluation_summary_v3`
+
+A run's [measures](../../docs/evaluation.md#measures), each with its
+[interval](../../docs/evaluation.md#intervals). A report compares runs by these rows.
+
+#### `evaluation_skew_v2`
+
+Given an online pass detector, how its passes compare with the ground truth's: how many it saw,
+how many of its visits match no pass, and how far apart in time they lie.
+[Online and offline passes](../../docs/evaluation.md#online-and-offline-passes) describes both.
+
+#### `evaluation_split_v1`
+
+Given a split, the counts its checks compared, so a run keeps the evidence that its split held.
+[Checks of a split](../../docs/evaluation.md#checks-of-a-split) describes each check.
+
+#### `evaluation_transition_v1`
+
+Each change in a crossing's state within a session: the table a step of a run works on. A run
+stores its transitions as [episodes](#evaluation_episode_v1), and `transition_rows_of` rebuilds this
+table from them.
+
+#### `evaluation_outcome_v2`
+
+Each outcome with its instants: the table a step of a run works on. A run stores its outcomes as
+[`evaluation_outcome_v3`](#evaluation_outcome_v3), and `outcome_rows_of` rebuilds this table from
+them.
 
 ## Sessions keep every sample and flag the doubtful ones
 
