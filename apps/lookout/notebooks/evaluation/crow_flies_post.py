@@ -420,7 +420,7 @@ def _(graph_backdrop, graph_trace, lonboard, trips_layer):
         [trips_layer, graph_backdrop, graph_trace],
         controls=(),
         basemap=lonboard.basemap.MaplibreBasemap(
-            style=lonboard.basemap.CartoStyle.DarkMatter
+            mode="interleaved", style=lonboard.basemap.CartoStyle.DarkMatter
         ),
         view_state={"longitude": 11.8, "latitude": 51.0, "zoom": 5.2},
     )
@@ -666,77 +666,8 @@ def _(lonboard, session_passes, session_route, session_samples):
         ],
         controls=(),
         basemap=lonboard.basemap.MaplibreBasemap(
-            style=lonboard.basemap.CartoStyle.Positron
+            mode="interleaved", style=lonboard.basemap.CartoStyle.Positron
         ),
-    )
-    return
-
-
-@app.cell
-def _(mo):
-    mo.md(r"""
-    ### A pass
-
-    A pass is one visit of a session to a crossing: the run of samples within the match radius. The
-    nearest of them gives the pass its instant. Below, one pass of the session: its crossing, the match
-    radius around it, the session's samples, and the sample at the pass's instant in red.
-    """)
-    return
-
-
-@app.cell
-def _(mo, session_passes):
-    _options = {
-        f"{_row['crossed_at']:%H:%M:%S}, nearest sample {_row['distance_m']:.0f} m, "
-        f"{_row['samples_within']} samples within": _row["crossing_id"]
-        for _row in session_passes.iter_rows(named=True)
-    }
-    pass_choice = mo.ui.dropdown(
-        options=_options, value=next(iter(_options)), label="pass"
-    )
-    pass_choice
-    return (pass_choice,)
-
-
-@app.cell
-def _(lonboard, mo, pass_choice, pl, session_passes, session_samples):
-    mo.stop(pass_choice.value is None, mo.md("Choose a pass."))
-    _pass = session_passes.filter(
-        pl.col("crossing_id") == pass_choice.value
-    ).row(0, named=True)
-    _nearest = session_samples.filter(pl.col("t") == _pass["crossed_at"])
-    lonboard.Map(
-        [
-            lonboard.ScatterplotLayer(
-                table=session_passes.filter(
-                    pl.col("crossing_id") == pass_choice.value
-                )
-                .select("crossing_id", "geometry")
-                .to_arrow(),
-                get_fill_color=[30, 90, 200],
-                get_radius=_pass["match_radius_m"],
-                opacity=0.25,
-            ),
-            lonboard.ScatterplotLayer(
-                table=session_samples.select("t", "geometry").to_arrow(),
-                get_fill_color=[90, 90, 90],
-                radius_min_pixels=3,
-            ),
-            lonboard.ScatterplotLayer(
-                table=_nearest.select("t", "geometry").to_arrow(),
-                get_fill_color=[220, 30, 30],
-                radius_min_pixels=6,
-            ),
-        ],
-        controls=(),
-        basemap=lonboard.basemap.MaplibreBasemap(
-            style=lonboard.basemap.CartoStyle.Positron
-        ),
-        view_state={
-            "longitude": _nearest["lon"][0],
-            "latitude": _nearest["lat"][0],
-            "zoom": 14,
-        },
     )
     return
 
@@ -1096,7 +1027,8 @@ def _(
                 ],
                 controls=(),
                 basemap=lonboard.basemap.MaplibreBasemap(
-                    style=lonboard.basemap.CartoStyle.Positron
+                    mode="interleaved",
+                    style=lonboard.basemap.CartoStyle.Positron,
                 ),
                 view_state=session_view,
             ),
@@ -1382,7 +1314,7 @@ def _(false_alarms, lonboard, plt):
         ),
         controls=(),
         basemap=lonboard.basemap.MaplibreBasemap(
-            style=lonboard.basemap.CartoStyle.Positron
+            mode="interleaved", style=lonboard.basemap.CartoStyle.Positron
         ),
         view_state={"longitude": 10.4, "latitude": 51.2, "zoom": 5.3},
     )

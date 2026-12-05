@@ -177,23 +177,21 @@ for the post. Every cell reads the store: the sessions in silver, and the runs o
 3. **One session.** A session from those runs, chosen from those with 5 to 15 passes: its route,
    its samples, and the crossings it passes. *Figure: a map of the route, its samples, and its
    passes, each ringed by its match radius.*
-4. **A pass.** One pass of the session: the session's samples near the crossing, the match radius,
-   and the sample at the pass's instant. *Figure: a map of the pass.*
-5. **The score of a notification.** The stored outcomes of one CrowFlies run, each score against
+4. **The score of a notification.** The stored outcomes of one CrowFlies run, each score against
    its lead. They trace the hit window, the ramp, the floor, and the last-moment credit. *Figure:
    score against lead,* beside the rule as a table.
-6. **The oracle and CrowFlies on one session.** The session's transitions under each, rebuilt
+5. **The oracle and CrowFlies on one session.** The session's transitions under each, rebuilt
    from the runs' episodes with `transitions_of`. *Figure: each crossing's state over time,
    candidate, alerted, and passed, one panel per predictor.*
-7. **The measures.** Precision, recall, false alarms per hour, and F0.5, with intervals, for the
+6. **The measures.** Precision, recall, false alarms per hour, and F0.5, with intervals, for the
    oracle and for CrowFlies at each radius. *Table.*
-8. **The radius sweep.** *Figure: precision against recall for each radius, with the oracle at
+7. **The radius sweep.** *Figure: precision against recall for each radius, with the oracle at
    (1, 1) and curves of equal F0.5,* and *false alarms per hour against radius.*
-9. **The intervals.** 1, 2, and 3 km over 1,000 sessions and over all 34,521. *Figure: precision,
+8. **The intervals.** 1, 2, and 3 km over 1,000 sessions and over all 34,521. *Figure: precision,
    recall, and F0.5 with their intervals, narrowing as sessions grow.*
-10. **The lead.** *Figure: the lead of credited notifications as a histogram, CrowFlies against
-    the oracle's fixed 5 minutes.*
-11. **Where CrowFlies goes wrong.** The false alarms by crossing. *Figure: a map of false alarms
+9. **The lead.** *Figure: the lead of credited notifications as a histogram, CrowFlies against
+   the oracle's fixed 5 minutes.*
+10. **Where CrowFlies goes wrong.** The false alarms by crossing. *Figure: a map of false alarms
     per crossing,* which sets up the second post.
 
 ### Tasks
