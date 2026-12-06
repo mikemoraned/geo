@@ -276,20 +276,17 @@ The id is a UUID v5 of those fields, so one source always gets the same id. A ch
 such as a Motis upgrade or a new Overture release, makes a new source. A label adds to the hash
 only when present.
 
-Bronze `motis_source_v4` holds one row per source, unpartitioned, and recording a source already
+Bronze [`motis_source_v4`](../crates/medallion-model/README.md#motis_source_v4) holds the sources, and recording a source already
 present writes nothing.
 
-A poll lands in `motis_poll_v2`, partitioned by `polled_date`, with one file per poll. A row is one
-leg seen in one poll: the trip, its train number and agency, the mode, both stops, the scheduled
-and realtime times, and the polyline.
+A poll lands in [`motis_poll_v2`](../crates/medallion-model/README.md#motis_poll_v2), with one file per poll.
 
 `just bronze-promote-motis-landing` drains landing into two bronze datasets:
 
-- `motis_polyline_v2`, unpartitioned, holds each polyline once, under a UUID v5 of its text. A drain
+- [`motis_polyline_v2`](../crates/medallion-model/README.md#motis_polyline_v2), under a UUID v5 of each polyline's text. A drain
   adds one file holding the polylines bronze lacks.
-- `motis_segment_v3`, partitioned by `polled_date`, holds a row for each leg in each poll, with a
-  polyline id in place of the polyline. A drain adds one zstd file per date. Rows sort by stop pair,
-  polyline id, trip, and capture time.
+- [`motis_segment_v3`](../crates/medallion-model/README.md#motis_segment_v3). A drain adds one zstd file per date. Rows sort by
+  stop pair, polyline id, trip, and capture time.
 
 A drain interrupted before it deletes its landing files writes those polls again on the next run,
 and deriving silver collapses the repeat.

@@ -51,21 +51,15 @@ just evaluate run --country DE --realtime-at-least 90 --sessions all --seed 1 \
 
 ## What a run writes
 
-Each run writes one partition, `run_date=<date>/run_id=<id>`, to each of these gold datasets:
-
-| Dataset | Rows |
-| --- | --- |
-| `evaluation_run_v6` | the run's settings, code, and input fingerprints |
-| `evaluation_session_v3` | each session replayed, numbered in route order |
-| `evaluation_episode_v1` | each stay of a crossing within reach, holding its transitions |
-| `evaluation_outcome_v3` | each notification's or miss's outcome |
-| `evaluation_summary_v3` | the measures and their intervals |
-| `evaluation_skew_v2` | the skew between the pass detectors, given an online detector |
-| `evaluation_split_v1` | the counts the split's checks compared, given a split |
-
-Episodes and compact outcomes store a run in a quarter of the bytes that one row per transition
-takes, as [the gold layer](../../docs/medallion.md#gold) sets out. `transition_rows_of` and
-`outcome_rows_of` rebuild the transitions and outcomes the steps work on.
+Each run writes one partition, `run_date=<date>/run_id=<id>`, to each of the gold datasets
+[`evaluation_run_v6`](../medallion-model/README.md#evaluation_run_v6),
+[`evaluation_session_v3`](../medallion-model/README.md#evaluation_session_v3),
+[`evaluation_episode_v1`](../medallion-model/README.md#evaluation_episode_v1),
+[`evaluation_outcome_v3`](../medallion-model/README.md#evaluation_outcome_v3), and
+[`evaluation_summary_v3`](../medallion-model/README.md#evaluation_summary_v3). A run with an online detector also writes
+[`evaluation_skew_v2`](../medallion-model/README.md#evaluation_skew_v2), and a run with a split writes
+[`evaluation_split_v1`](../medallion-model/README.md#evaluation_split_v1). `transition_rows_of` and `outcome_rows_of`
+rebuild the transitions and outcomes the steps work on.
 
 ## The `evaluation_cone_angles` binary
 

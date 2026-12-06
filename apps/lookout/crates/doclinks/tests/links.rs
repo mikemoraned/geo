@@ -113,7 +113,7 @@ fn slug(heading: &str) -> String {
         .trim()
         .to_lowercase()
         .chars()
-        .filter(|c| c.is_ascii_alphanumeric() || *c == ' ' || *c == '-')
+        .filter(|c| c.is_ascii_alphanumeric() || [' ', '-', '_'].contains(c))
         .map(|c| if c == ' ' { '-' } else { c })
         .collect()
 }
@@ -198,6 +198,14 @@ fn a_heading_becomes_the_anchor_github_gives_it() {
     assert_eq!(
         headings("# The `store`\n\n## A rebuild, deleting what it produces\n"),
         vec!["the-store", "a-rebuild-deleting-what-it-produces"]
+    );
+}
+
+#[test]
+fn a_heading_keeps_its_underscores_as_github_does() {
+    assert_eq!(
+        headings("#### `train_session_v3`\n"),
+        vec!["train_session_v3"]
     );
 }
 

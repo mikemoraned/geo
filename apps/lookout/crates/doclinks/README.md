@@ -11,6 +11,6 @@ out of its reach, and so unchecked.
 
 `pulldown-cmark` does the reading, so a link inside a code span or a fenced block is not a link, and
 a `#` inside one is not a heading. What is left here is the anchor convention: a heading is compared
-as GitHub slugs it, lowercased with punctuation dropped and spaces turned to hyphens, which is the
-form a link between these docs has to use. A URL is left alone, and a `#heading` with no path is
-checked against the page it is written on.
+as GitHub slugs it, lowercased with punctuation other than `_` and `-` dropped and spaces turned
+to hyphens, which is the form a link between these docs has to use. A URL is left alone, and a
+`#heading` with no path is checked against the page it is written on.

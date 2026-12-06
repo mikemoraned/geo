@@ -5,6 +5,9 @@ layer uses. This is the [medallion
 pattern](https://motherduck.com/glossary/medallion-architecture/): data flows
 landing → bronze → silver → gold, getting more derived and more query-shaped at each step.
 
+This covers the layers rather than the datasets in them.
+[medallion-model](../crates/medallion-model/README.md#the-datasets) says what each dataset means.
+
 Everything up to [Options considered or deferred](#options-considered-or-deferred) describes
 the store as it is. That last section holds what was weighed and set aside.
 

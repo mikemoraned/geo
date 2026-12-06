@@ -132,16 +132,63 @@ notification lost.
   precision lowers it more than the same shortfall in recall. The product prefers missing a
   crossing to notifying about one the train does not reach.
 
-The measures follow forecast verification, the field that scores weather forecasts. It counts
-yes/no forecasts in a table of hits, misses, false alarms, and correct negatives. For rare events it
-leaves the correct negatives out, as the [critical success index](https://glossary.ametsoc.org/wiki/POD,_FAR,_and_CSI) does. The evaluation does the same:
-it counts credited notifications, misses, and false alarms, and never counts a crossing correctly
-left without a notification. Every crossing at every instant would be such a negative, and their
+The measures follow
+[forecast verification](https://old.wmo.int/aemp/sites/default/files/MET_capability_demonstration_appa_verification.pdf),
+the field that scores weather forecasts. It counts yes/no forecasts in a table of hits, misses,
+false alarms, and correct negatives. For rare events it leaves the correct negatives out, as the
+[critical success index](https://glossary.ametsoc.org/wiki/POD,_FAR,_and_CSI) does. The evaluation
+does the same: it counts credited notifications, misses, and false alarms, and never counts a
+crossing correctly left without a notification. Every crossing at every instant would be such a negative, and their
 count would swamp every measure. Forecast verification also suits the problem: a forecast is
 revised as its event approaches, covers many places at once, and its event need not happen.
 
 Precision and recall share the credit earned as their numerator, so a notification credited in
 part counts in part towards both.
+
+### Examples
+
+These examples take the settings of [the scoring examples](#examples). One session passes four
+crossings, A to D, and the predictor raises five notifications:
+
+| Notification or pass | Class | Verdict | Credit |
+| --- | --- | --- | --- |
+| A, notified 2 minutes before its pass | Hit | Credited | 1 |
+| A, notified again 1 minute before its pass | Hit | Repeat | 0 |
+| B, notified 10 seconds before its pass | Last moment | Credited | 0.25 |
+| C, notified 5 minutes 30 seconds before its pass | Too early | Credited | 0.525 |
+| D, passed with no notification | – | Miss | 0 |
+| E, notified, and never passed | – | False alarm | 0 |
+
+The credit earned is 1 + 0.25 + 0.525 = 1.775. The measures divide it by different counts:
+
+| Measure | Calculation | Value |
+| --- | --- | --- |
+| Precision | 1.775 credit / 5 notifications | 0.355 |
+| Recall | 1.775 credit / 4 passes | 0.444 |
+| F0.5 | 1.25 × precision × recall / (0.25 × precision + recall) | 0.370 |
+
+Precision, recall, and F0.5 each lie between 0 and 1:
+
+- **Precision.** A notification earns at most 1, so the credit never exceeds the notifications
+  raised. A repeat and a false alarm count as notifications and earn nothing, so each lowers
+  precision.
+- **Recall.** A pass credits at most one notification, so the credit never exceeds the passes. A
+  miss counts as a pass and earns nothing. A notification too early or at the last moment earns
+  part of its pass's credit. Each lowers recall.
+- **F0.5.** A weighted mean of precision and recall lies between them.
+
+Precision and recall reach 1 together only when each pass credits one hit, and the predictor raises
+no other notification. The [oracle](#choosing-settings) scores this way.
+
+False alarms per hour has no upper bound. If the session above was scored for 30 minutes, its one
+false alarm gives 2 false alarms per hour.
+
+F0.5 weighs precision above recall. Swapping the two values changes F0.5:
+
+| Precision | Recall | F0.5 |
+| --- | --- | --- |
+| 0.8 | 0.4 | 0.667 |
+| 0.4 | 0.8 | 0.444 |
 
 ## Intervals
 
