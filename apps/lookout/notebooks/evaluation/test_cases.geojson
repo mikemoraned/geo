@@ -1,0 +1,39 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Ahr valley: CrowFlies false alarms LightCone drops",
+        "notes": "The CrowFlies post draws this stretch of the Ahr valley line. Each of the 81 sessions through it in the tune runs raises 9 to 15 false alarms under CrowFlies at 1 km, and 0 to 2 under LightCone at 45°, which misses no pass here."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              6.96157,
+              50.48517
+            ],
+            [
+              7.09162,
+              50.48517
+            ],
+            [
+              7.09162,
+              50.53916
+            ],
+            [
+              6.96157,
+              50.53916
+            ],
+            [
+              6.96157,
+              50.48517
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

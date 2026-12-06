@@ -10,6 +10,7 @@
 #     "polars==2.1.0",
 #     "pya5==1.0.0",
 #     "pyarrow==25.0.0",
+#     "shapely==2.2.0",
 # ]
 # requires-python = ">=3.13"
 #
@@ -26,6 +27,8 @@ app = marimo.App(width="medium")
 
 @app.cell
 def _():
+    import json
+
     import a5
     import a5._backend
     import contextily as cx
@@ -37,8 +40,22 @@ def _():
     import numpy as np
     import polars as pl
     import pyarrow as pa
+    import shapely
 
-    return Geodesic, a5, cx, evaluation, lookout_medallion, mo, np, pa, pl, plt
+    return (
+        Geodesic,
+        a5,
+        cx,
+        evaluation,
+        json,
+        lookout_medallion,
+        mo,
+        np,
+        pa,
+        pl,
+        plt,
+        shapely,
+    )
 
 
 @app.cell
@@ -192,46 +209,75 @@ def _(CROW_FLIES_TUNE, LIGHT_CONE_TUNE, lookout_medallion, pa, pl):
 
 
 @app.cell
-def _(lookout_medallion, pa, pl):
-    session_extents = pl.DataFrame(
-        pa.table(
-            lookout_medallion.query_silver(
-                "SELECT session_id, "
-                "(ST_XMax(geometry_projected) - ST_XMin(geometry_projected)) / 1000 AS width_km, "
-                "(ST_YMax(geometry_projected) - ST_YMin(geometry_projected)) / 1000 AS height_km "
-                "FROM train_session_v3",
-                country="DE",
-            )
-        )
-    ).with_columns(extent_km=pl.max_horizontal("width_km", "height_km"))
-    session_extents.select(
-        pl.col("extent_km").quantile(_q).alias(f"extent_km p{_q * 100:.0f}")
-        for _q in [0.25, 0.5, 0.75]
+def _(json, mo, pl, shapely):
+    test_cases = pl.DataFrame(
+        [
+            {
+                "name": _feature["properties"]["name"],
+                **dict(
+                    zip(
+                        ["min_lon", "min_lat", "max_lon", "max_lat"],
+                        shapely.geometry.shape(_feature["geometry"]).bounds,
+                    )
+                ),
+            }
+            for _feature in json.loads(
+                (mo.notebook_dir() / "test_cases.geojson").read_text()
+            )["features"]
+        ]
     )
-    return (session_extents,)
+    test_cases
+    return (test_cases,)
 
 
 @app.cell
-def _(mo, pl, session_extents, session_gains):
-    EXTENT_KM_AT_MOST = 20
-    EXAMPLES_OF_EACH = 15
-    _short = session_gains.join(
-        session_extents, on="session_id", how="inner", validate="1:1"
-    ).filter(pl.col("extent_km") <= EXTENT_KM_AT_MOST)
-    _candidates = pl.concat(
-        [
-            _short.filter(pl.col("passes_lost") == 0)
-            .sort("false_alarms_dropped", descending=True)
-            .head(EXAMPLES_OF_EACH)
-            .with_columns(example=pl.lit("drops false alarms")),
-            _short.filter(pl.col("passes_lost") > 0)
-            .sort("passes_lost", "extent_km", descending=[True, False])
-            .head(EXAMPLES_OF_EACH)
-            .with_columns(example=pl.lit("misses a pass")),
-        ]
+def _(mo, test_cases):
+    test_case_choice = mo.ui.dropdown(
+        options=test_cases["name"].to_list(),
+        value=test_cases["name"][0],
+        label="test case",
     )
+    test_case_choice
+    return (test_case_choice,)
+
+
+@app.cell
+def _(pl, test_case_choice, test_cases):
+    test_case = test_cases.filter(
+        pl.col("name") == test_case_choice.value
+    ).row(0, named=True)
+    view_limits = {
+        "lon": (test_case["min_lon"], test_case["max_lon"]),
+        "lat": (test_case["min_lat"], test_case["max_lat"]),
+    }
+    view_limits
+    return test_case, view_limits
+
+
+@app.cell
+def _(crossings, lookout_medallion, mo, pa, pl, session_gains, test_case):
+    _crossings_inside = crossings.filter(
+        pl.col("lon").is_between(test_case["min_lon"], test_case["max_lon"]),
+        pl.col("lat").is_between(test_case["min_lat"], test_case["max_lat"]),
+    )
+    _passes_inside = (
+        pl.DataFrame(
+            pa.table(
+                lookout_medallion.query_silver(
+                    "SELECT session_id, crossing_id FROM train_session_crossing_v1 "
+                    f"WHERE crossing_id IN ({', '.join(repr(_id) for _id in _crossings_inside['crossing_id'])})"
+                )
+            )
+        )
+        .group_by("session_id")
+        .agg(passes_inside=pl.len())
+    )
+    _candidates = session_gains.join(
+        _passes_inside, on="session_id", how="inner", validate="1:1"
+    ).sort("passes_inside", "started_at", descending=[True, False])
     _options = {
-        f"{_row['example']}: {_row['started_at']:%d %b %H:%M}, {_row['extent_km']:.0f} km · "
+        f"{_row['started_at']:%d %b %H:%M}, {_row['passes_inside']} of "
+        f"{_crossings_inside.height} crossings passed · "
         f"false alarms {_row['false_alarms']} → {_row['false_alarms_light_cone']}, "
         f"misses {_row['misses']} → {_row['misses_light_cone']}": _row[
             "session_id"
@@ -350,41 +396,6 @@ def _(crossings, outcomes, pl, session_samples):
     )
     session_alerts.group_by("predictor").agg(alerts=pl.len()).sort("predictor")
     return (session_alerts,)
-
-
-@app.cell
-def _(pl, session_alerts, session_passes):
-    VIEW_MARGIN = 0.1
-    _positions = pl.concat(
-        [
-            session_alerts.join(
-                session_passes.select("crossing_compact_id"),
-                on="crossing_compact_id",
-                how="semi",
-            ).select(lon="train_lon", lat="train_lat"),
-            session_passes.select("lon", "lat"),
-        ]
-    )
-    _bounds = _positions.select(
-        min_lon=pl.col("lon").min(),
-        max_lon=pl.col("lon").max(),
-        min_lat=pl.col("lat").min(),
-        max_lat=pl.col("lat").max(),
-    ).row(0, named=True)
-    _margin_lon = VIEW_MARGIN * (_bounds["max_lon"] - _bounds["min_lon"])
-    _margin_lat = VIEW_MARGIN * (_bounds["max_lat"] - _bounds["min_lat"])
-    view_limits = {
-        "lon": (
-            _bounds["min_lon"] - _margin_lon,
-            _bounds["max_lon"] + _margin_lon,
-        ),
-        "lat": (
-            _bounds["min_lat"] - _margin_lat,
-            _bounds["max_lat"] + _margin_lat,
-        ),
-    }
-    view_limits
-    return (view_limits,)
 
 
 @app.cell
