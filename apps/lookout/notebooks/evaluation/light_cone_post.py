@@ -626,29 +626,25 @@ def _(
         ]
         return [(lon, lat), *((_end["lon2"], _end["lat2"]) for _end in _edge)]
 
+    CONE_FIGURE_MAX_INCHES = 12
     _height_over_width = (view_limits["lat"][1] - view_limits["lat"][0]) / (
         (view_limits["lon"][1] - view_limits["lon"][0])
         * np.cos(np.radians(np.mean(view_limits["lat"])))
     )
-    _fig, _axes = (
-        plt.subplots(
-            len(CONE_HALF_WIDTHS),
-            1,
-            figsize=(
-                12,
-                (12 * _height_over_width + 0.5) * len(CONE_HALF_WIDTHS),
-            ),
-        )
-        if _height_over_width < 1
-        else plt.subplots(
-            1,
-            len(CONE_HALF_WIDTHS),
-            figsize=(
-                15,
-                15 / len(CONE_HALF_WIDTHS) * _height_over_width + 0.5,
-            ),
-        )
+    _stacked = _height_over_width < 1
+    _width, _height = (
+        (12, (12 * _height_over_width + 0.5) * len(CONE_HALF_WIDTHS))
+        if _stacked
+        else (15, 15 / len(CONE_HALF_WIDTHS) * _height_over_width + 0.5)
     )
+    _scale = min(1, CONE_FIGURE_MAX_INCHES / _height)
+    _fig, _axes = plt.subplots(
+        len(CONE_HALF_WIDTHS) if _stacked else 1,
+        1 if _stacked else len(CONE_HALF_WIDTHS),
+        layout="constrained",
+        figsize=(_width * _scale, _height * _scale),
+    )
+    _shown = set()
     for _ax, _half_width in zip(_axes, CONE_HALF_WIDTHS):
         _alerts = cone_alerts.filter(
             pl.col("half_width_degrees") == _half_width
@@ -702,9 +698,10 @@ def _(
         _ax.scatter(
             session_passes["lon"],
             session_passes["lat"],
-            s=40,
-            color="#141414",
-            marker="x",
+            s=110,
+            facecolors="none",
+            edgecolors="#141414",
+            linewidths=1.2,
             zorder=4,
         )
         _ax.set_xlim(view_limits["lon"])
@@ -718,6 +715,43 @@ def _(
         )
         _ax.set_axis_off()
         _ax.set_title(f"±{_half_width:.0f}°: {_alerts.height} alerts")
+        _shown |= set(_alerts["kind"])
+    _fig.legend(
+        handles=[
+            plt.Line2D(
+                [], [], color=_colour, marker=">", linestyle="-", label=_name
+            )
+            for _name, _colour in OUTCOME_COLOURS.items()
+            if _name in _shown
+        ]
+        + [
+            plt.Line2D(
+                [],
+                [],
+                marker="o",
+                markersize=4,
+                linestyle="",
+                color=ALERTED_FROM_COLOUR,
+                label="where the train alerted",
+            ),
+            plt.Line2D(
+                [],
+                [],
+                marker="o",
+                markersize=9,
+                linestyle="",
+                markerfacecolor="none",
+                markeredgecolor="#141414",
+                label="pass",
+            ),
+            plt.Rectangle(
+                (0, 0), 1, 1, color="#2a6fdb", alpha=0.15, label="cone"
+            ),
+        ],
+        loc="outside lower center",
+        ncols=4,
+        fontsize=8,
+    )
     _fig
     return
 
