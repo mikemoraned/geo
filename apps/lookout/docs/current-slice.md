@@ -360,10 +360,10 @@ date edits, cover the files posts link to, and drop the duplicate of every post.
 Google shows a page by what its head says: its title, description, language, and kind. The home
 page says only "Geo projects of Mike Moran", and each post calls itself a website.
 
-- [ ] Set `lang="en"` on the `<html>` tag in `web/templates/base.html`
-- [ ] Give the home page a title and description that name what the site covers, in
+- [x] Set `lang="en"` on the `<html>` tag in `web/templates/base.html`
+- [x] Give the home page a title and description that name what the site covers, in
   `web/templates/base.html`
-- [ ] Mark each post as an article: set `og:type` to `article` in `web/templates/page.html`, and add
+- [x] Mark each post as an article: set `og:type` to `article` in `web/templates/page.html`, and add
   a `BlogPosting` JSON-LD block with the post's headline, author, dates, and header image
 - [ ] Write a `description` in the front matter of each post most worth finding, starting with
   `2026-11-21.md` and `2026-12-05.md`, in place of the summary's first 200 characters

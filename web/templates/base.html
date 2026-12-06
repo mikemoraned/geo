@@ -1,9 +1,9 @@
 {% import "page_macros.html" as page_macros %}
 {% set domain = "geo.houseofmoran.io" %}
-{% set default_title = "Geo projects of Mike Moran" %}
-{% set description = "Geo projects of Mike Moran" %}
+{% set default_title = "Geo projects of Mike Moran: trains, cities, and maps" %}
+{% set description = "Mike Moran's open-data geo projects: Lookout, which shows train passengers what they are about to pass, the structure of cities, and questions answered in notebooks." %}
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -12,7 +12,7 @@
     <!-- HTML Meta Tags -->
     <title>{% block title %}{{ default_title }}{% endblock title %}</title>
     {% block social %}
-      {{ page_macros::social(domain=domain, title=default_title, url=config.base_url ~ "/", description=description) }}
+      {{ page_macros::social(domain=domain, title=default_title, url=config.base_url ~ "/", description=description, type="website") }}
     {% endblock social %}
 
     {% block atom %}

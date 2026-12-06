@@ -12,7 +12,27 @@
 {% else %}
 {% set social_image = "" %}
 {% endif %}
-{{ page_macros::social(domain="geo.houseofmoran.io", title=page.title, url=page.permalink, description=summary | default(value=page.title), image=social_image) }}
+{% set description = summary | default(value=page.title) %}
+{{ page_macros::social(domain="geo.houseofmoran.io", title=page.title, url=page.permalink, description=description, type="article", image=social_image) }}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": {{ page.title | json_encode | safe }},
+  "description": {{ description | json_encode | safe }},
+  "author": {
+    "@type": "Person",
+    "name": {{ config.author | json_encode | safe }},
+    "url": "https://www.houseofmoran.com"
+  },
+  "datePublished": "{{ page.date }}",
+  "dateModified": "{{ page.updated | default(value=page.date) }}",
+  {%- if social_image %}
+  "image": {{ social_image.url | json_encode | safe }},
+  {%- endif %}
+  "mainEntityOfPage": {{ page.permalink | json_encode | safe }}
+}
+</script>
 {% endblock social %}
 
 {% block body %}
