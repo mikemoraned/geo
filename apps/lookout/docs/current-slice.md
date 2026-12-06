@@ -174,15 +174,16 @@ for the post. Every cell reads the store: the sessions in silver, and the runs o
 2. **Two days of trains.** Every train on 18 and 19 October, one position a minute, as a
    `TripsLayer` with a ten-minute trail and a marimo timer as its player. *Movie: the two days
    played in a minute, recorded from the screen.*
-3. **One session.** A session from those runs, chosen from those with 5 to 15 passes: its route,
-   its samples, and the crossings it passes. *Figure: a map of the route, its samples, and its
-   passes, each ringed by its match radius.*
+3. **One session.** A session from those runs, chosen from those whose route spans at most 20 km,
+   ordered by how far apart CrowFlies and LightCone score on it: its route, its samples, and the
+   crossings it passes. *Figure: a map of the route, its samples, and its passes.*
 4. **The score of a notification.** The stored outcomes of one CrowFlies run, each score against
    its lead. They trace the hit window, the ramp, the floor, and the last-moment credit. *Figure:
    score against lead,* beside the rule as a table.
-5. **The oracle and CrowFlies on one session.** The session's transitions under each, rebuilt
-   from the runs' episodes with `transitions_of`. *Figure: each crossing's state over time,
-   candidate, alerted, and passed, one panel per predictor.*
+5. **The oracle and CrowFlies on one session.** The session's outcomes under each, rebuilt from
+   the runs' stored outcomes with `outcomes_of`. The LightCone post's two runs are selectable
+   beside them. *Figure: a map of each alert as an arrow from where the train was to its crossing,
+   coloured by outcome, one predictor at a time.*
 6. **The measures.** Precision, recall, false alarms per hour, and F0.5, with intervals, for the
    oracle and for CrowFlies at each radius. *Table.*
 7. **The radius sweep.** *Figure: precision against recall for each radius, with the oracle at
@@ -216,15 +217,17 @@ for the post. Every cell reads the store: the sessions in silver, and the runs o
 
 Focus on: deriving and evaluating the simplest possible predictor: CrowFlies. This should cover: "evaluation first development" (getting the motis data we could replay as sessions, establishing a measurement framework (scoring, precision/recall/f0.5, bootstrap), comparing CrowFlies against an oracle)
 
-- [ ] Build `notebooks/evaluation/crow_flies_post.py` with the user in a live session, cell by
+- [x] Build `notebooks/evaluation/crow_flies_post.py` with the user in a live session, cell by
   cell, as [The CrowFlies notebook](#the-crowflies-notebook) sets out
-  - Built overnight without review at each cell, at the user's request. Ticks once reviewed.
-- [ ] Choose the figures the post uses, and capture them into `web/static/images/lookout/`
-- [ ] Record the two days of trains from the notebook's `TripsLayer`, and add the movie to
+  - Built overnight without review at each cell, at the user's request, then reviewed and reworked
+    with the user cell by cell.
+- [x] Choose the figures the post uses, and capture them into `web/static/images/lookout/`
+- [x] Record the two days of trains from the notebook's `TripsLayer`, and add the movie to
   `web/static/images/lookout/` — yours to do
-- [ ] Draft the post in `web/content/posts/`: evaluation first, the Motis sessions as ground truth,
+- [x] Draft the post in `web/content/posts/`: evaluation first, the Motis sessions as ground truth,
   scoring, the measures and the bootstrap, and CrowFlies against the oracle
-- [ ] Link the slices and docs behind it at the post's end, as the 2026-11-22 post does
+  - The post leaves out the bootstrap, at the user's choice.
+- [x] Link the slices and docs behind it at the post's end, as the 2026-11-22 post does
 
 #### The LightCone post
 
