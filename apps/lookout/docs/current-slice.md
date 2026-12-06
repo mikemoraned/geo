@@ -365,7 +365,7 @@ page says only "Geo projects of Mike Moran", and each post calls itself a websit
   `web/templates/base.html`
 - [x] Mark each post as an article: set `og:type` to `article` in `web/templates/page.html`, and add
   a `BlogPosting` JSON-LD block with the post's headline, author, dates, and header image
-- [ ] Write a `description` in the front matter of each post most worth finding, starting with
+- [x] Write a `description` in the front matter of each post most worth finding, starting with
   `2026-11-21.md` and `2026-12-05.md`, in place of the summary's first 200 characters
 
 #### Wrap-up
