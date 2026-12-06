@@ -1004,7 +1004,7 @@ def _(a5, crossing_sets, crossings, pa, pl, split_settings, splitter):
     ).with_columns(
         scored_crossings_in_a_cell_of_the_other_set=pl.lit(_disagreeing.height)
     )
-    return (cell_sets,)
+    return cell_sets, crossing_cells
 
 
 @app.cell
@@ -1184,6 +1184,133 @@ def _(
     _fig.colorbar(
         _points, ax=_axes, shrink=0.5, label="false alarms at the crossing"
     )
+    _fig
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    ### By how busy a place is
+
+    The split left the test set short of the biggest rail hubs: Berlin, Hamburg, München, Köln, and
+    Frankfurt all fall in tune cells. Below, the test cells in four bands of equal size, from the
+    quietest to the busiest by the passes each holds, and each predictor's measures within each band.
+    If LightCone's gain holds in the busiest band, the result does not rest on quiet track alone. The
+    store holds no hours per cell, so false alarms per hour has no breakdown, and the bands carry
+    counts rather than intervals.
+    """)
+    return
+
+
+@app.cell
+def _(
+    CROW_FLIES_TEST,
+    LIGHT_CONE_TEST,
+    crossing_cells,
+    lookout_medallion,
+    pa,
+    pl,
+):
+    BUSYNESS_BANDS = ["quietest", "quiet", "busy", "busiest"]
+
+    def cell_tallies(run_id: str) -> pl.DataFrame:
+        return (
+            pl.DataFrame(
+                pa.table(
+                    lookout_medallion.query_gold(
+                        "SELECT crossing_compact_id, "
+                        "coalesce(sum(score) FILTER (WHERE outcome = 'credited'), 0) AS credit, "
+                        "count(*) FILTER (WHERE outcome IN ('credited', 'repeat', 'false_alarm')) "
+                        "AS notifications, "
+                        "count(*) FILTER (WHERE outcome IN ('credited', 'miss')) AS passes "
+                        "FROM evaluation_outcome_v3 WHERE run_id = $run GROUP BY crossing_compact_id",
+                        params={"run": run_id},
+                    )
+                )
+            )
+            .join(
+                crossing_cells.select("crossing_compact_id", "cell"),
+                on="crossing_compact_id",
+                validate="1:1",
+            )
+            .group_by("cell")
+            .agg(pl.col("credit", "notifications", "passes").sum())
+        )
+
+    _busyness = cell_tallies(CROW_FLIES_TEST).select(
+        "cell",
+        band=pl.col("passes").qcut(len(BUSYNESS_BANDS), labels=BUSYNESS_BANDS),
+        cell_passes="passes",
+    )
+    busyness_measures = (
+        pl.concat(
+            [
+                cell_tallies(_run).with_columns(predictor=pl.lit(_name))
+                for _name, _run in [
+                    ("CrowFlies", CROW_FLIES_TEST),
+                    ("LightCone, 45°", LIGHT_CONE_TEST),
+                ]
+            ]
+        )
+        .join(_busyness, on="cell", validate="m:1")
+        .group_by("band", "predictor")
+        .agg(
+            cells=pl.len(),
+            passes=pl.col("passes").sum(),
+            notifications=pl.col("notifications").sum(),
+            credit=pl.col("credit").sum(),
+        )
+        .with_columns(
+            precision=pl.col("credit") / pl.col("notifications"),
+            recall=pl.col("credit") / pl.col("passes"),
+        )
+        .with_columns(
+            f_half=1.25
+            * pl.col("precision")
+            * pl.col("recall")
+            / (0.25 * pl.col("precision") + pl.col("recall"))
+        )
+        .sort("band", "predictor")
+    )
+    busyness_measures.select(
+        "band",
+        "predictor",
+        "cells",
+        "passes",
+        "notifications",
+        pl.col("precision", "recall", "f_half").round(3),
+    )
+    return BUSYNESS_BANDS, busyness_measures
+
+
+@app.cell
+def _(BUSYNESS_BANDS, busyness_measures, np, pl, plt):
+    _fig, _axes = plt.subplots(1, 3, figsize=(12, 3.5), sharey=True)
+    _positions = np.arange(len(BUSYNESS_BANDS))
+    for _ax, _measure in zip(_axes, ["precision", "recall", "f_half"]):
+        for _offset, (_predictor, _colour) in zip(
+            [-0.2, 0.2],
+            [("CrowFlies", "#d95f02"), ("LightCone, 45°", "#2a6fdb")],
+        ):
+            _rows = busyness_measures.filter(
+                pl.col("predictor") == _predictor
+            ).sort("band")
+            _ax.bar(
+                _positions + _offset,
+                _rows[_measure],
+                width=0.4,
+                color=_colour,
+                label=_predictor,
+            )
+        _ax.set(
+            title=_measure.replace("f_half", "F0.5"),
+            xticks=_positions,
+            xticklabels=BUSYNESS_BANDS,
+            ylim=(0, 1),
+        )
+    _axes[0].legend(loc="upper left", fontsize=8)
+    _fig.tight_layout()
     _fig
     return
 
