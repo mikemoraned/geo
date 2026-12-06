@@ -69,6 +69,7 @@
 
 {% macro social(domain, title, url, description, image="") %}
 <meta name="description" content="{{ description }}" />
+<link rel="canonical" href="{{ url | safe }}" />
 
 <meta property="og:url" content="{{ url | safe }}" />
 <meta property="og:type" content="website" />

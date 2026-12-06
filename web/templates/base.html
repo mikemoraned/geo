@@ -11,7 +11,7 @@
     <!-- HTML Meta Tags -->
     <title>{% block title %}{{ default_title }}{% endblock title %}</title>
     {% block social %}
-      {{ page_macros::social(domain=domain, title=default_title, url="https://" ~ domain, description=description) }}
+      {{ page_macros::social(domain=domain, title=default_title, url=config.base_url ~ "/", description=description) }}
     {% endblock social %}
 
     {% block atom %}

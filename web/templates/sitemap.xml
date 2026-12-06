@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+{%- set home = get_url(path="/") ~ "/" %}
+{%- set posts = get_section(path="posts/_index.md") %}
+{%- set newest = posts.pages | first %}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+    <url>
+        <loc>{{ home | escape_xml | safe }}</loc>
+        <lastmod>{{ newest.updated | default(value=newest.date) }}</lastmod>
+    </url>
+    {%- for post in posts.pages %}
+    <url>
+        <loc>{{ post.permalink | escape_xml | safe }}</loc>
+        <lastmod>{{ post.updated | default(value=post.date) }}</lastmod>
+        {%- if post.extra.header_image_url %}
+        {%- set header_path = post.extra.header_image_url | trim_start_matches(pat="/") %}
+        {%- set header_original = get_image_metadata(path=header_path) %}
+        {%- set header_image = resize_image(path=header_path, width=[header_original.width, 1200] | sort | first, op="fit_width", format="jpg", quality=80) %}
+        <image:image>
+            <image:loc>{{ header_image.url | escape_xml | safe }}</image:loc>
+        </image:image>
+        {%- endif %}
+    </url>
+    {%- for prefix in ["/notebooks/", "/slides/"] %}
+    {%- for link in post.content | split(pat='href="' ~ prefix) | slice(start=1) %}
+    <url>
+        <loc>{{ get_url(path=prefix ~ link | split(pat='"') | first) | escape_xml | safe }}</loc>
+        <lastmod>{{ post.updated | default(value=post.date) }}</lastmod>
+    </url>
+    {%- endfor %}
+    {%- endfor %}
+    {%- endfor %}
+</urlset>
