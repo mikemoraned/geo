@@ -339,6 +339,22 @@ Only after the index's visit counts in Plausible.
 - [x] Replace `V1 alpha1` with `1.0.0-alpha.1` in `web/content/posts/2026-11-21.md`,
   `2026-11-22.md`, and `2026-11-28.md`
 
+#### The blog's sitemap
+
+Zola writes `web/public/sitemap.xml` from the posts alone, dated by publication. These tasks make it
+date edits, cover the files posts link to, and drop the duplicate of every post.
+
+- [x] Give each post a social preview from its `header_image_url`
+- [ ] Set `updated` in a post's front matter when its content changes, so its `<lastmod>` follows
+  the edit — a habit for each edit, starting with `2026-12-05.md`
+- [ ] Add a custom `web/templates/sitemap.xml` that dates the home page and `/posts/` by the newest
+  post
+- [ ] Give every page a `<link rel="canonical">` from the `social` macro, and point `/posts/`'s at
+  the home page, or leave `/posts/` out of the sitemap
+- [ ] List the exported notebooks under `web/static/notebooks/` and the PDFs under
+  `web/static/slides/` in the sitemap
+- [ ] Name each post's header image in the sitemap with `<image:image>`
+
 #### Wrap-up
 
 - [ ] Build the blog with `zola build` in `web/`, and follow each new post's links
