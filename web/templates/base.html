@@ -32,6 +32,21 @@
         border-radius: 5px;
         padding: 0.5em;
       }
+      .zola-anchor {
+        margin-left: 0.4em;
+        font-size: 0.7em;
+        color: gray;
+        vertical-align: middle;
+      }
+      @media (hover: hover) {
+        .zola-anchor {
+          opacity: 0;
+        }
+        :is(h1, h2, h3, h4, h5, h6):hover .zola-anchor,
+        .zola-anchor:focus {
+          opacity: 1;
+        }
+      }
     </style>
   </head>
   <body>
