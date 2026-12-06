@@ -132,11 +132,13 @@ notification lost.
   precision lowers it more than the same shortfall in recall. The product prefers missing a
   crossing to notifying about one the train does not reach.
 
-The measures follow forecast verification, the field that scores weather forecasts. It counts
-yes/no forecasts in a table of hits, misses, false alarms, and correct negatives. For rare events it
-leaves the correct negatives out, as the [critical success index](https://glossary.ametsoc.org/wiki/POD,_FAR,_and_CSI) does. The evaluation does the same:
-it counts credited notifications, misses, and false alarms, and never counts a crossing correctly
-left without a notification. Every crossing at every instant would be such a negative, and their
+The measures follow
+[forecast verification](https://old.wmo.int/aemp/sites/default/files/MET_capability_demonstration_appa_verification.pdf),
+the field that scores weather forecasts. It counts yes/no forecasts in a table of hits, misses,
+false alarms, and correct negatives. For rare events it leaves the correct negatives out, as the
+[critical success index](https://glossary.ametsoc.org/wiki/POD,_FAR,_and_CSI) does. The evaluation
+does the same: it counts credited notifications, misses, and false alarms, and never counts a
+crossing correctly left without a notification. Every crossing at every instant would be such a negative, and their
 count would swamp every measure. Forecast verification also suits the problem: a forecast is
 revised as its event approaches, covers many places at once, and its event need not happen.
 
