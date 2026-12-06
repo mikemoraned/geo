@@ -160,6 +160,15 @@ page templates and the release version 2026-11-30, and the evaluation posts 2026
   each post decides which cells it captures, and whether a notebook needs extending first.
 - **Which examples the LightCone post uses.** `notebooks/evaluation/explore8.py` finds where
   LightCone beats CrowFlies and where it loses. Its findings decide the examples.
+- **What the LightCone notebook needs that no run stores.** Three of its figures draw data that no
+  dataset in gold or silver holds. Each needs a run through the usual tools, or a decision to
+  read it through the evaluation binding instead:
+  - **Each A5 cell's set**, for the map of the split. The runs record the salt, resolution, and tune
+    buckets, and `evaluation.Splitter` assigns a cell from them, but no dataset lists the cells.
+  - **LightCone's heading at each alert**, for drawing its cone. `evaluation.velocities` estimates
+    it from a session's samples, but no run records it.
+  - **How far trains turn within the horizon**, if the post explains the sweep's range of 15° to
+    90°. The `evaluation_cone_angles` binary measures it, and stores nothing.
 
 ### The CrowFlies notebook
 
@@ -194,6 +203,35 @@ for the post. Every cell reads the store: the sessions in silver, and the runs o
    the oracle's fixed 5 minutes.*
 10. **Where CrowFlies goes wrong.** The false alarms by crossing. *Figure: a map of false alarms
     per crossing,* which sets up the second post.
+
+### The LightCone notebook
+
+`notebooks/evaluation/light_cone_post.py` tells the second evaluation post's story in the order of
+its outline: what LightCone is, why fitting its half-width needs a split, how the split works by
+place, and what LightCone scores on the test split. Each step is a cell with a small result beside
+it, and each figure is a candidate for the post. Every cell reads the store: the sessions in silver,
+and the runs of `docs/evaluations/2026-11-16-light-cone.md` and `2026-11-16-test-split.md` in gold.
+Maps draw with matplotlib over OpenStreetMap Germany's tiles, as the CrowFlies notebook's do.
+
+1. **What LightCone is.** CrowFlies' 1 km radius, kept only for a crossing within the half-width
+   of the train's heading. *Figure: one session's alerts under CrowFlies and under LightCone, as
+   arrows from the train to each crossing, with LightCone's cone drawn at each alert.*
+2. **Where LightCone gains and loses.** The tune runs `545e271e` and `882111f4`, session by
+   session: the CrowFlies false alarms LightCone drops, and the passes it misses that CrowFlies
+   credits. *Table: each session's false alarms and misses under both,* to choose the examples
+   from.
+3. **A setting to fit.** The half-width sweep, 15° to 90°, on the tune split. *Figure: precision,
+   recall, and F0.5 against half-width, with CrowFlies at 1 km as a line,* and *false alarms per
+   hour against half-width.*
+4. **Why a split.** The chosen settings scored on each split: `545e271e` and `882111f4` on tune,
+   `7ff72ea5` and `92e6ba69` on test. *Table: each predictor's F0.5 on tune and on test,* which
+   shows the settings hold on track they were not chosen on.
+5. **The split by place.** A5 cells at resolution 8 over Germany, each in the tune set or the test
+   set. *Figure: a map of the cells coloured by set, with the crossings each holds,* and *a table of
+   the counts each run's checks compared,* from `evaluation_split_v1`.
+6. **Where this gets us.** LightCone against CrowFlies on the test split. *Table: precision,
+   recall, false alarms per hour, and F0.5, with intervals,* and *a map of false alarms per crossing
+   under each,* with the 71 passes LightCone misses marked.
 
 ### Tasks
 
@@ -244,6 +282,8 @@ Focus on: adding LightCone as a predictor that appears to do better than CrowFli
   runs of `docs/evaluations/2026-11-16-light-cone.md` from gold: each example mapped under both
   predictors with the cone drawn, and the half-width sweep as precision, recall, and false alarms
   per hour
+  - [The LightCone notebook](#the-lightcone-notebook) sets out its steps, following the post's
+    outline. It also reads the test-split runs.
 - [ ] Capture the notebook's figures, and the kiosk replaying one example with the cone, into
   `web/static/images/lookout/`
 - [ ] Draft the post in `web/content/posts/`, and link the slices and docs behind it at its end
