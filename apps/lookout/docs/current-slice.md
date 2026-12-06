@@ -192,31 +192,32 @@ it goes wrong. Each step is a cell with a small result beside it, and each figur
 for the post. Every cell reads the store: the sessions in silver, and the runs of
 `docs/evaluations/2026-11-10-crow-flies-radius.md` in gold, which include the oracle.
 
+The movie of two days of trains has a notebook of its own,
+`notebooks/evaluation/two_days_of_trains.py`: every train on 18 and 19 October, one position a
+minute, as a `TripsLayer` with a ten-minute trail and a marimo timer as its player.
+
 1. **The sessions.** Train sessions from the Motis capture, by day: their count, and how many
    reach 90% realtime. *Figure: the realtime share as a histogram, with the 90% filter marked.*
-2. **Two days of trains.** Every train on 18 and 19 October, one position a minute, as a
-   `TripsLayer` with a ten-minute trail and a marimo timer as its player. *Movie: the two days
-   played in a minute, recorded from the screen.*
-3. **One session.** A session from those runs, chosen from those whose route spans at most 20 km,
-   ordered by how far apart CrowFlies and LightCone score on it: its route, its samples, and the
-   crossings it passes. *Figure: a map of the route, its samples, and its passes.*
-4. **The score of a notification.** The stored outcomes of one CrowFlies run, each score against
+2. **One session.** A session through the chosen test case, from the oracle's sessions, ordered by
+   crossings passed, then by start time: its route, its samples, and the crossings it passes.
+   *Figure: a map of the route, its samples, and its passes, framed on the test case.*
+3. **The score of a notification.** The stored outcomes of one CrowFlies run, each score against
    its lead. They trace the hit window, the ramp, the floor, and the last-moment credit. *Figure:
    score against lead,* beside the rule as a table.
-5. **The oracle and CrowFlies on one session.** The session's outcomes under each, rebuilt from
+4. **The oracle and CrowFlies on one session.** The session's outcomes under each, rebuilt from
    the runs' stored outcomes with `outcomes_of`. The LightCone post's two runs are selectable
    beside them. *Figure: a map of each alert as an arrow from where the train was to its crossing,
    coloured by outcome, one predictor at a time.*
-6. **The measures.** Precision, recall, false alarms per hour, and F0.5, with intervals, for the
+5. **The measures.** Precision, recall, false alarms per hour, and F0.5, with intervals, for the
    oracle and for CrowFlies at each radius. *Table.*
-7. **The radius sweep.** *Figure: precision against recall for each radius, with the oracle at
+6. **The radius sweep.** *Figure: precision against recall for each radius, with the oracle at
    (1, 1) and curves of equal F0.5,* and *false alarms per hour against radius.*
-8. **The intervals.** 1, 2, and 3 km over 1,000 sessions and over all 34,521. *Figure: precision,
+7. **The intervals.** 1, 2, and 3 km over 1,000 sessions and over all 34,521. *Figure: precision,
    recall, and F0.5 with their intervals, narrowing as sessions grow.*
-9. **The lead.** *Figure: the lead of credited notifications as a histogram, CrowFlies against
+8. **The lead.** *Figure: the lead of credited notifications as a histogram, CrowFlies against
    the oracle's fixed 5 minutes.*
-10. **Where CrowFlies goes wrong.** The false alarms by crossing. *Figure: a map of false alarms
-    per crossing,* which sets up the second post.
+9. **Where CrowFlies goes wrong.** The false alarms by crossing. *Figure: a map of false alarms
+   per crossing,* which sets up the second post.
 
 ### The LightCone notebook
 
