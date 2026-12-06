@@ -339,6 +339,35 @@ Only after the index's visit counts in Plausible.
 - [x] Replace `V1 alpha1` with `1.0.0-alpha.1` in `web/content/posts/2026-11-21.md`,
   `2026-11-22.md`, and `2026-11-28.md`
 
+#### The blog's sitemap
+
+Zola writes `web/public/sitemap.xml` from the posts alone, dated by publication. These tasks make it
+date edits, cover the files posts link to, and drop the duplicate of every post.
+
+- [x] Give each post a social preview from its `header_image_url`
+- [x] Set `updated` in a post's front matter when its content changes, so its `<lastmod>` follows
+  the edit — a habit for each edit, starting with `2026-12-05.md`
+- [x] Add a custom `web/templates/sitemap.xml` that dates the home page and `/posts/` by the newest
+  post
+- [x] Give every page a `<link rel="canonical">` from the `social` macro, and point `/posts/`'s at
+  the home page, or leave `/posts/` out of the sitemap
+- [x] List the exported notebooks under `web/static/notebooks/` and the PDFs under
+  `web/static/slides/` in the sitemap
+- [x] Name each post's header image in the sitemap with `<image:image>`
+
+#### The blog in search
+
+Google shows a page by what its head says: its title, description, language, and kind. The home
+page says only "Geo projects of Mike Moran", and each post calls itself a website.
+
+- [x] Set `lang="en"` on the `<html>` tag in `web/templates/base.html`
+- [x] Give the home page a title and description that name what the site covers, in
+  `web/templates/base.html`
+- [x] Mark each post as an article: set `og:type` to `article` in `web/templates/page.html`, and add
+  a `BlogPosting` JSON-LD block with the post's headline, author, dates, and header image
+- [x] Write a `description` in the front matter of each post most worth finding, starting with
+  `2026-11-21.md` and `2026-12-05.md`, in place of the summary's first 200 characters
+
 #### Wrap-up
 
 - [ ] Build the blog with `zola build` in `web/`, and follow each new post's links

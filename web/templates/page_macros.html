@@ -67,11 +67,12 @@
 </div>
 {% endmacro %}
 
-{% macro social(domain, title, url, description, image="") %}
+{% macro social(domain, title, url, description, type, image="") %}
 <meta name="description" content="{{ description }}" />
+<link rel="canonical" href="{{ url | safe }}" />
 
 <meta property="og:url" content="{{ url | safe }}" />
-<meta property="og:type" content="website" />
+<meta property="og:type" content="{{ type }}" />
 <meta property="og:title" content="{{ title }}" />
 <meta property="og:description" content="{{ description }}" />
 {% if image %}
