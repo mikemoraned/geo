@@ -90,3 +90,27 @@
 <meta name="twitter:image" content="{{ image.url | safe }}" />
 {% endif %}
 {% endmacro %}
+{% macro related(page) %}
+{% for tag in page.extra.related_tags | default(value=[]) %}
+{% set term = get_taxonomy_term(kind="tags", term=tag) %}
+<div class="block">
+  <div class="card">
+    <div class="card-content">
+      <div class="content">
+        <h3>More on {{ tag }}</h3>
+        <ul>
+          {% for other in term.pages %}
+          {% if other.permalink != page.permalink %}
+          <li>
+            <a href="{{ other.path }}">{{ other.title }}</a>,
+            <time datetime="{{ other.date }}">{{ other.date | date(format="%e %B %Y") }}</time>
+          </li>
+          {% endif %}
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endfor %}
+{% endmacro %}
