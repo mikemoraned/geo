@@ -264,7 +264,8 @@ Maps draw with matplotlib over OpenStreetMap Germany's tiles, as the CrowFlies n
   - Split into the CrowFlies post and the LightCone post below
 - [-] Capture the evaluation pictures into `web/static/images/lookout/`
   - Split into the CrowFlies post and the LightCone post below
-- [ ] Replace the `...` in the 2026-11-21 catch-up list with each post as it is published
+- [-] Replace the `...` in the 2026-11-21 catch-up list with each post as it is published
+  - The catch-up list is gone. Each Lookout post lists the others through `related_tags`.
 
 #### The CrowFlies post
 
@@ -295,8 +296,9 @@ Focus on: adding LightCone as a predictor that appears to do better than CrowFli
 - [ ] Draw the cone as a wedge in `crates/server/static/lookout-predictor.js`, on `/live` and
   `/kiosk`
 - [ ] Describe the cone in the picture in `docs/web.md`
-- [ ] Choose like-for-like examples from `notebooks/evaluation/explore8.py`: passes where LightCone
+- [-] Choose like-for-like examples from `notebooks/evaluation/explore8.py`: passes where LightCone
   drops a CrowFlies false alarm, and passes where it misses one CrowFlies credits
+  - Superseded by test cases in `notebooks/evaluation/test_cases.geojson`.
 - [ ] Build `notebooks/evaluation/light_cone_post.py` with the user in a live session, reading the
   runs of `docs/evaluations/2026-11-16-light-cone.md` from gold: each example mapped under both
   predictors with the cone drawn, and the half-width sweep as precision, recall, and false alarms
