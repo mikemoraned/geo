@@ -133,6 +133,16 @@ page templates and the release version 2026-11-30, and the evaluation posts 2026
   show: every 0.1 seconds it steps the layer 288 seconds, so a day plays in 30 seconds. Each train
   keeps one position a minute, 2.4 million over the two days. Rendering frames to a file with
   matplotlib and ffmpeg is the alternative, kept for if the movie needs regenerating.
+- **The LightCone notebook draws the split's A5 cells with `pya5`, and reads each cell's set
+  through `evaluation.Splitter`.** Confirmed 2026-12-06. `pya5` 1.0.0 wraps the `a5` 1.0.0 crate
+  the runs use, so the cells match the runs' own. The splitter assigns each cell its set under the
+  salt, resolution, and tune buckets the runs recorded. No dataset lists the cells, and storing
+  them would add a run for a figure the binding already draws exactly. Exposing the cells and their
+  outlines from `evaluation-py` is the alternative, if `pya5` and the crate's pin ever part.
+- **The LightCone notebook draws the cone from the heading `evaluation.velocities` gives.**
+  Confirmed 2026-12-06. No run stores the heading, and `velocities` runs LightCone's own `LastMove`
+  over the session's stored samples, at the 20 m the runs used, so each cone is the one the run
+  filtered by. Storing each alert's heading would add a column to a run for one figure.
 - **The view draws the cone.** The browser's picture shows the heading and half-width LightCone
   filters by, so a reader of the second post sees the filter at work on `/live` and `/kiosk`.
 
@@ -160,15 +170,10 @@ page templates and the release version 2026-11-30, and the evaluation posts 2026
   each post decides which cells it captures, and whether a notebook needs extending first.
 - **Which examples the LightCone post uses.** `notebooks/evaluation/explore8.py` finds where
   LightCone beats CrowFlies and where it loses. Its findings decide the examples.
-- **What the LightCone notebook needs that no run stores.** Three of its figures draw data that no
-  dataset in gold or silver holds. Each needs a run through the usual tools, or a decision to
-  read it through the evaluation binding instead:
-  - **Each A5 cell's set**, for the map of the split. The runs record the salt, resolution, and tune
-    buckets, and `evaluation.Splitter` assigns a cell from them, but no dataset lists the cells.
-  - **LightCone's heading at each alert**, for drawing its cone. `evaluation.velocities` estimates
-    it from a session's samples, but no run records it.
-  - **How far trains turn within the horizon**, if the post explains the sweep's range of 15° to
-    90°. The `evaluation_cone_angles` binary measures it, and stores nothing.
+- **How far trains turn within the horizon.** The LightCone post needs it only if it explains the
+  sweep's range of 15° to 90°. No dataset holds it: the `evaluation_cone_angles` binary measures
+  it, and stores nothing. It needs a run through the usual tools, or a decision to read it through
+  the evaluation binding.
 
 ### The CrowFlies notebook
 

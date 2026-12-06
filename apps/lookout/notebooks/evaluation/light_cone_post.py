@@ -1,6 +1,21 @@
 # /// script
-# dependencies = ["marimo"]
+# dependencies = [
+#     "contextily==1.7.1",
+#     "geographiclib==2.1",
+#     "lookout-evaluation",
+#     "lookout-medallion",
+#     "marimo",
+#     "matplotlib==3.11.2",
+#     "numpy==2.5.5",
+#     "polars==2.1.0",
+#     "pya5==1.0.0",
+#     "pyarrow==25.0.0",
+# ]
 # requires-python = ">=3.13"
+#
+# [tool.uv.sources]
+# lookout-medallion = { path = "../../crates/medallion-py" }
+# lookout-evaluation = { path = "../../crates/evaluation-py" }
 # ///
 
 import marimo
@@ -11,7 +26,10 @@ app = marimo.App(width="medium")
 
 @app.cell
 def _():
+    import a5
+    import a5._backend
     import contextily as cx
+    from geographiclib.geodesic import Geodesic
     import lookout_evaluation as evaluation
     import lookout_medallion
     import marimo as mo
@@ -20,7 +38,7 @@ def _():
     import polars as pl
     import pyarrow as pa
 
-    return cx, evaluation, lookout_medallion, mo, np, pa, pl, plt
+    return Geodesic, a5, cx, evaluation, lookout_medallion, mo, np, pa, pl, plt
 
 
 @app.cell
@@ -232,12 +250,13 @@ def _(crossings, lookout_medallion, mo, pa, pl, session_choice):
     session_samples = pl.DataFrame(
         pa.table(
             lookout_medallion.query_silver(
-                "SELECT t, lon, lat FROM train_session_sample_v3 WHERE session_id = $session",
+                "SELECT session_id, t, seq, lon, lat FROM train_session_sample_v3 "
+                "WHERE session_id = $session",
                 country="DE",
                 params={"session": session_choice.value},
             )
         )
-    ).sort("t")
+    ).sort("t", "seq")
     session_passes = pl.DataFrame(
         pa.table(
             lookout_medallion.query_silver(
@@ -308,7 +327,7 @@ def _(
         values="session_id",
         aggregate_function="len",
     ).sort("outcome", "class")
-    return (outcomes,)
+    return outcomes, session_outcomes
 
 
 @app.cell
@@ -392,7 +411,7 @@ def _(
     _rank = {
         _kind: _position for _position, _kind in enumerate(OUTCOME_COLOURS)
     }
-    _kind = (
+    outcome_kind = (
         pl.when(pl.col("outcome") == "credited")
         .then(pl.col("class").str.replace("_", " "))
         .when(pl.col("outcome") == "false_alarm")
@@ -403,7 +422,7 @@ def _(
     def draw_session(ax, predictor):
         _outcomes = outcomes.filter(
             pl.col("predictor") == predictor
-        ).with_columns(kind=_kind)
+        ).with_columns(kind=outcome_kind)
         _crossings = (
             _outcomes.with_columns(rank=pl.col("kind").replace_strict(_rank))
             .sort("rank")
@@ -414,7 +433,7 @@ def _(
         )
         _alerts = session_alerts.filter(
             pl.col("predictor") == predictor
-        ).with_columns(kind=_kind)
+        ).with_columns(kind=outcome_kind)
         ax.plot(
             session_samples["lon"],
             session_samples["lat"],
@@ -492,6 +511,213 @@ def _(
         ncols=7,
         fontsize=8,
     )
+    _fig
+    return ALERTED_FROM_COLOUR, OUTCOME_COLOURS, outcome_kind
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    ### The cone
+
+    LightCone's cone at each of its alerts on the chosen session, at three of the half-widths the
+    sweep evaluated. Each panel is that run's own alerts, so a narrower cone shows fewer arrows: the
+    crossings off to the side, and those behind, fall outside it. The heading comes from
+    `evaluation.velocities`, which runs LightCone's own `LastMove` over the session's samples, with
+    the 20 m the runs used. No run stores the heading.
+    """)
+    return
+
+
+@app.cell
+def _(evaluation, pa, pl, session_samples):
+    session_velocities = pl.DataFrame(
+        pa.table(
+            evaluation.velocities(
+                samples=session_samples.select(
+                    "session_id", "t", "seq", "lon", "lat"
+                ).to_arrow(),
+                still_within_metres=20,
+            )
+        )
+    ).unique("t", keep="last", maintain_order=True)
+    session_velocities.select(
+        samples=pl.len(),
+        without_heading=pl.col("heading_degrees").null_count(),
+    )
+    return (session_velocities,)
+
+
+@app.cell
+def _(
+    crossings,
+    pl,
+    runs,
+    session_outcomes,
+    session_samples,
+    session_velocities,
+):
+    CONE_HALF_WIDTHS = [15.0, 45.0, 90.0]
+    CONE_RADIUS_METRES = 1000
+    cone_alerts = (
+        pl.concat(
+            [
+                session_outcomes(_run["run_id"])
+                .filter(pl.col("notified_at").is_not_null())
+                .with_columns(
+                    half_width_degrees=pl.lit(_run["half_width_degrees"])
+                )
+                for _run in runs.filter(
+                    pl.col("predictor") == "light_cone",
+                    pl.col("split") == "tune",
+                    pl.col("half_width_degrees").is_in(CONE_HALF_WIDTHS),
+                ).iter_rows(named=True)
+            ]
+        )
+        .join(
+            session_velocities.select("t", "heading_degrees"),
+            left_on="notified_at",
+            right_on="t",
+            validate="m:1",
+        )
+        .join(
+            session_samples.unique("t").select(
+                "t", train_lon="lon", train_lat="lat"
+            ),
+            left_on="notified_at",
+            right_on="t",
+            validate="m:1",
+        )
+        .join(
+            crossings.select("crossing_compact_id", "lon", "lat"),
+            on="crossing_compact_id",
+            validate="m:1",
+        )
+    )
+    cone_alerts.group_by("half_width_degrees").agg(
+        alerts=pl.len(), without_heading=pl.col("heading_degrees").null_count()
+    ).sort("half_width_degrees")
+    return CONE_HALF_WIDTHS, CONE_RADIUS_METRES, cone_alerts
+
+
+@app.cell
+def _(
+    ALERTED_FROM_COLOUR,
+    CONE_HALF_WIDTHS,
+    CONE_RADIUS_METRES,
+    Geodesic,
+    OUTCOME_COLOURS,
+    cone_alerts,
+    cx,
+    np,
+    outcome_kind,
+    pl,
+    plt,
+    session_passes,
+    session_samples,
+    view_limits,
+):
+    def cone(lon, lat, heading, half_width, radius_metres, steps=24):
+        _edge = [
+            Geodesic.WGS84.Direct(lat, lon, _azimuth, radius_metres)
+            for _azimuth in np.linspace(
+                heading - half_width, heading + half_width, steps + 1
+            )
+        ]
+        return [(lon, lat), *((_end["lon2"], _end["lat2"]) for _end in _edge)]
+
+    _height_over_width = (view_limits["lat"][1] - view_limits["lat"][0]) / (
+        (view_limits["lon"][1] - view_limits["lon"][0])
+        * np.cos(np.radians(np.mean(view_limits["lat"])))
+    )
+    _fig, _axes = (
+        plt.subplots(
+            len(CONE_HALF_WIDTHS),
+            1,
+            figsize=(
+                12,
+                (12 * _height_over_width + 0.5) * len(CONE_HALF_WIDTHS),
+            ),
+        )
+        if _height_over_width < 1
+        else plt.subplots(
+            1,
+            len(CONE_HALF_WIDTHS),
+            figsize=(
+                15,
+                15 / len(CONE_HALF_WIDTHS) * _height_over_width + 0.5,
+            ),
+        )
+    )
+    for _ax, _half_width in zip(_axes, CONE_HALF_WIDTHS):
+        _alerts = cone_alerts.filter(
+            pl.col("half_width_degrees") == _half_width
+        ).with_columns(kind=outcome_kind)
+        _ax.plot(
+            session_samples["lon"],
+            session_samples["lat"],
+            color="#787878",
+            linewidth=1.5,
+        )
+        for _alert in (
+            _alerts.unique("notified_at")
+            .drop_nulls("heading_degrees")
+            .iter_rows(named=True)
+        ):
+            _ax.add_patch(
+                plt.Polygon(
+                    cone(
+                        _alert["train_lon"],
+                        _alert["train_lat"],
+                        _alert["heading_degrees"],
+                        _half_width,
+                        CONE_RADIUS_METRES,
+                    ),
+                    facecolor="#2a6fdb",
+                    edgecolor="#2a6fdb",
+                    alpha=0.15,
+                    linewidth=0.8,
+                )
+            )
+        for _alert in _alerts.iter_rows(named=True):
+            _ax.annotate(
+                "",
+                xy=(_alert["lon"], _alert["lat"]),
+                xytext=(_alert["train_lon"], _alert["train_lat"]),
+                arrowprops={
+                    "arrowstyle": "-|>",
+                    "color": OUTCOME_COLOURS[_alert["kind"]],
+                    "linewidth": 1.2,
+                    "shrinkA": 2,
+                    "shrinkB": 5,
+                },
+            )
+        _ax.scatter(
+            _alerts["train_lon"],
+            _alerts["train_lat"],
+            s=12,
+            color=ALERTED_FROM_COLOUR,
+            zorder=3,
+        )
+        _ax.scatter(
+            session_passes["lon"],
+            session_passes["lat"],
+            s=40,
+            color="#141414",
+            marker="x",
+            zorder=4,
+        )
+        _ax.set_xlim(view_limits["lon"])
+        _ax.set_ylim(view_limits["lat"])
+        _ax.set_aspect(1 / np.cos(np.radians(np.mean(view_limits["lat"]))))
+        cx.add_basemap(
+            _ax,
+            crs="EPSG:4326",
+            source=cx.providers.OpenStreetMap.DE,
+            alpha=0.5,
+        )
+        _ax.set_axis_off()
+        _ax.set_title(f"±{_half_width:.0f}°: {_alerts.height} alerts")
     _fig
     return
 
@@ -620,8 +846,10 @@ def _(mo):
     Sessions repeat each other: the same line, every 20 minutes, over the same track. A random split of
     sessions would put the 10:00 and the 10:20 train on opposite sides, and test on the curves it tuned
     on. So the split is by A5 cell, at resolution 8, about 23 km across: each cell falls in the tune
-    set or the test set, and so does every crossing in it. Below, each crossing that a tune run or a
-    test run scored, coloured by its set, and the counts each run's checks of the split compared.
+    set or the test set, and so does every crossing in it. Below, each cell holding a crossing, coloured
+    by its set, and the counts each run's checks of the split compared. The cells come from `pya5`,
+    which wraps the same `a5` crate the runs use, and each cell's set from the evaluation's own
+    splitter, under the settings the runs recorded.
     """)
     return
 
@@ -668,24 +896,132 @@ def _(
 
 
 @app.cell
-def _(crossing_sets, cx, np, plt):
+def _(
+    CROW_FLIES_TEST,
+    CROW_FLIES_TUNE,
+    LIGHT_CONE_TEST,
+    LIGHT_CONE_TUNE,
+    a5,
+    evaluation,
+    lookout_medallion,
+    pa,
+    pl,
+):
+    split_settings = pl.DataFrame(
+        pa.table(
+            lookout_medallion.query_gold(
+                "SELECT DISTINCT "
+                "CAST(split_settings[arrow_cast('resolution', 'LargeUtf8')] AS INT) AS resolution, "
+                "split_settings[arrow_cast('salt', 'LargeUtf8')] AS salt, "
+                "CAST(split_settings[arrow_cast('tune_buckets', 'LargeUtf8')] AS INT) AS tune_buckets "
+                "FROM evaluation_run_v6 WHERE CAST(run_id AS VARCHAR) IN "
+                f"('{CROW_FLIES_TUNE}', '{LIGHT_CONE_TUNE}', '{CROW_FLIES_TEST}', '{LIGHT_CONE_TEST}')"
+            )
+        )
+    ).with_columns(a5_backend=pl.lit(a5._backend.BACKEND))
+    splitter = evaluation.Splitter(
+        resolution=split_settings["resolution"].item(),
+        salt=split_settings["salt"].item(),
+        tune_buckets=split_settings["tune_buckets"].item(),
+    )
+    split_settings
+    return split_settings, splitter
+
+
+@app.cell
+def _(a5, crossing_sets, crossings, pa, pl, split_settings, splitter):
+    crossing_cells = crossings.select(
+        "crossing_compact_id", "lon", "lat"
+    ).with_columns(
+        cell=pl.struct("lon", "lat").map_elements(
+            lambda _point: a5.lonlat_to_cell(
+                (_point["lon"], _point["lat"]),
+                split_settings["resolution"].item(),
+            ),
+            return_dtype=pl.UInt64,
+        )
+    )
+    _cells = crossing_cells.select(pl.col("cell").unique()).with_columns(
+        centre=pl.col("cell").map_elements(
+            lambda _cell: list(a5.cell_to_lonlat(_cell)),
+            return_dtype=pl.List(pl.Float64),
+        )
+    )
+    cell_sets = _cells.with_columns(
+        set=pl.Series(
+            pa.array(
+                splitter.splits(
+                    lon=pa.array(_cells["centre"].list.get(0).to_list()),
+                    lat=pa.array(_cells["centre"].list.get(1).to_list()),
+                )
+            )
+        )
+    ).drop("centre")
+    _disagreeing = (
+        crossing_sets.join(
+            crossing_cells.select("crossing_compact_id", "cell"),
+            on="crossing_compact_id",
+        )
+        .join(cell_sets, on="cell", suffix="_of_cell")
+        .filter(pl.col("set") != pl.col("set_of_cell"))
+    )
+    cell_sets.group_by("set").agg(
+        cells_holding_crossings=pl.len()
+    ).with_columns(
+        scored_crossings_in_a_cell_of_the_other_set=pl.lit(_disagreeing.height)
+    )
+    return (cell_sets,)
+
+
+@app.cell
+def _(a5, cell_sets, crossing_sets, crossings, cx, np, plt):
     SET_COLOURS = {"tune": "#1f78b4", "test": "#e66101"}
     _fig, _ax = plt.subplots(figsize=(8, 9))
-    for _set, _rows in crossing_sets.group_by("set"):
-        _ax.scatter(
-            _rows["lon"],
-            _rows["lat"],
-            s=4,
-            color=SET_COLOURS[_set[0]],
-            label=_set[0],
-            linewidths=0,
+    for _row in cell_sets.iter_rows(named=True):
+        _ax.add_patch(
+            plt.Polygon(
+                a5.cell_to_boundary(_row["cell"], {"segments": 50}),
+                facecolor=SET_COLOURS[_row["set"]],
+                edgecolor="white",
+                linewidth=0.5,
+                alpha=0.45,
+            )
         )
+    _ax.scatter(
+        crossing_sets["lon"],
+        crossing_sets["lat"],
+        s=2,
+        color="#212121",
+        linewidths=0,
+        label="crossing",
+    )
+    _ax.set_xlim(crossings["lon"].min() - 0.2, crossings["lon"].max() + 0.2)
+    _ax.set_ylim(crossings["lat"].min() - 0.2, crossings["lat"].max() + 0.2)
     _ax.set_aspect(1 / np.cos(np.radians(51)))
     cx.add_basemap(
         _ax, crs="EPSG:4326", source=cx.providers.OpenStreetMap.DE, alpha=0.5
     )
     _ax.set_axis_off()
-    _ax.legend(loc="upper left", markerscale=4)
+    _ax.legend(
+        handles=[
+            plt.Rectangle(
+                (0, 0), 1, 1, color=_colour, alpha=0.45, label=f"{_set} cell"
+            )
+            for _set, _colour in SET_COLOURS.items()
+        ]
+        + [
+            plt.Line2D(
+                [],
+                [],
+                marker="o",
+                markersize=3,
+                linestyle="",
+                color="#212121",
+                label="crossing",
+            )
+        ],
+        loc="upper left",
+    )
     _fig
     return
 
@@ -823,14 +1159,9 @@ def _(mo):
     mo.md(r"""
     ## Not drawn: what no run stores
 
-    Three figures the post could use need data that no dataset holds, so this notebook leaves them out:
-
-    - **LightCone's cone at each alert.** No run records the heading `LastMove` estimated.
-      `evaluation.velocities` could estimate it again from the samples.
-    - **The A5 cells of each set.** The runs record the salt, resolution, and tune buckets, but no
-      dataset lists the cells. `evaluation.Splitter` could assign them again.
-    - **How far trains turn within the horizon**, which set the sweep's range. The
-      `evaluation_cone_angles` binary measures it, and stores nothing.
+    One figure the post could use needs data that no dataset holds, so this notebook leaves it out:
+    how far trains turn within the horizon, which set the half-width sweep's range of 15° to 90°. The
+    `evaluation_cone_angles` binary measures it, and stores nothing.
     """)
     return
 
