@@ -280,6 +280,10 @@ Focus on: deriving and evaluating the simplest possible predictor: CrowFlies. Th
   scoring, the measures and the bootstrap, and CrowFlies against the oracle
   - The post leaves out the bootstrap, at the user's choice.
 - [x] Link the slices and docs behind it at the post's end, as the 2026-11-22 post does
+- [x] Cut each text cell in `notebooks/evaluation/crow_flies_post.py` to a heading and a line
+  saying what the figure below draws
+- [x] Move the two days of trains out of `notebooks/evaluation/crow_flies_post.py` into
+  `notebooks/evaluation/two_days_of_trains.py`
 
 #### The LightCone post
 
