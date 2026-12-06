@@ -861,21 +861,23 @@ def _(crossings, outcomes, pl, session_samples):
 
 
 @app.cell
-def _(crossings, outcomes, pl, session_alerts):
+def _(pl, session_alerts, session_passes):
     view_positions = pl.concat(
         [
-            session_alerts.select(
-                "predictor", lon="train_lon", lat="train_lat"
-            ).with_columns(position=pl.lit("train at an alert")),
-            outcomes.filter(pl.col("outcome") != "unscored")
-            .select("predictor", "crossing_compact_id")
-            .join(
-                crossings.select("crossing_compact_id", "lon", "lat"),
+            session_alerts.join(
+                session_passes.select("crossing_compact_id"),
                 on="crossing_compact_id",
-                validate="m:1",
+                how="semi",
             )
-            .select("predictor", "lon", "lat")
-            .with_columns(position=pl.lit("crossing")),
+            .select("predictor", lon="train_lon", lat="train_lat")
+            .with_columns(
+                position=pl.lit("train at an alert for a passed crossing")
+            ),
+            session_passes.select("lon", "lat")
+            .with_columns(
+                predictor=pl.lit("ground truth"), position=pl.lit("pass")
+            )
+            .select("predictor", "lon", "lat", "position"),
         ]
     )
     view_positions.group_by("predictor", "position").agg(
