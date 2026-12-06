@@ -1,3 +1,4 @@
+{% import "page_macros.html" as page_macros %}
 {% set domain = "geo.houseofmoran.io" %}
 {% set default_title = "Geo projects of Mike Moran" %}
 {% set description = "Geo projects of Mike Moran" %}
@@ -9,29 +10,9 @@
 
     <!-- HTML Meta Tags -->
     <title>{% block title %}{{ default_title }}{% endblock title %}</title>
-    <meta
-      name="description"
-      content="{{ description }}"
-    />
-
-    <!-- Facebook Meta Tags -->
-    <meta property="og:url" content="https://{{ domain }}" />
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content="{{ default_title }}" />
-    <meta
-      property="og:description"
-      content="{{ description }}"
-    />
-
-    <!-- Twitter Meta Tags -->
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta property="twitter:domain" content="{{ domain }}" />
-    <meta property="twitter:url" content="https://{{ domain }}" />
-    <meta name="twitter:title" content="{{ default_title }}" />
-    <meta
-      name="twitter:description"
-      content="{{ description }}"
-    />
+    {% block social %}
+      {{ page_macros::social(domain=domain, title=default_title, url="https://" ~ domain, description=description) }}
+    {% endblock social %}
 
     {% block atom %}
       <link rel="alternate" type="application/atom+xml" title="Atom" href="{{ get_url(path="atom.xml", trailing_slash=false) }}">
