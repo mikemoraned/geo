@@ -150,7 +150,10 @@ page templates and the release version 2026-11-30, and the evaluation posts 2026
   16:20 on 18 October, and the LightCone notebook's filters left the CrowFlies example out. The
   water crossings file stays separate, since its Rust test needs `expected_crossings` on every
   feature. The LightCone post's examples are test cases found this way, not the findings of
-  `notebooks/evaluation/explore8.py`.
+  `notebooks/evaluation/explore8.py`. Both notebooks offer the same pool in the same order: the
+  oracle's sessions through the test case, by crossings passed, then by start time. A bounding box
+  alone left them on different trains, since the LightCone notebook also offered tune sessions
+  outside the oracle's 1,000. For the Ahr valley, both default to 18 October at 06:04.
 - **The view draws the cone.** The browser's picture shows the heading and half-width LightCone
   filters by, so a reader of the second post sees the filter at work on `/live` and `/kiosk`.
 

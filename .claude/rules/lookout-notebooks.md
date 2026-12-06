@@ -38,6 +38,11 @@ style of `water_crossings/test_cases.geojson`. A test case comes from three step
 3. Choose the test case by name in each notebook that shows it, and frame that notebook's maps on
    its bounds.
 
+Where a notebook draws one session through a test case, every notebook offers the same pool of
+sessions in the same order, so each defaults to the same train. The evaluation notebooks offer the
+oracle's sessions that pass the test case's crossings, ordered by crossings passed, then by start
+time.
+
 A session or a start time chosen inside one notebook identifies a place poorly: many sessions share
 a start time, and another notebook's filters can leave the session out. Two notebooks that read
 the same test case show the same place in the same frame.
