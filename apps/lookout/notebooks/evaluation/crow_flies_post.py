@@ -26,6 +26,7 @@ app = marimo.App(width="medium")
 
 @app.cell
 def _():
+    import json
     from datetime import timedelta
 
     import contextily as cx
@@ -37,10 +38,12 @@ def _():
     import numpy as np
     import polars as pl
     import pyarrow as pa
+    import shapely
 
     return (
         cx,
         evaluation,
+        json,
         lonboard,
         lookout_medallion,
         mo,
@@ -48,6 +51,7 @@ def _():
         pa,
         pl,
         plt,
+        shapely,
         timedelta,
     )
 
@@ -433,8 +437,8 @@ def _(mo):
     ## One session
 
     A session from the oracle's run, which shares its 1,000 sessions with every CrowFlies run over
-    1,000 sessions. The sessions offered pass between 5 and 15 crossings the oracle credits, enough to
-    show without crowding the map.
+    1,000 sessions. The sessions offered pass the crossings of the test case chosen from `test_cases.geojson`,
+    ordered by how many they pass, then by start time. Each map is framed on the test case's bounds.
     """)
     return
 
@@ -467,26 +471,6 @@ def _(ORACLE, lookout_medallion, pa, pl):
         sessions=pl.len(), with_passes=pl.col("passes").is_not_null().sum()
     )
     return
-
-
-@app.cell
-def _(lookout_medallion, pa, pl):
-    session_extents = pl.DataFrame(
-        pa.table(
-            lookout_medallion.query_silver(
-                "SELECT session_id, "
-                "(ST_XMax(geometry_projected) - ST_XMin(geometry_projected)) / 1000 AS width_km, "
-                "(ST_YMax(geometry_projected) - ST_YMin(geometry_projected)) / 1000 AS height_km "
-                "FROM train_session_v3",
-                country="DE",
-            )
-        )
-    ).with_columns(extent_km=pl.max_horizontal("width_km", "height_km"))
-    session_extents.select(
-        pl.col("extent_km").quantile(_q).alias(f"extent_km p{_q * 100:.0f}")
-        for _q in [0.25, 0.5, 0.75]
-    )
-    return (session_extents,)
 
 
 @app.cell
@@ -565,17 +549,75 @@ def _(
 
 
 @app.cell
-def _(mo, pl, session_extents, session_measures):
-    EXTENT_KM_AT_MOST = 20
-    _candidates = (
-        session_measures.join(
-            session_extents, on="session_id", how="inner", validate="1:1"
-        )
-        .filter(pl.col("extent_km") <= EXTENT_KM_AT_MOST)
-        .sort(pl.col("light_cone_gap").abs(), descending=True)
+def _(json, mo, pl, shapely):
+    test_cases = pl.DataFrame(
+        [
+            {
+                "name": _feature["properties"]["name"],
+                **dict(
+                    zip(
+                        ["min_lon", "min_lat", "max_lon", "max_lat"],
+                        shapely.geometry.shape(_feature["geometry"]).bounds,
+                    )
+                ),
+            }
+            for _feature in json.loads(
+                (mo.notebook_dir() / "test_cases.geojson").read_text()
+            )["features"]
+        ]
     )
+    test_cases
+    return (test_cases,)
+
+
+@app.cell
+def _(mo, test_cases):
+    test_case_choice = mo.ui.dropdown(
+        options=test_cases["name"].to_list(),
+        value=test_cases["name"][0],
+        label="test case",
+    )
+    test_case_choice
+    return (test_case_choice,)
+
+
+@app.cell
+def _(pl, test_case_choice, test_cases):
+    test_case = test_cases.filter(
+        pl.col("name") == test_case_choice.value
+    ).row(0, named=True)
+    view_limits = {
+        "lon": (test_case["min_lon"], test_case["max_lon"]),
+        "lat": (test_case["min_lat"], test_case["max_lat"]),
+    }
+    view_limits
+    return test_case, view_limits
+
+
+@app.cell
+def _(crossings, lookout_medallion, mo, pa, pl, session_measures, test_case):
+    _crossings_inside = crossings.filter(
+        pl.col("lon").is_between(test_case["min_lon"], test_case["max_lon"]),
+        pl.col("lat").is_between(test_case["min_lat"], test_case["max_lat"]),
+    )
+    _passes_inside = (
+        pl.DataFrame(
+            pa.table(
+                lookout_medallion.query_silver(
+                    "SELECT session_id, crossing_id FROM train_session_crossing_v1 "
+                    f"WHERE crossing_id IN ({', '.join(repr(_id) for _id in _crossings_inside['crossing_id'])})"
+                )
+            )
+        )
+        .group_by("session_id")
+        .agg(passes_inside=pl.len())
+    )
+    _candidates = session_measures.join(
+        _passes_inside, on="session_id", how="inner", validate="1:1"
+    ).sort("passes_inside", "started_at", descending=[True, False])
     _options = {
-        f"{_row['started_at']:%d %b %H:%M}, {_row['extent_km']:.0f} km, {_row['passes']} pass{'' if _row['passes'] == 1 else 'es'} · "
+        f"{_row['started_at']:%d %b %H:%M}, {_row['passes_inside']} of "
+        f"{_crossings_inside.height} crossings passed · "
         f"false alarms: CrowFlies {_row['false_alarms_crow_flies']}, "
         f"LightCone {_row['false_alarms_light_cone']} · F0.5: "
         f"oracle {_row['f_half_oracle']:.2f}, CrowFlies {_row['f_half_crow_flies']:.2f}, "
@@ -648,7 +690,7 @@ def _(crossings, lookout_medallion, mo, pa, pl, session_choice):
 
 
 @app.cell
-def _(cx, np, plt, session_passes, session_samples):
+def _(cx, np, plt, session_passes, session_samples, view_limits):
     _track = session_samples.sort("t")
     _fig, _ax = plt.subplots(figsize=(10, 6))
     _ax.plot(
@@ -664,7 +706,9 @@ def _(cx, np, plt, session_passes, session_samples):
         zorder=3,
         label="pass",
     )
-    _ax.set_aspect(1 / np.cos(np.radians(_track["lat"].mean())))
+    _ax.set_xlim(view_limits["lon"])
+    _ax.set_ylim(view_limits["lat"])
+    _ax.set_aspect(1 / np.cos(np.radians(np.mean(view_limits["lat"]))))
     cx.add_basemap(
         _ax,
         crs="EPSG:4326",
@@ -858,65 +902,6 @@ def _(crossings, outcomes, pl, session_samples):
     )
     session_alerts.group_by("predictor").agg(alerts=pl.len())
     return (session_alerts,)
-
-
-@app.cell
-def _(pl, session_alerts, session_passes):
-    view_positions = pl.concat(
-        [
-            session_alerts.join(
-                session_passes.select("crossing_compact_id"),
-                on="crossing_compact_id",
-                how="semi",
-            )
-            .select("predictor", lon="train_lon", lat="train_lat")
-            .with_columns(
-                position=pl.lit("train at an alert for a passed crossing")
-            ),
-            session_passes.select("lon", "lat")
-            .with_columns(
-                predictor=pl.lit("ground truth"), position=pl.lit("pass")
-            )
-            .select("predictor", "lon", "lat", "position"),
-        ]
-    )
-    view_positions.group_by("predictor", "position").agg(
-        positions=pl.len()
-    ).sort("predictor", "position")
-    return (view_positions,)
-
-
-@app.cell
-def _(pl, view_positions):
-    view_bounds = view_positions.select(
-        min_lon=pl.col("lon").min(),
-        max_lon=pl.col("lon").max(),
-        min_lat=pl.col("lat").min(),
-        max_lat=pl.col("lat").max(),
-    ).row(0, named=True)
-    view_bounds
-    return (view_bounds,)
-
-
-@app.cell
-def _(view_bounds):
-    VIEW_MARGIN = 0.1
-    view_limits = {
-        "lon": (
-            view_bounds["min_lon"]
-            - VIEW_MARGIN * (view_bounds["max_lon"] - view_bounds["min_lon"]),
-            view_bounds["max_lon"]
-            + VIEW_MARGIN * (view_bounds["max_lon"] - view_bounds["min_lon"]),
-        ),
-        "lat": (
-            view_bounds["min_lat"]
-            - VIEW_MARGIN * (view_bounds["max_lat"] - view_bounds["min_lat"]),
-            view_bounds["max_lat"]
-            + VIEW_MARGIN * (view_bounds["max_lat"] - view_bounds["min_lat"]),
-        ),
-    }
-    view_limits
-    return (view_limits,)
 
 
 @app.cell

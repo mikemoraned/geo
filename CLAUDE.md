@@ -39,7 +39,8 @@ for working practice and for the limits of this environment. Current notes:
 - [`.claude/memory/testing-limits.md`](.claude/memory/testing-limits.md) — Docker tests
   don't run in the sandbox, so binaries need running directly
 - [`.claude/memory/illustrating-notebooks.md`](.claude/memory/illustrating-notebooks.md) — a
-  notebook for a post only reads what the store holds, and never runs or derives anything new
+  notebook for a post only reads what the store holds, never runs or derives anything new, and
+  its text names what each figure draws without stating findings
 - [`.claude/memory/working-with-claude.md`](.claude/memory/working-with-claude.md) —
   committing only on explicit instruction, staging only the files the work changed, recording each step as a tree until it is
   committed, keeping a slice's decomposition to a plan the user can check, keeping formatting

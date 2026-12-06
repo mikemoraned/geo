@@ -63,9 +63,7 @@ def _(mo):
     mo.md(r"""
     # LightCone
 
-    The second evaluation post's story: what LightCone is, why fitting its half-width needs a split of
-    the sessions, how that split works by place, and what LightCone scores on the test split. Every
-    cell reads what the store holds: the sessions in silver, and the runs of
+    Figures for the LightCone post, read from the sessions in silver and the runs of
     `docs/evaluations/2026-11-16-light-cone.md` and `2026-11-16-test-split.md` in gold.
     """)
     return
@@ -140,15 +138,8 @@ def _(mo):
     mo.md(r"""
     ## What LightCone is
 
-    CrowFlies alerts every crossing within 1 km of the train. LightCone keeps that radius, and alerts a
-    crossing only if it also lies within a half-width either side of the train's heading. A crossing
-    behind the train, or on a line branching away, then raises no alert. `LastMove` estimates the
-    heading from the train's recent samples, and ignores a move of less than 20 m.
-
-    The sessions below come from the tune runs of each, `545e271e` and `882111f4`, which score only
-    the crossings in tune cells. Choose a test case from `test_cases.geojson`, then one of the sessions
-    that pass its crossings, ordered by how many they pass. Each map is framed on the test case's
-    bounds.
+    One session through the chosen test case, under CrowFlies at 1 km and LightCone at 45°, from the
+    tune runs `545e271e` and `882111f4`.
     """)
     return
 
@@ -273,9 +264,22 @@ def _(crossings, lookout_medallion, mo, pa, pl, session_gains, test_case):
         .group_by("session_id")
         .agg(passes_inside=pl.len())
     )
-    _candidates = session_gains.join(
-        _passes_inside, on="session_id", how="inner", validate="1:1"
-    ).sort("passes_inside", "started_at", descending=[True, False])
+    ORACLE = "09f24e97-2e2c-56f3-8c71-7f9e8ff48eb6"
+    _oracle_sessions = pl.DataFrame(
+        pa.table(
+            lookout_medallion.query_gold(
+                "SELECT session_id FROM evaluation_session_v3 WHERE run_id = $run",
+                params={"run": ORACLE},
+            )
+        )
+    )
+    _candidates = (
+        session_gains.join(
+            _passes_inside, on="session_id", how="inner", validate="1:1"
+        )
+        .join(_oracle_sessions, on="session_id", how="semi")
+        .sort("passes_inside", "started_at", descending=[True, False])
+    )
     _options = {
         f"{_row['started_at']:%d %b %H:%M}, {_row['passes_inside']} of "
         f"{_crossings_inside.height} crossings passed · "
@@ -532,11 +536,8 @@ def _(mo):
     mo.md(r"""
     ### The cone
 
-    LightCone's cone at each of its alerts on the chosen session, at three of the half-widths the
-    sweep evaluated. Each panel is that run's own alerts, so a narrower cone shows fewer arrows: the
-    crossings off to the side, and those behind, fall outside it. The heading comes from
-    `evaluation.velocities`, which runs LightCone's own `LastMove` over the session's samples, with
-    the 20 m the runs used. No run stores the heading.
+    LightCone's alerts on the session at three half-widths, with the cone at each alert. Headings come
+    from `evaluation.velocities`.
     """)
     return
 
@@ -575,7 +576,10 @@ def _(
         pl.concat(
             [
                 session_outcomes(_run["run_id"])
-                .filter(pl.col("notified_at").is_not_null())
+                .filter(
+                    pl.col("notified_at").is_not_null(),
+                    pl.col("outcome") != "unscored",
+                )
                 .with_columns(
                     half_width_degrees=pl.lit(_run["half_width_degrees"])
                 )
@@ -773,10 +777,7 @@ def _(mo):
     mo.md(r"""
     ## A setting to fit
 
-    LightCone has a setting CrowFlies lacks: its half-width. The tune runs sweep it from 15° to 90°.
-    A narrow cone drops more false alarms, and misses more passes: a train on a curve can have the
-    crossing ahead of it fall outside the cone. Recall rises as the cone widens, and precision peaks
-    at 45°. CrowFlies at 1 km is the dashed line.
+    The half-width sweep on the tune split. Dashed lines: CrowFlies at 1 km.
     """)
     return
 
@@ -843,10 +844,7 @@ def _(mo):
     mo.md(r"""
     ## Why a split
 
-    Choosing the half-width from the runs makes the runs it was chosen on look better than new track
-    would. So the sessions' crossings are split by place: the sweep scores only the tune set, and the
-    chosen settings then score the test set once. Each predictor's F0.5 barely moves between the two,
-    so the settings hold on track they were not chosen on.
+    F0.5 of the chosen settings on the tune and test splits.
     """)
     return
 
@@ -889,13 +887,8 @@ def _(mo):
     mo.md(r"""
     ## The split by place
 
-    Sessions repeat each other: the same line, every 20 minutes, over the same track. A random split of
-    sessions would put the 10:00 and the 10:20 train on opposite sides, and test on the curves it tuned
-    on. So the split is by A5 cell, at resolution 8, about 23 km across: each cell falls in the tune
-    set or the test set, and so does every crossing in it. Below, each cell holding a crossing, coloured
-    by its set, and the counts each run's checks of the split compared. The cells come from `pya5`,
-    which wraps the same `a5` crate the runs use, and each cell's set from the evaluation's own
-    splitter, under the settings the runs recorded.
+    Each A5 cell holding a crossing, coloured by its set, and the counts each run's split checks
+    compared.
     """)
     return
 
@@ -1102,9 +1095,8 @@ def _(mo):
     mo.md(r"""
     ## Where this gets us
 
-    On the test split, LightCone at 45° against CrowFlies at 1 km: LightCone nearly doubles precision,
-    raises a sixth of the false alarms an hour, and gives up a little recall. Below, the measures, and
-    where each predictor's false alarms fall, with the passes LightCone misses marked.
+    LightCone at 45° against CrowFlies at 1 km on the test split, and false alarms per crossing, with
+    LightCone's misses marked.
     """)
     return
 
@@ -1205,12 +1197,8 @@ def _(mo):
     mo.md(r"""
     ### By how busy a place is
 
-    The split left the test set short of the biggest rail hubs: Berlin, Hamburg, München, Köln, and
-    Frankfurt all fall in tune cells. Below, the test cells in four bands of equal size, from the
-    quietest to the busiest by the passes each holds, and each predictor's measures within each band.
-    If LightCone's gain holds in the busiest band, the result does not rest on quiet track alone. The
-    store holds no hours per cell, so false alarms per hour has no breakdown, and the bands carry
-    counts rather than intervals.
+    Each predictor's measures on the test cells, in four bands of equal size by the passes each cell
+    holds.
     """)
     return
 
@@ -1330,11 +1318,9 @@ def _(BUSYNESS_BANDS, busyness_measures, np, pl, plt):
 @app.cell
 def _(mo):
     mo.md(r"""
-    ## Not drawn: what no run stores
+    ## Not drawn
 
-    One figure the post could use needs data that no dataset holds, so this notebook leaves it out:
-    how far trains turn within the horizon, which set the half-width sweep's range of 15° to 90°. The
-    `evaluation_cone_angles` binary measures it, and stores nothing.
+    How far trains turn within the horizon. No dataset stores it.
     """)
     return
 
