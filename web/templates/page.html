@@ -1,6 +1,20 @@
 {% extends "base.html" %}
 {% import "page_macros.html" as page_macros %}
 
+{% block title %}{{ page.title }}{% endblock title %}
+
+{% block social %}
+{% set summary = page.description | default(value=page.summary | default(value="") | striptags | trim | truncate(length=200)) %}
+{% if page.extra.header_image_url %}
+{% set social_path = page.extra.header_image_url | trim_start_matches(pat="/") %}
+{% set social_original = get_image_metadata(path=social_path) %}
+{% set social_image = resize_image(path=social_path, width=[social_original.width, 1200] | sort | first, op="fit_width", format="jpg", quality=80) %}
+{% else %}
+{% set social_image = "" %}
+{% endif %}
+{{ page_macros::social(domain="geo.houseofmoran.io", title=page.title, url=page.permalink, description=summary | default(value=page.title), image=social_image) }}
+{% endblock social %}
+
 {% block body %}
 <nav class="navbar is-info" role="navigation" aria-label="main navigation">
     <div class="navbar-brand">
