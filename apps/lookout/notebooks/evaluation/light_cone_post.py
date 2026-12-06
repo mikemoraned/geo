@@ -146,8 +146,9 @@ def _(mo):
     heading from the train's recent samples, and ignores a move of less than 20 m.
 
     The sessions below come from the tune runs of each, `545e271e` and `882111f4`, which score only
-    the crossings in tune cells. Choose one where LightCone drops CrowFlies' false alarms, or one where
-    it misses a pass CrowFlies credits.
+    the crossings in tune cells. Choose a test case from `test_cases.geojson`, then one of the sessions
+    that pass its crossings, ordered by how many they pass. Each map is framed on the test case's
+    bounds.
     """)
     return
 

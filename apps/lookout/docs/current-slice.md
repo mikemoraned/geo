@@ -143,6 +143,14 @@ page templates and the release version 2026-11-30, and the evaluation posts 2026
   Confirmed 2026-12-06. No run stores the heading, and `velocities` runs LightCone's own `LastMove`
   over the session's stored samples, at the 20 m the runs used, so each cone is the one the run
   filtered by. Storing each alert's heading would add a column to a run for one figure.
+- **The posts' session maps draw named test cases.** Confirmed 2026-12-06. A test case is a
+  bounding box in `notebooks/evaluation/test_cases.geojson`, and each notebook frames its maps on
+  that box and offers the sessions that pass its crossings. The first is the Ahr valley stretch the
+  CrowFlies post draws. A session chosen by start time failed to carry over: 14 sessions start at
+  16:20 on 18 October, and the LightCone notebook's filters left the CrowFlies example out. The
+  water crossings file stays separate, since its Rust test needs `expected_crossings` on every
+  feature. The LightCone post's examples are test cases found this way, not the findings of
+  `notebooks/evaluation/explore8.py`.
 - **The view draws the cone.** The browser's picture shows the heading and half-width LightCone
   filters by, so a reader of the second post sees the filter at work on `/live` and `/kiosk`.
 
@@ -168,8 +176,6 @@ page templates and the release version 2026-11-30, and the evaluation posts 2026
 - **What each post's pictures come from.** The water crossings notebooks are in
   `notebooks/water_crossings/`, and the evaluation ones in `notebooks/evaluation/`. The outline of
   each post decides which cells it captures, and whether a notebook needs extending first.
-- **Which examples the LightCone post uses.** `notebooks/evaluation/explore8.py` finds where
-  LightCone beats CrowFlies and where it loses. Its findings decide the examples.
 - **How far trains turn within the horizon.** The LightCone post needs it only if it explains the
   sweep's range of 15° to 90°. No dataset holds it: the `evaluation_cone_angles` binary measures
   it, and stores nothing. It needs a run through the usual tools, or a decision to read it through

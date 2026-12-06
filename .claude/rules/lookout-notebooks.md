@@ -27,6 +27,21 @@ A notebook is written so the user can check it for correctness, in two ways:
   drawn: the whole dataset on a map, chosen cases such as the smallest, median, and largest, and a
   table whose selected rows draw on a map. A wrong shape is easier to spot drawn than as a number.
 
+A place a notebook shows as an example is a named test case, kept in `test_cases.geojson` beside
+the notebooks that draw it. Each test case is a bounding box with a `name` and `notes`, in the
+style of `water_crossings/test_cases.geojson`. A test case comes from three steps:
+
+1. Find an area worth showing interactively, by the characteristics that matter, such as where one
+   predictor drops another's false alarms.
+2. Capture the area in `test_cases.geojson`, with notes stating what it shows and the counts behind
+   them.
+3. Choose the test case by name in each notebook that shows it, and frame that notebook's maps on
+   its bounds.
+
+A session or a start time chosen inside one notebook identifies a place poorly: many sessions share
+a start time, and another notebook's filters can leave the session out. Two notebooks that read
+the same test case show the same place in the same frame.
+
 Datasets load through the medallion library's Python binding, in a cell and while exploring alike,
 never through duckdb.
 Joins stay in SQL, run by the binding on Sedona and DataFusion, and results stay in Arrow until a
