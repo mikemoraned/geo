@@ -138,8 +138,8 @@ def _(mo):
     mo.md(r"""
     ## What LightCone is
 
-    One session through the chosen test case, under CrowFlies at 1 km and LightCone at 45°, from the
-    tune runs `545e271e` and `882111f4`.
+    One session through the chosen test case, under the oracle, and under CrowFlies at 1 km and
+    LightCone at 45° from the tune runs `545e271e` and `882111f4`. Each map is a cell of its own.
     """)
     return
 
@@ -293,7 +293,7 @@ def _(crossings, lookout_medallion, mo, pa, pl, session_gains, test_case):
         options=_options, value=next(iter(_options)), label="session"
     )
     session_choice
-    return (session_choice,)
+    return ORACLE, session_choice
 
 
 @app.cell
@@ -332,6 +332,7 @@ def _(crossings, lookout_medallion, mo, pa, pl, session_choice):
 def _(
     CROW_FLIES_TUNE,
     LIGHT_CONE_TUNE,
+    ORACLE,
     evaluation,
     lookout_medallion,
     pa,
@@ -364,6 +365,7 @@ def _(
 
     outcomes = pl.concat(
         [
+            session_outcomes(ORACLE).with_columns(predictor=pl.lit("Oracle")),
             session_outcomes(CROW_FLIES_TUNE).with_columns(
                 predictor=pl.lit("CrowFlies")
             ),
@@ -424,6 +426,7 @@ def _(
         "repeat": "#898781",
     }
     ALERTED_FROM_COLOUR = "#212121"
+    SESSION_FIGURE_WIDTH_INCHES = 12
     _rank = {
         _kind: _position for _position, _kind in enumerate(OUTCOME_COLOURS)
     }
@@ -435,7 +438,7 @@ def _(
         .otherwise(pl.col("outcome"))
     )
 
-    def draw_session(ax, predictor):
+    def session_figure(predictor):
         _outcomes = outcomes.filter(
             pl.col("predictor") == predictor
         ).with_columns(kind=outcome_kind)
@@ -450,7 +453,20 @@ def _(
         _alerts = session_alerts.filter(
             pl.col("predictor") == predictor
         ).with_columns(kind=outcome_kind)
-        ax.plot(
+        _height_over_width = (
+            view_limits["lat"][1] - view_limits["lat"][0]
+        ) / (
+            (view_limits["lon"][1] - view_limits["lon"][0])
+            * np.cos(np.radians(np.mean(view_limits["lat"])))
+        )
+        _fig, _ax = plt.subplots(
+            layout="constrained",
+            figsize=(
+                SESSION_FIGURE_WIDTH_INCHES,
+                SESSION_FIGURE_WIDTH_INCHES * _height_over_width,
+            ),
+        )
+        _ax.plot(
             session_samples["lon"],
             session_samples["lat"],
             color="#787878",
@@ -458,7 +474,7 @@ def _(
             zorder=1,
         )
         for _alert in _alerts.iter_rows(named=True):
-            ax.annotate(
+            _ax.annotate(
                 "",
                 xy=(_alert["lon"], _alert["lat"]),
                 xytext=(_alert["train_lon"], _alert["train_lat"]),
@@ -472,14 +488,14 @@ def _(
                 },
                 zorder=2,
             )
-        ax.scatter(
+        _ax.scatter(
             _alerts["train_lon"],
             _alerts["train_lat"],
             s=12,
             color=ALERTED_FROM_COLOUR,
             zorder=3,
         )
-        ax.scatter(
+        _ax.scatter(
             _crossings["lon"],
             _crossings["lat"],
             s=50,
@@ -487,48 +503,66 @@ def _(
             edgecolors="white",
             zorder=4,
         )
-        ax.set_xlim(view_limits["lon"])
-        ax.set_ylim(view_limits["lat"])
-        ax.set_aspect(1 / np.cos(np.radians(np.mean(view_limits["lat"]))))
+        _ax.set_xlim(view_limits["lon"])
+        _ax.set_ylim(view_limits["lat"])
+        _ax.set_aspect(1 / np.cos(np.radians(np.mean(view_limits["lat"]))))
         cx.add_basemap(
-            ax,
+            _ax,
             crs="EPSG:4326",
             source=cx.providers.OpenStreetMap.DE,
             alpha=0.5,
         )
-        ax.set_axis_off()
-        ax.set_title(predictor)
-        return set(_alerts["kind"]) | set(_crossings["kind"])
+        _ax.set_axis_off()
+        _ax.set_title(predictor)
+        _shown = set(_alerts["kind"]) | set(_crossings["kind"])
+        _ax.legend(
+            handles=[
+                plt.Line2D(
+                    [],
+                    [],
+                    marker="o",
+                    linestyle="",
+                    color=_colour,
+                    label=_name,
+                )
+                for _name, _colour in OUTCOME_COLOURS.items()
+                if _name in _shown
+            ]
+            + [
+                plt.Line2D(
+                    [],
+                    [],
+                    marker="o",
+                    markersize=4,
+                    linestyle="",
+                    color=ALERTED_FROM_COLOUR,
+                    label="where the train alerted",
+                )
+            ],
+            loc="upper left",
+            fontsize=8,
+        )
+        return _fig
 
-    _fig, _axes = plt.subplots(1, 2, figsize=(12, 6))
-    _shown = set()
-    for _ax, _predictor in zip(_axes, ["CrowFlies", "LightCone, 45°"]):
-        _shown |= draw_session(_ax, _predictor)
-    _fig.legend(
-        handles=[
-            plt.Line2D(
-                [], [], marker="o", linestyle="", color=_colour, label=_name
-            )
-            for _name, _colour in OUTCOME_COLOURS.items()
-            if _name in _shown
-        ]
-        + [
-            plt.Line2D(
-                [],
-                [],
-                marker="o",
-                markersize=4,
-                linestyle="",
-                color=ALERTED_FROM_COLOUR,
-                label="where the train alerted",
-            )
-        ],
-        loc="lower center",
-        ncols=7,
-        fontsize=8,
-    )
-    _fig
-    return ALERTED_FROM_COLOUR, OUTCOME_COLOURS, outcome_kind
+    return ALERTED_FROM_COLOUR, OUTCOME_COLOURS, outcome_kind, session_figure
+
+
+@app.cell
+def _(session_figure):
+    session_figure("Oracle")
+    return
+
+
+@app.cell
+def _(session_figure):
+    session_figure("CrowFlies")
+    return
+
+
+@app.cell
+def _(session_figure):
+    session_figure("LightCone, 45°")
+    return
 
 
 @app.cell
