@@ -796,6 +796,7 @@ def _(
                     "linewidth": 1.2,
                     "shrinkA": 2,
                     "shrinkB": 5,
+                    "connectionstyle": "arc3,rad=0.2",
                 },
             )
         _ax.scatter(
