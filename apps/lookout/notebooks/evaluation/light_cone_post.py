@@ -26,7 +26,7 @@ app = marimo.App(width="medium")
 
 
 @app.cell
-def _():
+def imports():
     import json
     from pathlib import Path
 
@@ -66,7 +66,7 @@ def _():
 
 
 @app.cell
-def _(Path, mo):
+def figure_saving(Path, mo):
     FIGURES_DIR = mo.notebook_dir() / "figures"
     FIGURE_DPI = 150
 
@@ -83,7 +83,7 @@ def _(Path, mo):
 
 
 @app.cell
-def _(mo):
+def title_text(mo):
     mo.md(r"""
     # LightCone
 
@@ -94,7 +94,7 @@ def _(mo):
 
 
 @app.cell
-def _(lookout_medallion, pa, pl):
+def load_runs(lookout_medallion, pa, pl):
     CROW_FLIES_TUNE = "545e271e-3980-5d24-8457-0a957c68716f"
     LIGHT_CONE_TUNE = "882111f4-c49d-5a18-b1d5-d3c848cccd90"
     HALF_WIDTH_SWEEP = [
@@ -158,7 +158,7 @@ def _(lookout_medallion, pa, pl):
 
 
 @app.cell
-def _(mo):
+def what_light_cone_is_text(mo):
     mo.md(r"""
     ## What LightCone is
 
@@ -169,7 +169,7 @@ def _(mo):
 
 
 @app.cell
-def _(lookout_medallion, pa, pl):
+def load_crossings(lookout_medallion, pa, pl):
     crossings = pl.DataFrame(
         pa.table(
             lookout_medallion.query_silver(
@@ -184,7 +184,13 @@ def _(lookout_medallion, pa, pl):
 
 
 @app.cell
-def _(CROW_FLIES_TUNE, LIGHT_CONE_TUNE, lookout_medallion, pa, pl):
+def tally_sessions(
+    CROW_FLIES_TUNE,
+    LIGHT_CONE_TUNE,
+    lookout_medallion,
+    pa,
+    pl,
+):
     def session_tallies(run_id: str) -> pl.DataFrame:
         return pl.DataFrame(
             pa.table(
@@ -225,7 +231,7 @@ def _(CROW_FLIES_TUNE, LIGHT_CONE_TUNE, lookout_medallion, pa, pl):
 
 
 @app.cell
-def _(json, mo, pl, shapely):
+def load_test_cases(json, mo, pl, shapely):
     test_cases = pl.DataFrame(
         [
             {
@@ -247,7 +253,7 @@ def _(json, mo, pl, shapely):
 
 
 @app.cell
-def _(mo, test_cases):
+def choose_test_case(mo, test_cases):
     test_case_choice = mo.ui.dropdown(
         options=test_cases["name"].to_list(),
         value=test_cases["name"][0],
@@ -258,7 +264,7 @@ def _(mo, test_cases):
 
 
 @app.cell
-def _(pl, test_case_choice, test_cases):
+def frame_test_case(pl, test_case_choice, test_cases):
     test_case = test_cases.filter(
         pl.col("name") == test_case_choice.value
     ).row(0, named=True)
@@ -271,7 +277,15 @@ def _(pl, test_case_choice, test_cases):
 
 
 @app.cell
-def _(crossings, lookout_medallion, mo, pa, pl, session_gains, test_case):
+def choose_session(
+    crossings,
+    lookout_medallion,
+    mo,
+    pa,
+    pl,
+    session_gains,
+    test_case,
+):
     _crossings_inside = crossings.filter(
         pl.col("lon").is_between(test_case["min_lon"], test_case["max_lon"]),
         pl.col("lat").is_between(test_case["min_lat"], test_case["max_lat"]),
@@ -321,7 +335,7 @@ def _(crossings, lookout_medallion, mo, pa, pl, session_gains, test_case):
 
 
 @app.cell
-def _(crossings, lookout_medallion, mo, pa, pl, session_choice):
+def load_session(crossings, lookout_medallion, mo, pa, pl, session_choice):
     session_samples = pl.DataFrame(
         pa.table(
             lookout_medallion.query_silver(
@@ -354,7 +368,7 @@ def _(crossings, lookout_medallion, mo, pa, pl, session_choice):
 
 
 @app.cell
-def _(
+def load_outcomes(
     CROW_FLIES_TUNE,
     LIGHT_CONE_TUNE,
     ORACLE,
@@ -409,7 +423,7 @@ def _(
 
 
 @app.cell
-def _(crossings, outcomes, pl, session_samples):
+def locate_alerts(crossings, outcomes, pl, session_samples):
     session_alerts = (
         outcomes.filter(pl.col("notified_at").is_not_null())
         .join(
@@ -431,7 +445,7 @@ def _(crossings, outcomes, pl, session_samples):
 
 
 @app.cell
-def _(crossings, outcomes, pl):
+def number_crossings(crossings, outcomes, pl):
     crossing_labels = (
         outcomes.group_by("crossing_compact_id")
         .agg(
@@ -454,14 +468,14 @@ def _(crossings, outcomes, pl):
 
 
 @app.cell
-def _(mo):
+def toggle_crossing_labels(mo):
     label_crossings = mo.ui.checkbox(label="label crossings")
     label_crossings
     return (label_crossings,)
 
 
 @app.cell
-def _(
+def session_map_drawing(
     crossing_labels,
     crossings,
     cx,
@@ -649,7 +663,7 @@ def session_map_light_cone(saved, session_figure):
 
 
 @app.cell
-def _(mo):
+def cone_text(mo):
     mo.md(r"""
     ### The cone
 
@@ -660,7 +674,7 @@ def _(mo):
 
 
 @app.cell
-def _(evaluation, pa, pl, session_samples):
+def derive_headings(evaluation, pa, pl, session_samples):
     session_velocities = pl.DataFrame(
         pa.table(
             evaluation.velocities(
@@ -679,7 +693,7 @@ def _(evaluation, pa, pl, session_samples):
 
 
 @app.cell
-def _(
+def load_cone_alerts(
     crossings,
     pl,
     runs,
@@ -734,7 +748,7 @@ def _(
 
 
 @app.cell
-def _(
+def cone_map_drawing(
     ALERTED_FROM_COLOUR,
     CONE_RADIUS_METRES,
     Geodesic,
@@ -908,7 +922,7 @@ def cone_map_90(cone_figure, saved):
 
 
 @app.cell
-def _(mo):
+def setting_to_fit_text(mo):
     mo.md(r"""
     ## A setting to fit
 
@@ -918,7 +932,7 @@ def _(mo):
 
 
 @app.cell
-def _(CROW_FLIES_TUNE, pl, plt, runs):
+def half_width_sweep_chart(CROW_FLIES_TUNE, pl, plt, runs):
     _sweep = runs.filter(
         pl.col("predictor") == "light_cone", pl.col("split") == "tune"
     )
@@ -975,7 +989,7 @@ def _(CROW_FLIES_TUNE, pl, plt, runs):
 
 
 @app.cell
-def _(mo):
+def why_a_split_text(mo):
     mo.md(r"""
     ## Why a split
 
@@ -985,7 +999,7 @@ def _(mo):
 
 
 @app.cell
-def _(
+def f_half_by_split_table(
     CROW_FLIES_TEST,
     CROW_FLIES_TUNE,
     LIGHT_CONE_TEST,
@@ -1018,7 +1032,7 @@ def _(
 
 
 @app.cell
-def _(mo):
+def split_by_place_text(mo):
     mo.md(r"""
     ## The split by place
 
@@ -1029,7 +1043,7 @@ def _(mo):
 
 
 @app.cell
-def _(
+def split_scored_crossings(
     CROW_FLIES_TEST,
     CROW_FLIES_TUNE,
     LIGHT_CONE_TEST,
@@ -1070,7 +1084,7 @@ def _(
 
 
 @app.cell
-def _(
+def load_split_settings(
     CROW_FLIES_TEST,
     CROW_FLIES_TUNE,
     LIGHT_CONE_TEST,
@@ -1103,7 +1117,15 @@ def _(
 
 
 @app.cell
-def _(a5, crossing_sets, crossings, pa, pl, split_settings, splitter):
+def assign_cells(
+    a5,
+    crossing_sets,
+    crossings,
+    pa,
+    pl,
+    split_settings,
+    splitter,
+):
     crossing_cells = crossings.select(
         "crossing_compact_id", "lon", "lat"
     ).with_columns(
@@ -1148,7 +1170,7 @@ def _(a5, crossing_sets, crossings, pa, pl, split_settings, splitter):
 
 
 @app.cell
-def _(lookout_medallion, pa, pl, shapely):
+def load_session_routes(lookout_medallion, pa, pl, shapely):
     REALTIME_AT_LEAST = 90
     ROUTE_SIMPLIFIED_TO_DEGREES = 0.005
     session_routes = shapely.simplify(
@@ -1275,7 +1297,7 @@ def split_map(
 
 
 @app.cell
-def _(
+def split_checks_table(
     CROW_FLIES_TEST,
     CROW_FLIES_TUNE,
     LIGHT_CONE_TEST,
@@ -1300,7 +1322,7 @@ def _(
 
 
 @app.cell
-def _(mo):
+def where_this_gets_us_text(mo):
     mo.md(r"""
     ## Where this gets us
 
@@ -1311,7 +1333,7 @@ def _(mo):
 
 
 @app.cell
-def _(pl, runs, with_interval):
+def test_measures_table(pl, runs, with_interval):
     runs.filter(pl.col("split") == "test").select(
         "predictor",
         with_interval("precision"),
@@ -1327,7 +1349,7 @@ def _(pl, runs, with_interval):
 
 
 @app.cell
-def _(
+def false_alarm_map_drawing(
     CROW_FLIES_TEST,
     LogNorm,
     PolyCollection,
@@ -1451,7 +1473,7 @@ def false_alarms_light_cone(LIGHT_CONE_TEST, false_alarm_figure, saved):
 
 
 @app.cell
-def _(mo):
+def busyness_text(mo):
     mo.md(r"""
     ### By how busy a place is
 
@@ -1462,7 +1484,7 @@ def _(mo):
 
 
 @app.cell
-def _(
+def measure_by_busyness(
     CROW_FLIES_TEST,
     LIGHT_CONE_TEST,
     crossing_cells,
@@ -1543,7 +1565,7 @@ def _(
 
 
 @app.cell
-def _(BUSYNESS_BANDS, busyness_measures, np, pl, plt):
+def busyness_chart(BUSYNESS_BANDS, busyness_measures, np, pl, plt):
     _fig, _axes = plt.subplots(1, 3, figsize=(12, 3.5), sharey=True)
     _positions = np.arange(len(BUSYNESS_BANDS))
     for _ax, _measure in zip(_axes, ["precision", "recall", "f_half"]):
@@ -1574,7 +1596,7 @@ def _(BUSYNESS_BANDS, busyness_measures, np, pl, plt):
 
 
 @app.cell
-def _(mo):
+def not_drawn_text(mo):
     mo.md(r"""
     ## Not drawn
 
