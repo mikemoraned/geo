@@ -327,6 +327,7 @@ def _(crossings, lookout_medallion, mo, pa, pl, session_choice):
         validate="m:1",
     )
     mo.md(
+        f"Session `{session_choice.value}`: "
         f"{session_samples.height:,} samples and {session_passes.height} passes, "
         f"from {session_samples['t'].min():%H:%M} to {session_samples['t'].max():%H:%M}"
     )
@@ -411,9 +412,41 @@ def _(crossings, outcomes, pl, session_samples):
 
 
 @app.cell
+def _(crossings, outcomes, pl):
+    crossing_labels = (
+        outcomes.group_by("crossing_compact_id")
+        .agg(
+            passed_or_notified_at=pl.coalesce(
+                pl.col("crossed_at").min(), pl.col("notified_at").min()
+            )
+        )
+        .join(
+            crossings.select("crossing_compact_id", "lon", "lat"),
+            on="crossing_compact_id",
+            validate="1:1",
+        )
+        .sort("passed_or_notified_at", "crossing_compact_id")
+        .with_row_index("label", offset=1)
+    )
+    crossing_labels.select(
+        "label", "crossing_compact_id", "passed_or_notified_at"
+    )
+    return (crossing_labels,)
+
+
+@app.cell
+def _(mo):
+    label_crossings = mo.ui.checkbox(label="label crossings")
+    label_crossings
+    return (label_crossings,)
+
+
+@app.cell
 def _(
+    crossing_labels,
     crossings,
     cx,
+    label_crossings,
     np,
     outcomes,
     pl,
@@ -442,6 +475,25 @@ def _(
         .then(pl.lit("false alarm"))
         .otherwise(pl.col("outcome"))
     )
+
+    def draw_crossing_labels(ax):
+        if not label_crossings.value:
+            return
+        for _crossing in crossing_labels.iter_rows(named=True):
+            ax.annotate(
+                str(_crossing["label"]),
+                (_crossing["lon"], _crossing["lat"]),
+                xytext=(6, 6),
+                textcoords="offset points",
+                fontsize=9,
+                fontweight="bold",
+                bbox={
+                    "boxstyle": "round,pad=0.15",
+                    "facecolor": "white",
+                    "alpha": 0.8,
+                },
+                zorder=5,
+            )
 
     def session_figure(predictor):
         _outcomes = outcomes.filter(
@@ -508,6 +560,7 @@ def _(
             edgecolors="white",
             zorder=4,
         )
+        draw_crossing_labels(_ax)
         _ax.set_xlim(view_limits["lon"])
         _ax.set_ylim(view_limits["lat"])
         _ax.set_aspect(1 / np.cos(np.radians(np.mean(view_limits["lat"]))))
@@ -553,6 +606,7 @@ def _(
         ALERTED_FROM_COLOUR,
         OUTCOME_COLOURS,
         SESSION_FIGURE_WIDTH_INCHES,
+        draw_crossing_labels,
         outcome_kind,
         session_figure,
     )
@@ -670,6 +724,7 @@ def _(
     SESSION_FIGURE_WIDTH_INCHES,
     cone_alerts,
     cx,
+    draw_crossing_labels,
     np,
     outcome_kind,
     pl,
@@ -759,6 +814,7 @@ def _(
             linewidths=1.2,
             zorder=4,
         )
+        draw_crossing_labels(_ax)
         _ax.set_xlim(view_limits["lon"])
         _ax.set_ylim(view_limits["lat"])
         _ax.set_aspect(1 / np.cos(np.radians(np.mean(view_limits["lat"]))))
