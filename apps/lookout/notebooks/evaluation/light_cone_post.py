@@ -36,7 +36,8 @@ def _():
     import lookout_evaluation as evaluation
     import lookout_medallion
     import marimo as mo
-    from matplotlib.collections import LineCollection
+    from matplotlib.collections import LineCollection, PolyCollection
+    from matplotlib.colors import LogNorm
     import matplotlib.pyplot as plt
     import numpy as np
     import polars as pl
@@ -46,6 +47,8 @@ def _():
     return (
         Geodesic,
         LineCollection,
+        LogNorm,
+        PolyCollection,
         a5,
         cx,
         evaluation,
@@ -1226,8 +1229,8 @@ def _(mo):
     mo.md(r"""
     ## Where this gets us
 
-    LightCone at 45° against CrowFlies at 1 km on the test split, and false alarms per crossing, with
-    LightCone's misses marked.
+    LightCone at 45° against CrowFlies at 1 km on the test split, and false alarms per A5 cell, leaving
+    out cells with none, with each run's missed passes marked.
     """)
     return
 
@@ -1251,7 +1254,11 @@ def _(pl, runs, with_interval):
 @app.cell
 def _(
     CROW_FLIES_TEST,
+    LogNorm,
+    PolyCollection,
     SESSION_FIGURE_WIDTH_INCHES,
+    a5,
+    crossing_cells,
     crossings,
     cx,
     lookout_medallion,
@@ -1274,12 +1281,24 @@ def _(
             on="crossing_compact_id",
         )
 
-    FALSE_ALARMS_AT_MOST = per_crossing(CROW_FLIES_TEST, "false_alarm")[
-        "outcomes"
+    def false_alarms_by_cell(run_id: str) -> pl.DataFrame:
+        return (
+            per_crossing(run_id, "false_alarm")
+            .join(
+                crossing_cells.select("crossing_compact_id", "cell"),
+                on="crossing_compact_id",
+                validate="1:1",
+            )
+            .group_by("cell")
+            .agg(false_alarms=pl.col("outcomes").sum())
+        )
+
+    FALSE_ALARMS_IN_A_CELL_AT_MOST = false_alarms_by_cell(CROW_FLIES_TEST)[
+        "false_alarms"
     ].max()
 
     def false_alarm_figure(name: str, run_id: str):
-        _false_alarms = per_crossing(run_id, "false_alarm")
+        _cells = false_alarms_by_cell(run_id)
         _misses = per_crossing(run_id, "miss")
         _lon = (crossings["lon"].min(), crossings["lon"].max())
         _lat = (crossings["lat"].min(), crossings["lat"].max())
@@ -1293,16 +1312,19 @@ def _(
                 SESSION_FIGURE_WIDTH_INCHES * _height_over_width,
             ),
         )
-        _points = _ax.scatter(
-            _false_alarms["lon"],
-            _false_alarms["lat"],
-            s=_false_alarms["outcomes"].sqrt() * 4,
-            c=_false_alarms["outcomes"],
-            cmap="plasma",
-            vmin=1,
-            vmax=FALSE_ALARMS_AT_MOST,
-            alpha=0.8,
-            linewidths=0,
+        _heat = _ax.add_collection(
+            PolyCollection(
+                [
+                    a5.cell_to_boundary(_cell, {"segments": 10})
+                    for _cell in _cells["cell"]
+                ],
+                array=_cells["false_alarms"].to_numpy(),
+                cmap="plasma",
+                norm=LogNorm(vmin=1, vmax=FALSE_ALARMS_IN_A_CELL_AT_MOST),
+                edgecolors="white",
+                linewidths=0.3,
+                alpha=0.85,
+            )
         )
         _ax.scatter(
             _misses["lon"],
@@ -1323,14 +1345,14 @@ def _(
         )
         _ax.set_axis_off()
         _ax.set_title(
-            f"{name}: {_false_alarms['outcomes'].sum():,} false alarms"
+            f"{name}: {_cells['false_alarms'].sum():,} false alarms in {_cells.height} cells"
         )
         _colour_scale = _ax.inset_axes([0.03, 0.95, 0.35, 0.02])
         _fig.colorbar(
-            _points,
+            _heat,
             cax=_colour_scale,
             orientation="horizontal",
-            label="false alarms at the crossing",
+            label="false alarms in the cell",
         )
         _ax.legend(loc="upper left", bbox_to_anchor=(0, 0.86), fontsize=8)
         return _fig
