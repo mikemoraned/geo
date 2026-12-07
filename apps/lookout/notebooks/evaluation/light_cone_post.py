@@ -590,7 +590,6 @@ def _(
             alpha=0.5,
         )
         _ax.set_axis_off()
-        _ax.set_title(predictor)
         _shown = set(_alerts["kind"]) | set(_crossings["kind"])
         _ax.legend(
             handles=[
@@ -845,7 +844,6 @@ def _(
             alpha=0.5,
         )
         _ax.set_axis_off()
-        _ax.set_title(f"±{half_width:.0f}°: {_alerts.height} alerts")
         _ax.legend(
             handles=[
                 plt.Line2D(
@@ -1421,9 +1419,6 @@ def _(
             alpha=0.5,
         )
         _ax.set_axis_off()
-        _ax.set_title(
-            f"{name}: {_cells['false_alarms'].sum():,} false alarms in {_cells.height} cells"
-        )
         _colour_scale = _ax.inset_axes([0.03, 0.95, 0.35, 0.02])
         _fig.colorbar(
             _heat,
