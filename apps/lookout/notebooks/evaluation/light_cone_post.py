@@ -1196,7 +1196,7 @@ def _(pl, runs, with_interval):
 @app.cell
 def _(
     CROW_FLIES_TEST,
-    LIGHT_CONE_TEST,
+    SESSION_FIGURE_WIDTH_INCHES,
     crossings,
     cx,
     lookout_medallion,
@@ -1219,14 +1219,25 @@ def _(
             on="crossing_compact_id",
         )
 
-    _light_cone_misses = per_crossing(LIGHT_CONE_TEST, "miss")
-    _fig, _axes = plt.subplots(1, 2, figsize=(13, 8))
-    _most = per_crossing(CROW_FLIES_TEST, "false_alarm")["outcomes"].max()
-    for _ax, (_name, _run) in zip(
-        _axes,
-        [("CrowFlies", CROW_FLIES_TEST), ("LightCone, 45°", LIGHT_CONE_TEST)],
-    ):
-        _false_alarms = per_crossing(_run, "false_alarm")
+    FALSE_ALARMS_AT_MOST = per_crossing(CROW_FLIES_TEST, "false_alarm")[
+        "outcomes"
+    ].max()
+
+    def false_alarm_figure(name: str, run_id: str):
+        _false_alarms = per_crossing(run_id, "false_alarm")
+        _misses = per_crossing(run_id, "miss")
+        _lon = (crossings["lon"].min(), crossings["lon"].max())
+        _lat = (crossings["lat"].min(), crossings["lat"].max())
+        _height_over_width = (_lat[1] - _lat[0]) / (
+            (_lon[1] - _lon[0]) * np.cos(np.radians(np.mean(_lat)))
+        )
+        _fig, _ax = plt.subplots(
+            layout="constrained",
+            figsize=(
+                SESSION_FIGURE_WIDTH_INCHES,
+                SESSION_FIGURE_WIDTH_INCHES * _height_over_width,
+            ),
+        )
         _points = _ax.scatter(
             _false_alarms["lon"],
             _false_alarms["lat"],
@@ -1234,26 +1245,21 @@ def _(
             c=_false_alarms["outcomes"],
             cmap="plasma",
             vmin=1,
-            vmax=_most,
+            vmax=FALSE_ALARMS_AT_MOST,
             alpha=0.8,
             linewidths=0,
         )
-        _ax.set_aspect(1 / np.cos(np.radians(51)))
-        _ax.set_title(
-            f"{_name}: {_false_alarms['outcomes'].sum():,} false alarms"
+        _ax.scatter(
+            _misses["lon"],
+            _misses["lat"],
+            marker="x",
+            s=40,
+            color="#141414",
+            label=f"{_misses['outcomes'].sum()} passes missed",
         )
-    _axes[1].scatter(
-        _light_cone_misses["lon"],
-        _light_cone_misses["lat"],
-        marker="x",
-        s=40,
-        color="#141414",
-        label=f"{_light_cone_misses['outcomes'].sum()} passes missed",
-    )
-    _axes[1].legend(loc="upper left")
-    for _ax in _axes:
-        _ax.set_xlim(crossings["lon"].min(), crossings["lon"].max())
-        _ax.set_ylim(crossings["lat"].min(), crossings["lat"].max())
+        _ax.set_xlim(_lon)
+        _ax.set_ylim(_lat)
+        _ax.set_aspect(1 / np.cos(np.radians(np.mean(_lat))))
         cx.add_basemap(
             _ax,
             crs="EPSG:4326",
@@ -1261,10 +1267,31 @@ def _(
             alpha=0.5,
         )
         _ax.set_axis_off()
-    _fig.colorbar(
-        _points, ax=_axes, shrink=0.5, label="false alarms at the crossing"
-    )
-    _fig
+        _ax.set_title(
+            f"{name}: {_false_alarms['outcomes'].sum():,} false alarms"
+        )
+        _colour_scale = _ax.inset_axes([0.03, 0.95, 0.35, 0.02])
+        _fig.colorbar(
+            _points,
+            cax=_colour_scale,
+            orientation="horizontal",
+            label="false alarms at the crossing",
+        )
+        _ax.legend(loc="upper left", bbox_to_anchor=(0, 0.86), fontsize=8)
+        return _fig
+
+    return (false_alarm_figure,)
+
+
+@app.cell
+def _(CROW_FLIES_TEST, false_alarm_figure):
+    false_alarm_figure("CrowFlies", CROW_FLIES_TEST)
+    return
+
+
+@app.cell
+def _(LIGHT_CONE_TEST, false_alarm_figure):
+    false_alarm_figure("LightCone, 45°", LIGHT_CONE_TEST)
     return
 
 
