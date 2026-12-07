@@ -28,6 +28,7 @@ app = marimo.App(width="medium")
 @app.cell
 def _():
     import json
+    from pathlib import Path
 
     import a5
     import a5._backend
@@ -48,6 +49,7 @@ def _():
         Geodesic,
         LineCollection,
         LogNorm,
+        Path,
         PolyCollection,
         a5,
         cx,
@@ -61,6 +63,23 @@ def _():
         plt,
         shapely,
     )
+
+
+@app.cell
+def _(Path, mo):
+    FIGURES_DIR = mo.notebook_dir() / "figures"
+    FIGURE_DPI = 150
+
+    def saved(figure, name):
+        FIGURES_DIR.mkdir(exist_ok=True)
+        figure.savefig(
+            FIGURES_DIR / f"{Path(__file__).stem}_{name}.png",
+            dpi=FIGURE_DPI,
+            bbox_inches="tight",
+        )
+        return figure
+
+    return (saved,)
 
 
 @app.cell
@@ -613,20 +632,20 @@ def _(
 
 
 @app.cell
-def _(session_figure):
-    session_figure("Oracle")
+def session_map_oracle(saved, session_figure):
+    saved(session_figure("Oracle"), "session_map_oracle")
     return
 
 
 @app.cell
-def _(session_figure):
-    session_figure("CrowFlies")
+def session_map_crow_flies(saved, session_figure):
+    saved(session_figure("CrowFlies"), "session_map_crow_flies")
     return
 
 
 @app.cell
-def _(session_figure):
-    session_figure("LightCone, 45°")
+def session_map_light_cone(saved, session_figure):
+    saved(session_figure("LightCone, 45°"), "session_map_light_cone")
     return
 
 
@@ -873,20 +892,20 @@ def _(
 
 
 @app.cell
-def _(cone_figure):
-    cone_figure(15.0)
+def cone_map_15(cone_figure, saved):
+    saved(cone_figure(15.0), "cone_map_15")
     return
 
 
 @app.cell
-def _(cone_figure):
-    cone_figure(45.0)
+def cone_map_45(cone_figure, saved):
+    saved(cone_figure(45.0), "cone_map_45")
     return
 
 
 @app.cell
-def _(cone_figure):
-    cone_figure(90.0)
+def cone_map_90(cone_figure, saved):
+    saved(cone_figure(90.0), "cone_map_90")
     return
 
 
@@ -1159,7 +1178,7 @@ def _(lookout_medallion, pa, pl, shapely):
 
 
 @app.cell
-def _(
+def split_map(
     LineCollection,
     SESSION_FIGURE_WIDTH_INCHES,
     a5,
@@ -1170,6 +1189,7 @@ def _(
     cx,
     np,
     plt,
+    saved,
     session_routes,
     shapely,
 ):
@@ -1252,7 +1272,7 @@ def _(
         ],
         loc="upper left",
     )
-    _fig
+    saved(_fig, "split_map")
     return
 
 
@@ -1418,14 +1438,20 @@ def _(
 
 
 @app.cell
-def _(CROW_FLIES_TEST, false_alarm_figure):
-    false_alarm_figure("CrowFlies", CROW_FLIES_TEST)
+def false_alarms_crow_flies(CROW_FLIES_TEST, false_alarm_figure, saved):
+    saved(
+        false_alarm_figure("CrowFlies", CROW_FLIES_TEST),
+        "false_alarms_crow_flies",
+    )
     return
 
 
 @app.cell
-def _(LIGHT_CONE_TEST, false_alarm_figure):
-    false_alarm_figure("LightCone, 45°", LIGHT_CONE_TEST)
+def false_alarms_light_cone(LIGHT_CONE_TEST, false_alarm_figure, saved):
+    saved(
+        false_alarm_figure("LightCone, 45°", LIGHT_CONE_TEST),
+        "false_alarms_light_cone",
+    )
     return
 
 
