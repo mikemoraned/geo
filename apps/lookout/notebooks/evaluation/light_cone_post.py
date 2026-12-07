@@ -945,8 +945,8 @@ def _(mo):
     mo.md(r"""
     ## The split by place
 
-    Each A5 cell holding a crossing, coloured by its set, and the counts each run's split checks
-    compared.
+    Each A5 cell holding a crossing the runs scored, coloured by its set, with the kept sessions' routes,
+    and the counts each run's split checks compared.
     """)
     return
 
@@ -1104,6 +1104,7 @@ def _(
     SESSION_FIGURE_WIDTH_INCHES,
     a5,
     cell_sets,
+    crossing_cells,
     crossing_sets,
     crossings,
     cx,
@@ -1126,7 +1127,16 @@ def _(
             SESSION_FIGURE_WIDTH_INCHES * _height_over_width,
         ),
     )
-    for _row in cell_sets.iter_rows(named=True):
+    _scored_cells = cell_sets.join(
+        crossing_cells.join(
+            crossing_sets.select("crossing_compact_id"),
+            on="crossing_compact_id",
+            how="semi",
+        ).select("cell"),
+        on="cell",
+        how="semi",
+    )
+    for _row in _scored_cells.iter_rows(named=True):
         _ax.add_patch(
             plt.Polygon(
                 a5.cell_to_boundary(_row["cell"], {"segments": 50}),
