@@ -1069,9 +1069,29 @@ def _(a5, crossing_sets, crossings, pa, pl, split_settings, splitter):
 
 
 @app.cell
-def _(a5, cell_sets, crossing_sets, crossings, cx, np, plt):
+def _(
+    SESSION_FIGURE_WIDTH_INCHES,
+    a5,
+    cell_sets,
+    crossing_sets,
+    crossings,
+    cx,
+    np,
+    plt,
+):
     SET_COLOURS = {"tune": "#1f78b4", "test": "#e66101"}
-    _fig, _ax = plt.subplots(figsize=(8, 9))
+    _lon = (crossings["lon"].min() - 0.2, crossings["lon"].max() + 0.2)
+    _lat = (crossings["lat"].min() - 0.2, crossings["lat"].max() + 0.2)
+    _height_over_width = (_lat[1] - _lat[0]) / (
+        (_lon[1] - _lon[0]) * np.cos(np.radians(np.mean(_lat)))
+    )
+    _fig, _ax = plt.subplots(
+        layout="constrained",
+        figsize=(
+            SESSION_FIGURE_WIDTH_INCHES,
+            SESSION_FIGURE_WIDTH_INCHES * _height_over_width,
+        ),
+    )
     for _row in cell_sets.iter_rows(named=True):
         _ax.add_patch(
             plt.Polygon(
@@ -1090,9 +1110,9 @@ def _(a5, cell_sets, crossing_sets, crossings, cx, np, plt):
         linewidths=0,
         label="crossing",
     )
-    _ax.set_xlim(crossings["lon"].min() - 0.2, crossings["lon"].max() + 0.2)
-    _ax.set_ylim(crossings["lat"].min() - 0.2, crossings["lat"].max() + 0.2)
-    _ax.set_aspect(1 / np.cos(np.radians(51)))
+    _ax.set_xlim(_lon)
+    _ax.set_ylim(_lat)
+    _ax.set_aspect(1 / np.cos(np.radians(np.mean(_lat))))
     cx.add_basemap(
         _ax, crs="EPSG:4326", source=cx.providers.OpenStreetMap.DE, alpha=0.5
     )
