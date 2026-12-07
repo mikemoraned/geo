@@ -36,6 +36,7 @@ def _():
     import lookout_evaluation as evaluation
     import lookout_medallion
     import marimo as mo
+    from matplotlib.collections import LineCollection
     import matplotlib.pyplot as plt
     import numpy as np
     import polars as pl
@@ -44,6 +45,7 @@ def _():
 
     return (
         Geodesic,
+        LineCollection,
         a5,
         cx,
         evaluation,
@@ -1069,7 +1071,36 @@ def _(a5, crossing_sets, crossings, pa, pl, split_settings, splitter):
 
 
 @app.cell
+def _(lookout_medallion, pa, pl, shapely):
+    REALTIME_AT_LEAST = 90
+    ROUTE_SIMPLIFIED_TO_DEGREES = 0.005
+    session_routes = shapely.simplify(
+        shapely.from_wkb(
+            pa.table(
+                lookout_medallion.query_silver(
+                    "SELECT ST_AsBinary(geometry) AS wkb FROM train_session_v3 "
+                    "WHERE realtime_percentage >= $realtime",
+                    country="DE",
+                    params={"realtime": REALTIME_AT_LEAST},
+                )
+            )["wkb"].to_numpy(zero_copy_only=False)
+        ),
+        ROUTE_SIMPLIFIED_TO_DEGREES,
+    )
+    pl.DataFrame(
+        {
+            "routes": [len(session_routes)],
+            "vertices": [
+                int(shapely.get_num_coordinates(session_routes).sum())
+            ],
+        }
+    )
+    return (session_routes,)
+
+
+@app.cell
 def _(
+    LineCollection,
     SESSION_FIGURE_WIDTH_INCHES,
     a5,
     cell_sets,
@@ -1078,8 +1109,11 @@ def _(
     cx,
     np,
     plt,
+    session_routes,
+    shapely,
 ):
     SET_COLOURS = {"tune": "#1f78b4", "test": "#e66101"}
+    CROSSING_COLOUR = "#c51b7d"
     _lon = (crossings["lon"].min() - 0.2, crossings["lon"].max() + 0.2)
     _lat = (crossings["lat"].min() - 0.2, crossings["lat"].max() + 0.2)
     _height_over_width = (_lat[1] - _lat[0]) / (
@@ -1102,11 +1136,19 @@ def _(
                 alpha=0.45,
             )
         )
+    _ax.add_collection(
+        LineCollection(
+            [shapely.get_coordinates(_route) for _route in session_routes],
+            colors="#212121",
+            linewidths=0.4,
+            alpha=0.08,
+        )
+    )
     _ax.scatter(
         crossing_sets["lon"],
         crossing_sets["lat"],
-        s=2,
-        color="#212121",
+        s=10,
+        color=CROSSING_COLOUR,
         linewidths=0,
         label="crossing",
     )
@@ -1129,11 +1171,14 @@ def _(
                 [],
                 [],
                 marker="o",
-                markersize=3,
+                markersize=5,
                 linestyle="",
-                color="#212121",
+                color=CROSSING_COLOUR,
                 label="crossing",
-            )
+            ),
+            plt.Line2D(
+                [], [], color="#212121", linewidth=1, label="train route"
+            ),
         ],
         loc="upper left",
     )
