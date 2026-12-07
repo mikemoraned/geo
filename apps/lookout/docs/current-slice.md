@@ -143,6 +143,17 @@ page templates and the release version 2026-11-30, and the evaluation posts 2026
   Confirmed 2026-12-06. No run stores the heading, and `velocities` runs LightCone's own `LastMove`
   over the session's stored samples, at the 20 m the runs used, so each cone is the one the run
   filtered by. Storing each alert's heading would add a column to a run for one figure.
+- **The posts' session maps draw named test cases.** Confirmed 2026-12-06. A test case is a
+  bounding box in `notebooks/evaluation/test_cases.geojson`, and each notebook frames its maps on
+  that box and offers the sessions that pass its crossings. The first is the Ahr valley stretch the
+  CrowFlies post draws. A session chosen by start time failed to carry over: 14 sessions start at
+  16:20 on 18 October, and the LightCone notebook's filters left the CrowFlies example out. The
+  water crossings file stays separate, since its Rust test needs `expected_crossings` on every
+  feature. The LightCone post's examples are test cases found this way, not the findings of
+  `notebooks/evaluation/explore8.py`. Both notebooks offer the same pool in the same order: the
+  oracle's sessions through the test case, by crossings passed, then by start time. A bounding box
+  alone left them on different trains, since the LightCone notebook also offered tune sessions
+  outside the oracle's 1,000. For the Ahr valley, both default to 18 October at 06:04.
 - **The view draws the cone.** The browser's picture shows the heading and half-width LightCone
   filters by, so a reader of the second post sees the filter at work on `/live` and `/kiosk`.
 
@@ -168,8 +179,6 @@ page templates and the release version 2026-11-30, and the evaluation posts 2026
 - **What each post's pictures come from.** The water crossings notebooks are in
   `notebooks/water_crossings/`, and the evaluation ones in `notebooks/evaluation/`. The outline of
   each post decides which cells it captures, and whether a notebook needs extending first.
-- **Which examples the LightCone post uses.** `notebooks/evaluation/explore8.py` finds where
-  LightCone beats CrowFlies and where it loses. Its findings decide the examples.
 - **How far trains turn within the horizon.** The LightCone post needs it only if it explains the
   sweep's range of 15° to 90°. No dataset holds it: the `evaluation_cone_angles` binary measures
   it, and stores nothing. It needs a run through the usual tools, or a decision to read it through
@@ -183,31 +192,32 @@ it goes wrong. Each step is a cell with a small result beside it, and each figur
 for the post. Every cell reads the store: the sessions in silver, and the runs of
 `docs/evaluations/2026-11-10-crow-flies-radius.md` in gold, which include the oracle.
 
+The movie of two days of trains has a notebook of its own,
+`notebooks/evaluation/two_days_of_trains.py`: every train on 18 and 19 October, one position a
+minute, as a `TripsLayer` with a ten-minute trail and a marimo timer as its player.
+
 1. **The sessions.** Train sessions from the Motis capture, by day: their count, and how many
    reach 90% realtime. *Figure: the realtime share as a histogram, with the 90% filter marked.*
-2. **Two days of trains.** Every train on 18 and 19 October, one position a minute, as a
-   `TripsLayer` with a ten-minute trail and a marimo timer as its player. *Movie: the two days
-   played in a minute, recorded from the screen.*
-3. **One session.** A session from those runs, chosen from those whose route spans at most 20 km,
-   ordered by how far apart CrowFlies and LightCone score on it: its route, its samples, and the
-   crossings it passes. *Figure: a map of the route, its samples, and its passes.*
-4. **The score of a notification.** The stored outcomes of one CrowFlies run, each score against
+2. **One session.** A session through the chosen test case, from the oracle's sessions, ordered by
+   crossings passed, then by start time: its route, its samples, and the crossings it passes.
+   *Figure: a map of the route, its samples, and its passes, framed on the test case.*
+3. **The score of a notification.** The stored outcomes of one CrowFlies run, each score against
    its lead. They trace the hit window, the ramp, the floor, and the last-moment credit. *Figure:
    score against lead,* beside the rule as a table.
-5. **The oracle and CrowFlies on one session.** The session's outcomes under each, rebuilt from
+4. **The oracle and CrowFlies on one session.** The session's outcomes under each, rebuilt from
    the runs' stored outcomes with `outcomes_of`. The LightCone post's two runs are selectable
    beside them. *Figure: a map of each alert as an arrow from where the train was to its crossing,
    coloured by outcome, one predictor at a time.*
-6. **The measures.** Precision, recall, false alarms per hour, and F0.5, with intervals, for the
+5. **The measures.** Precision, recall, false alarms per hour, and F0.5, with intervals, for the
    oracle and for CrowFlies at each radius. *Table.*
-7. **The radius sweep.** *Figure: precision against recall for each radius, with the oracle at
+6. **The radius sweep.** *Figure: precision against recall for each radius, with the oracle at
    (1, 1) and curves of equal F0.5,* and *false alarms per hour against radius.*
-8. **The intervals.** 1, 2, and 3 km over 1,000 sessions and over all 34,521. *Figure: precision,
+7. **The intervals.** 1, 2, and 3 km over 1,000 sessions and over all 34,521. *Figure: precision,
    recall, and F0.5 with their intervals, narrowing as sessions grow.*
-9. **The lead.** *Figure: the lead of credited notifications as a histogram, CrowFlies against
+8. **The lead.** *Figure: the lead of credited notifications as a histogram, CrowFlies against
    the oracle's fixed 5 minutes.*
-10. **Where CrowFlies goes wrong.** The false alarms by crossing. *Figure: a map of false alarms
-    per crossing,* which sets up the second post.
+9. **Where CrowFlies goes wrong.** The false alarms by crossing. *Figure: a map of false alarms
+   per crossing,* which sets up the second post.
 
 ### The LightCone notebook
 
@@ -254,7 +264,8 @@ Maps draw with matplotlib over OpenStreetMap Germany's tiles, as the CrowFlies n
   - Split into the CrowFlies post and the LightCone post below
 - [-] Capture the evaluation pictures into `web/static/images/lookout/`
   - Split into the CrowFlies post and the LightCone post below
-- [ ] Replace the `...` in the 2026-11-21 catch-up list with each post as it is published
+- [-] Replace the `...` in the 2026-11-21 catch-up list with each post as it is published
+  - The catch-up list is gone. Each Lookout post lists the others through `related_tags`.
 
 #### The CrowFlies post
 
@@ -271,6 +282,10 @@ Focus on: deriving and evaluating the simplest possible predictor: CrowFlies. Th
   scoring, the measures and the bootstrap, and CrowFlies against the oracle
   - The post leaves out the bootstrap, at the user's choice.
 - [x] Link the slices and docs behind it at the post's end, as the 2026-11-22 post does
+- [x] Cut each text cell in `notebooks/evaluation/crow_flies_post.py` to a heading and a line
+  saying what the figure below draws
+- [x] Move the two days of trains out of `notebooks/evaluation/crow_flies_post.py` into
+  `notebooks/evaluation/two_days_of_trains.py`
 
 #### The LightCone post
 
@@ -281,8 +296,9 @@ Focus on: adding LightCone as a predictor that appears to do better than CrowFli
 - [ ] Draw the cone as a wedge in `crates/server/static/lookout-predictor.js`, on `/live` and
   `/kiosk`
 - [ ] Describe the cone in the picture in `docs/web.md`
-- [ ] Choose like-for-like examples from `notebooks/evaluation/explore8.py`: passes where LightCone
+- [-] Choose like-for-like examples from `notebooks/evaluation/explore8.py`: passes where LightCone
   drops a CrowFlies false alarm, and passes where it misses one CrowFlies credits
+  - Superseded by test cases in `notebooks/evaluation/test_cases.geojson`.
 - [ ] Build `notebooks/evaluation/light_cone_post.py` with the user in a live session, reading the
   runs of `docs/evaluations/2026-11-16-light-cone.md` from gold: each example mapped under both
   predictors with the cone drawn, and the half-width sweep as precision, recall, and false alarms

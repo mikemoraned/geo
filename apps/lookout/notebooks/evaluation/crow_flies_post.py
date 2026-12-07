@@ -1,7 +1,6 @@
 # /// script
 # dependencies = [
 #     "contextily==1.7.1",
-#     "lonboard==0.17.0",
 #     "lookout-evaluation",
 #     "lookout-medallion",
 #     "marimo>=0.26.0",
@@ -26,10 +25,9 @@ app = marimo.App(width="medium")
 
 @app.cell
 def _():
-    from datetime import timedelta
+    import json
 
     import contextily as cx
-    import lonboard
     import lookout_evaluation as evaluation
     import lookout_medallion
     import marimo as mo
@@ -37,18 +35,19 @@ def _():
     import numpy as np
     import polars as pl
     import pyarrow as pa
+    import shapely
 
     return (
         cx,
         evaluation,
-        lonboard,
+        json,
         lookout_medallion,
         mo,
         np,
         pa,
         pl,
         plt,
-        timedelta,
+        shapely,
     )
 
 
@@ -57,12 +56,8 @@ def _(mo):
     mo.md(r"""
     # Evaluation first: CrowFlies against the oracle
 
-    This notebook illustrates the first evaluation post. It only reads what the store holds: the train
-    sessions in silver, and the runs of `docs/evaluations/2026-11-10-crow-flies-radius.md` in gold. It
-    replays, scores, and derives nothing, so every number here is the number those runs recorded.
-
-    The story runs in order: the sessions we measure against, a day of them moving, how one pass is
-    found, how a notification is scored, and what CrowFlies scores against the oracle at each radius.
+    Figures for the CrowFlies post, read from the sessions in silver and the runs of
+    `docs/evaluations/2026-11-10-crow-flies-radius.md` in gold.
     """)
     return
 
@@ -130,11 +125,8 @@ def _(mo):
     mo.md(r"""
     ## The sessions
 
-    The ground truth is the Motis capture: every German train a local Motis server reported, polled
-    through October, each train's run a session. A session's positions are both the predictor's input
-    and what it is scored against, so a run keeps only sessions whose positions are mostly realtime,
-    90% or more. Realtime stopped partway through 20 October, so almost every kept session falls on 18
-    or 19 October.
+    The Motis capture's train sessions by day, and the share of each session's positions from
+    realtime, with the 90% filter marked.
     """)
     return
 
@@ -177,264 +169,9 @@ def _(plt, sessions):
 @app.cell
 def _(mo):
     mo.md(r"""
-    ## Two days of trains
-
-    Every train on 18 and 19 October, the two days the evaluation's sessions come from, as a dot with
-    a ten-minute trail. A day plays in 30 seconds: 30 frames a second, each stepping 96 seconds of the
-    day. Each train keeps one position a minute, which is all a trail needs.
-    """)
-    return
-
-
-@app.cell
-def _(lookout_medallion, pa, pl):
-    MOVIE_DAYS = ["2026-10-18", "2026-10-19"]
-    movie_positions = pl.DataFrame(
-        pa.table(
-            lookout_medallion.query_silver(
-                f"""
-                SELECT session_id, t, lon, lat FROM (
-                    SELECT session_id, t, lon, lat,
-                           row_number() OVER (
-                               PARTITION BY session_id, date_trunc('minute', t) ORDER BY t
-                           ) AS nth
-                    FROM train_session_sample_v3
-                    WHERE sample_date IN ({", ".join(f"'{_day}'" for _day in MOVIE_DAYS)})
-                ) WHERE nth = 1
-                """,
-                country="DE",
-            )
-        )
-    )
-    movie_positions.select(
-        trains=pl.col("session_id").n_unique(),
-        positions=pl.len(),
-        first=pl.col("t").min(),
-        last=pl.col("t").max(),
-    )
-    return (movie_positions,)
-
-
-@app.cell
-def _(mo, movie_positions, pa, pl):
-    movie_positions_path = mo.notebook_dir() / "movie_positions.arrow"
-    _table = movie_positions.to_arrow(
-        compat_level=pl.CompatLevel.oldest()
-    ).cast(
-        pa.schema(
-            [
-                pa.field("session_id", pa.string()),
-                pa.field("t", pa.timestamp("ms", "UTC")),
-                pa.field("lon", pa.float64()),
-                pa.field("lat", pa.float64()),
-            ]
-        )
-    )
-    with pa.ipc.new_file(movie_positions_path, _table.schema) as _writer:
-        _writer.write_table(_table)
-    mo.md(
-        f"Wrote {movie_positions.height:,} positions to `{movie_positions_path.name}`, "
-        f"{movie_positions_path.stat().st_size / 1e6:,.0f} MB, for kepler.gl"
-    )
-    return
-
-
-@app.cell
-def _(mo, movie_positions, pa, pl):
-    TRIP_SCHEMA = pa.schema(
-        [
-            pa.field("session_id", pa.string()),
-            pa.field(
-                "geometry",
-                pa.list_(
-                    pa.field(
-                        "vertices",
-                        pa.struct(
-                            [
-                                pa.field("x", pa.float64(), False),
-                                pa.field("y", pa.float64(), False),
-                            ]
-                        ),
-                        False,
-                    )
-                ),
-                metadata={
-                    "ARROW:extension:name": "geoarrow.linestring",
-                    "ARROW:extension:metadata": '{"crs": "OGC:CRS84"}',
-                },
-            ),
-            pa.field("timestamps", pa.list_(pa.timestamp("s", "UTC"))),
-        ]
-    )
-    trips = (
-        movie_positions.sort("session_id", "t")
-        .group_by("session_id", maintain_order=True)
-        .agg(geometry=pl.struct(x="lon", y="lat"), timestamps="t")
-        .filter(pl.col("timestamps").list.len() >= 2)
-        .to_arrow()
-        .cast(TRIP_SCHEMA)
-    )
-    mo.md(f"{trips.num_rows:,} trains with at least two positions")
-    return TRIP_SCHEMA, trips
-
-
-@app.cell
-def _(lonboard, mo, movie_positions, timedelta, trips):
-    TRAIL = timedelta(minutes=10)
-    TICK = timedelta(milliseconds=100)
-    STEP = timedelta(seconds=288)
-    MOVIE_START = movie_positions["t"].min()
-    FRAMES = (movie_positions["t"].max() - MOVIE_START) // STEP + 1
-    trips_layer = lonboard.TripsLayer(
-        table=trips,
-        get_timestamps=trips["timestamps"],
-        trail_length=TRAIL.total_seconds(),
-        get_color=[220, 30, 30],
-        width_min_pixels=2,
-    )
-    mo.md(
-        f"{FRAMES} frames, a tick every {TICK.total_seconds()} s stepping {STEP}: "
-        f"a day plays in {timedelta(days=1) / STEP * TICK.total_seconds():.0f} s"
-    )
-    return FRAMES, MOVIE_START, STEP, TICK, trips_layer
-
-
-@app.cell
-def _(FRAMES, MOVIE_START, STEP, movie_positions, pl):
-    _spans = movie_positions.group_by("session_id").agg(
-        first=pl.col("t").min(), last=pl.col("t").max()
-    )
-    _frames = pl.DataFrame(
-        {
-            "t": pl.datetime_range(
-                MOVIE_START,
-                MOVIE_START + (FRAMES - 1) * STEP,
-                STEP,
-                eager=True,
-            )
-        }
-    )
-    trains_running = (
-        _frames.join(
-            _frames.join_where(
-                _spans,
-                pl.col("t") >= pl.col("first"),
-                pl.col("t") <= pl.col("last"),
-            )
-            .group_by("t")
-            .agg(trains=pl.len()),
-            on="t",
-            how="left",
-            validate="1:1",
-        )
-        .with_columns(pl.col("trains").fill_null(0))
-        .sort("t")
-    )
-    trains_running.select(
-        frames=pl.len(),
-        fewest=pl.col("trains").min(),
-        most=pl.col("trains").max(),
-    )
-    return (trains_running,)
-
-
-@app.cell
-def _(MOVIE_START, TRIP_SCHEMA, lonboard, mo, pl, trains_running):
-    GRAPH_WEST, GRAPH_SOUTH, GRAPH_WIDTH, GRAPH_HEIGHT = 13.2, 49.2, 4.5, 1.2
-    _curve = trains_running.with_columns(
-        x=GRAPH_WEST
-        + (pl.col("t") - MOVIE_START)
-        / (trains_running["t"].max() - MOVIE_START)
-        * GRAPH_WIDTH,
-        y=GRAPH_SOUTH
-        + pl.col("trains") / pl.col("trains").max() * GRAPH_HEIGHT,
-    )
-    _line = (
-        _curve.select(
-            geometry=pl.struct("x", "y").implode(),
-            timestamps=pl.col("t").implode(),
-        )
-        .to_arrow()
-        .cast(TRIP_SCHEMA.remove(0))
-    )
-    graph_backdrop = lonboard.PathLayer(
-        table=_line.drop(["timestamps"]),
-        get_color=[0, 190, 230, 140],
-        width_min_pixels=1,
-    )
-    graph_trace = lonboard.TripsLayer(
-        table=_line,
-        get_timestamps=_line["timestamps"],
-        trail_length=(trains_running["t"].max() - MOVIE_START).total_seconds(),
-        fade_trail=False,
-        get_color=[255, 210, 0],
-        width_min_pixels=2,
-        cap_rounded=True,
-    )
-    mo.md(f"Graph of {trains_running.height} frames, over Czechia")
-    return graph_backdrop, graph_trace
-
-
-@app.cell
-def _(TICK, mo):
-    player = mo.ui.refresh(
-        options=[TICK.total_seconds(), 0.2, 1], label="play"
-    )
-    get_frame, set_frame = mo.state(0)
-    player
-    return get_frame, player, set_frame
-
-
-@app.cell
-def _(FRAMES, player, set_frame):
-    player
-    set_frame(lambda _frame: (_frame + 1) % FRAMES)
-    return
-
-
-@app.cell
-def _(
-    MOVIE_START,
-    STEP,
-    get_frame,
-    graph_trace,
-    mo,
-    trains_map,
-    trains_running,
-    trips_layer,
-):
-    trips_layer.current_time = MOVIE_START + get_frame() * STEP
-    graph_trace.current_time = trips_layer.current_time
-    trains_map.custom_attribution = (
-        f"{trips_layer.current_time:%a %d %b %H:%M} UTC, "
-        f"{trains_running['trains'][get_frame()]:,} trains running"
-    )
-    mo.md(f"**{trips_layer.current_time:%A %d %B, %H:%M} UTC**")
-    return
-
-
-@app.cell
-def _(graph_backdrop, graph_trace, lonboard, trips_layer):
-    trains_map = lonboard.Map(
-        [trips_layer, graph_backdrop, graph_trace],
-        controls=(),
-        basemap=lonboard.basemap.MaplibreBasemap(
-            mode="interleaved", style=lonboard.basemap.CartoStyle.DarkMatter
-        ),
-        view_state={"longitude": 11.8, "latitude": 51.0, "zoom": 5.2},
-    )
-    trains_map
-    return (trains_map,)
-
-
-@app.cell
-def _(mo):
-    mo.md(r"""
     ## One session
 
-    A session from the oracle's run, which shares its 1,000 sessions with every CrowFlies run over
-    1,000 sessions. The sessions offered pass between 5 and 15 crossings the oracle credits, enough to
-    show without crowding the map.
+    One session through the chosen test case, from the oracle's 1,000 sessions, and its route.
     """)
     return
 
@@ -467,26 +204,6 @@ def _(ORACLE, lookout_medallion, pa, pl):
         sessions=pl.len(), with_passes=pl.col("passes").is_not_null().sum()
     )
     return
-
-
-@app.cell
-def _(lookout_medallion, pa, pl):
-    session_extents = pl.DataFrame(
-        pa.table(
-            lookout_medallion.query_silver(
-                "SELECT session_id, "
-                "(ST_XMax(geometry_projected) - ST_XMin(geometry_projected)) / 1000 AS width_km, "
-                "(ST_YMax(geometry_projected) - ST_YMin(geometry_projected)) / 1000 AS height_km "
-                "FROM train_session_v3",
-                country="DE",
-            )
-        )
-    ).with_columns(extent_km=pl.max_horizontal("width_km", "height_km"))
-    session_extents.select(
-        pl.col("extent_km").quantile(_q).alias(f"extent_km p{_q * 100:.0f}")
-        for _q in [0.25, 0.5, 0.75]
-    )
-    return (session_extents,)
 
 
 @app.cell
@@ -565,17 +282,75 @@ def _(
 
 
 @app.cell
-def _(mo, pl, session_extents, session_measures):
-    EXTENT_KM_AT_MOST = 20
-    _candidates = (
-        session_measures.join(
-            session_extents, on="session_id", how="inner", validate="1:1"
-        )
-        .filter(pl.col("extent_km") <= EXTENT_KM_AT_MOST)
-        .sort(pl.col("light_cone_gap").abs(), descending=True)
+def _(json, mo, pl, shapely):
+    test_cases = pl.DataFrame(
+        [
+            {
+                "name": _feature["properties"]["name"],
+                **dict(
+                    zip(
+                        ["min_lon", "min_lat", "max_lon", "max_lat"],
+                        shapely.geometry.shape(_feature["geometry"]).bounds,
+                    )
+                ),
+            }
+            for _feature in json.loads(
+                (mo.notebook_dir() / "test_cases.geojson").read_text()
+            )["features"]
+        ]
     )
+    test_cases
+    return (test_cases,)
+
+
+@app.cell
+def _(mo, test_cases):
+    test_case_choice = mo.ui.dropdown(
+        options=test_cases["name"].to_list(),
+        value=test_cases["name"][0],
+        label="test case",
+    )
+    test_case_choice
+    return (test_case_choice,)
+
+
+@app.cell
+def _(pl, test_case_choice, test_cases):
+    test_case = test_cases.filter(
+        pl.col("name") == test_case_choice.value
+    ).row(0, named=True)
+    view_limits = {
+        "lon": (test_case["min_lon"], test_case["max_lon"]),
+        "lat": (test_case["min_lat"], test_case["max_lat"]),
+    }
+    view_limits
+    return test_case, view_limits
+
+
+@app.cell
+def _(crossings, lookout_medallion, mo, pa, pl, session_measures, test_case):
+    _crossings_inside = crossings.filter(
+        pl.col("lon").is_between(test_case["min_lon"], test_case["max_lon"]),
+        pl.col("lat").is_between(test_case["min_lat"], test_case["max_lat"]),
+    )
+    _passes_inside = (
+        pl.DataFrame(
+            pa.table(
+                lookout_medallion.query_silver(
+                    "SELECT session_id, crossing_id FROM train_session_crossing_v1 "
+                    f"WHERE crossing_id IN ({', '.join(repr(_id) for _id in _crossings_inside['crossing_id'])})"
+                )
+            )
+        )
+        .group_by("session_id")
+        .agg(passes_inside=pl.len())
+    )
+    _candidates = session_measures.join(
+        _passes_inside, on="session_id", how="inner", validate="1:1"
+    ).sort("passes_inside", "started_at", descending=[True, False])
     _options = {
-        f"{_row['started_at']:%d %b %H:%M}, {_row['extent_km']:.0f} km, {_row['passes']} pass{'' if _row['passes'] == 1 else 'es'} · "
+        f"{_row['started_at']:%d %b %H:%M}, {_row['passes_inside']} of "
+        f"{_crossings_inside.height} crossings passed · "
         f"false alarms: CrowFlies {_row['false_alarms_crow_flies']}, "
         f"LightCone {_row['false_alarms_light_cone']} · F0.5: "
         f"oracle {_row['f_half_oracle']:.2f}, CrowFlies {_row['f_half_crow_flies']:.2f}, "
@@ -648,7 +423,7 @@ def _(crossings, lookout_medallion, mo, pa, pl, session_choice):
 
 
 @app.cell
-def _(cx, np, plt, session_passes, session_samples):
+def _(cx, np, plt, session_passes, session_samples, view_limits):
     _track = session_samples.sort("t")
     _fig, _ax = plt.subplots(figsize=(10, 6))
     _ax.plot(
@@ -664,7 +439,9 @@ def _(cx, np, plt, session_passes, session_samples):
         zorder=3,
         label="pass",
     )
-    _ax.set_aspect(1 / np.cos(np.radians(_track["lat"].mean())))
+    _ax.set_xlim(view_limits["lon"])
+    _ax.set_ylim(view_limits["lat"])
+    _ax.set_aspect(1 / np.cos(np.radians(np.mean(view_limits["lat"]))))
     cx.add_basemap(
         _ax,
         crs="EPSG:4326",
@@ -682,10 +459,8 @@ def _(mo):
     mo.md(r"""
     ## The score of a notification
 
-    A notification is scored by its lead: the time from the notification to the next pass of its
-    crossing. A horizon of 5 minutes and a last moment of 30 seconds divide the leads into three
-    classes. Below, every credited notification of CrowFlies at 1 km over 1,000 sessions, its score
-    against its lead, as the run stored them. They trace the rule:
+    Each credited notification of CrowFlies at 1 km over 1,000 sessions, its score against its lead,
+    beside the scoring rule:
 
     | Class | Notified | Score |
     | --- | --- | --- |
@@ -758,20 +533,8 @@ def _(mo):
     mo.md(r"""
     ## The oracle and CrowFlies on one session
 
-    The chosen session on a map, with each run's outcomes as it stored them. The track is grey, and a
-    black dot marks where the train was each time the predictor alerted. An arc leaves that dot for
-    each crossing the alert named, faint at the train and solid at the crossing. Its colour says what
-    came of the alert: a hit, too early, at the last moment, a false alarm, or a repeat of an earlier
-    alert. Each crossing is a dot coloured by its best
-    outcome, with black for a pass no alert announced.
-
-    The oracle alerts each pass exactly its horizon before it, so its arcs are long and all hits.
-    CrowFlies alerts whatever comes within 1 km, so its arcs are short, and some end at crossings the
-    train never passes.
-
-    The last two choices are the runs the LightCone post compares, over every session rather than
-    1,000. Both leave out a train that has moved less than 20 m. LightCone also alerts only for a
-    crossing within 45° of the train's heading.
+    The session's alerts under the chosen predictor, each an arc from the train to its crossing,
+    coloured by outcome.
     """)
     return
 
@@ -858,65 +621,6 @@ def _(crossings, outcomes, pl, session_samples):
     )
     session_alerts.group_by("predictor").agg(alerts=pl.len())
     return (session_alerts,)
-
-
-@app.cell
-def _(pl, session_alerts, session_passes):
-    view_positions = pl.concat(
-        [
-            session_alerts.join(
-                session_passes.select("crossing_compact_id"),
-                on="crossing_compact_id",
-                how="semi",
-            )
-            .select("predictor", lon="train_lon", lat="train_lat")
-            .with_columns(
-                position=pl.lit("train at an alert for a passed crossing")
-            ),
-            session_passes.select("lon", "lat")
-            .with_columns(
-                predictor=pl.lit("ground truth"), position=pl.lit("pass")
-            )
-            .select("predictor", "lon", "lat", "position"),
-        ]
-    )
-    view_positions.group_by("predictor", "position").agg(
-        positions=pl.len()
-    ).sort("predictor", "position")
-    return (view_positions,)
-
-
-@app.cell
-def _(pl, view_positions):
-    view_bounds = view_positions.select(
-        min_lon=pl.col("lon").min(),
-        max_lon=pl.col("lon").max(),
-        min_lat=pl.col("lat").min(),
-        max_lat=pl.col("lat").max(),
-    ).row(0, named=True)
-    view_bounds
-    return (view_bounds,)
-
-
-@app.cell
-def _(view_bounds):
-    VIEW_MARGIN = 0.1
-    view_limits = {
-        "lon": (
-            view_bounds["min_lon"]
-            - VIEW_MARGIN * (view_bounds["max_lon"] - view_bounds["min_lon"]),
-            view_bounds["max_lon"]
-            + VIEW_MARGIN * (view_bounds["max_lon"] - view_bounds["min_lon"]),
-        ),
-        "lat": (
-            view_bounds["min_lat"]
-            - VIEW_MARGIN * (view_bounds["max_lat"] - view_bounds["min_lat"]),
-            view_bounds["max_lat"]
-            + VIEW_MARGIN * (view_bounds["max_lat"] - view_bounds["min_lat"]),
-        ),
-    }
-    view_limits
-    return (view_limits,)
 
 
 @app.cell
@@ -1062,10 +766,7 @@ def _(mo):
     mo.md(r"""
     ## The measures
 
-    Precision is the credit earned over the notifications raised, and recall the credit earned over
-    the passes. F0.5 weighs precision above recall, since the product would rather miss a crossing than
-    notify about one the train does not reach. Each measure carries a 95% interval from a bootstrap
-    over sessions.
+    Precision, recall, false alarms per hour, and F0.5, with 95% intervals, for each run.
     """)
     return
 
@@ -1102,9 +803,8 @@ def _(mo):
     mo.md(r"""
     ## The radius sweep
 
-    CrowFlies alerts every crossing within its radius. A wider radius alerts earlier and more often:
-    recall rises to 2 km and falls after it, as early notifications lose credit, while precision falls
-    throughout. The oracle sits at the top right. The dashed curves join points of equal F0.5.
+    CrowFlies' precision against recall at each radius, with the oracle and curves of equal F0.5, and
+    false alarms per hour against radius.
     """)
     return
 
@@ -1187,9 +887,7 @@ def _(mo):
     mo.md(r"""
     ## The intervals
 
-    The same three radii over the 1,000 sessions picked under seed 1, and over all 34,521 sessions
-    the filter keeps. The values barely move, and the intervals narrow: more sessions buy certainty,
-    not a different answer.
+    Precision, recall, and F0.5 at 1, 2, and 3 km, over 1,000 sessions and over all 34,521.
     """)
     return
 
@@ -1233,9 +931,7 @@ def _(mo):
     mo.md(r"""
     ## The lead
 
-    How long before its pass each credited notification came. The oracle notifies every pass exactly
-    5 minutes ahead. CrowFlies at 1 km notifies when the crossing comes within 1 km, which at train
-    speeds is under a minute ahead: most of its credit is earned, but late.
+    The lead of each credited notification under CrowFlies at 1 km, against the oracle's.
     """)
     return
 
@@ -1284,9 +980,7 @@ def _(mo):
     mo.md(r"""
     ## Where CrowFlies goes wrong
 
-    Each crossing CrowFlies at 1 km raised a false alarm for, sized and coloured by how many. A false
-    alarm is a notification with no pass of its crossing still to come: a crossing on a nearby line,
-    or one already passed. This is where the second post picks up.
+    False alarms per crossing under CrowFlies at 1 km.
     """)
     return
 

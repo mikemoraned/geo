@@ -148,7 +148,8 @@ part counts in part towards both.
 ### Examples
 
 These examples take the settings of [the scoring examples](#examples). One session passes four
-crossings, A to D, and the predictor raises five notifications:
+crossings, A to D. The predictor raises five notifications, one of them for a fifth crossing, E,
+which the session never passes:
 
 | Notification or pass | Class | Verdict | Credit |
 | --- | --- | --- | --- |
@@ -180,7 +181,7 @@ Precision, recall, and F0.5 each lie between 0 and 1:
 Precision and recall reach 1 together only when each pass credits one hit, and the predictor raises
 no other notification. The [oracle](#choosing-settings) scores this way.
 
-False alarms per hour has no upper bound. If the session above was scored for 30 minutes, its one
+False alarms per hour has no upper bound. If the example session was scored for 30 minutes, its one
 false alarm gives 2 false alarms per hour.
 
 F0.5 weighs precision above recall. Swapping the two values changes F0.5:
@@ -333,7 +334,7 @@ sessions differs from its share of cells.
 
 A broken split can look healthy. If a bug gives samples the wrong set, the sets can still hold
 about 70% and 30% of the sessions, as intended, so looking at their sizes shows nothing wrong. Each
-check below holds for every correct split, and catches errors of that kind:
+of the six checks holds for every correct split, and catches errors of that kind:
 
 1. **Disjoint.** No cell lies in both sets.
 2. **Complete.** Every [scored unit](#the-unit-of-counting) of a run falls in exactly one set,
