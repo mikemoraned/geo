@@ -626,6 +626,13 @@ A run shows whether debouncing a predictor's predictions improves its precision 
 apps can take a predictor without it, so this experiment can be skipped. Each run starts
 `/choose-predictor`, so a debounced predictor can replace the one LightCone's slice chose.
 
+LightCone raises repeats that CrowFlies does not, when its heading swings around a curve. On
+session `dea52525-f675-5faa-b944-f634012c5425` in tune run `882111f4`, it notifies crossing
+`1990556979` at 06:12:30. At 06:12:40 the heading swings to 48° off the crossing, so LightCone drops
+it, and at 06:12:50 it notifies the crossing again, a repeat scoring 0. Hysteresis, which keeps an
+alerted crossing until the train passes it or leaves its radius, is one form of debouncing that
+removes such a repeat.
+
 - [ ] Debounce `LightCone`'s predictions and `CrowFlies`', each as a setting of its predictor.
 - [ ] Run each predictor with and without its debouncing, over the same sessions and seed, and
       compare precision, recall, and false alarms per hour.
