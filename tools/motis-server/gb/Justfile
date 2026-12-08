@@ -30,7 +30,7 @@ motis_import:
     grep -v -E '(trip "[^"]*": route_id "[^"]*"|stop_times\.txt:[0-9]+ trip "[^"]*") not found$' < data/logs/tt.txt > data/logs/tt-kept.txt & \
     /usr/bin/time -l ./motis import
 
-# Have the import keep only rail, with Transitous's route types, and skip the tiles and geocoding the capture never uses.
+# Have the import keep only rail, with Transitous's route types.
 [working-directory: 'motis_server']
 rail_only: prerequisites
-    yq -i 'del(.tiles) | .geocoding = false | .reverse_geocoding = false | .timetable.datasets.greatbritaingtfs.script = "../scripts/gb-rail.lua"' config.yml
+    yq -i '.timetable.datasets.greatbritaingtfs.script = "../scripts/gb-rail.lua"' config.yml
