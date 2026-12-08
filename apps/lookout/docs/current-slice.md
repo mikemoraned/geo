@@ -1,14 +1,14 @@
-# Current Slice: Motis as ground truth for the UK
+# Current Slice: MOTIS as ground truth for the UK
 
 ### Target
 
-Replicate for the UK what the slice "Motis as ground truth" builds for Germany. A local Motis
-server draws rail along the track and gives realtime arrival times. A day-long capture of the
-whole country comes from it.
+Replicate as much as possible for the UK what the slice "Motis as ground truth" builds for Germany. 
+
+At minimum this means a day-long capture of the whole country from MOTIS. Ideally, we'd also include realtime data, but that is sacrificable. The main purpose of this slice is ensuring we have some coverage of UK which includes real timings and arrival times, which we can then use for evaluating predictors (in a separate slice).
 
 ### Straw Man
 
-Take [2026-10-23-great-britain-capture.md](2026-10-23-great-britain-capture.md) as the straw man.
+Take [2026-10-23-great-britain-capture.md](2026-10-23-great-britain-capture.md) as the straw man, enriched with further knowledge from [2026-12-08-great-britain-sources.md](2026-12-08-great-britain-sources.md).
 
 ### Refactor
 
@@ -18,15 +18,19 @@ Germany alone.
 
 ### Decisions
 
-Decisions taken before starting, as each changes what gets built. Confirmed 2026-11-17.
+Decisions taken before starting, as each changes what gets built. Confirmed 2026-11-17, and revised
+2026-12-08 after Aubin withdrew its feeds.
 
 #### The server
 
-- **The server imports Aubin's timetable and polls Aubin's realtime feed**, as Transitous does. Both
-  URLs answered without a key on 17 November. The timetable is a 1.49 GB zip, last modified on 16
-  November, and the realtime feed is 9 MB. This takes config alone. A bridge from Darwin needs a
-  Rail Data Marketplace account and new code. TravelWhiz's timetable has no realtime feed whose
-  trip ids are known to match it.
+- **The server imports gb-transit's National Rail only timetable, and polls no realtime feed.**
+  Revised 2026-12-08. Aubin withdrew its timetable and realtime feed on 18 November, and refuses
+  requests for both, as `docs/2026-12-08-great-britain-sources.md` sets out. gb-transit publishes
+  each night with no key, and Transitous imports the same feed. Its trip ids build on the train's
+  UID, as Aubin's did. TravelWhiz's timetable is the alternative, rejected below.
+- **A download replaces the previous file only once it completes.** Each file downloads under a
+  `.part` name, and moves into place afterwards. On 8 December, a 403 from Aubin left the
+  timetable empty, since wget had already truncated it.
 - **Each country's server sits in its own directory under `tools/motis-server`, as a just module.**
   `de/` and `gb/` each hold a Justfile, `motis_server`, and `geo_data`. The top Justfile keeps
   `VERSION`, `TARGET`, and `prerequisites`, and declares `mod de` and `mod gb`. A recipe runs as
@@ -43,12 +47,12 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
   holds 8081, and moving both servers keeps their ports together.
 - **A script of our own, `gb-rail.lua`, sets Transitous's route types and drops every route that is
   not rail.** Transitous's `gb-great-britain.lua` is under the MIT licence, which permits copying
-  it into the tree with its credit. Dropping buses at import keeps Aubin's bus timetable out of the
-  shapes the import computes.
-- **The download drops `shapes.txt` from Aubin's timetable**, as Transitous does. It takes 6.2 GB
-  of the 13.3 GB unpacked, and `route_shapes` computes rail shapes afresh. A 2.3 GB `shapes.txt`
-  coincided with broken realtime in Germany, as `docs/motis.md` records. Keeping the file is the
-  alternative, and the straw man took it.
+  it into the tree with its credit. Dropping the rail replacement buses at import keeps them out of
+  the shapes the import computes.
+- **The download drops `shapes.txt` from the timetable**, as Transitous does. gb-transit's shapes
+  run from station to station, and `route_shapes` computes rail shapes afresh. A 2.3 GB
+  `shapes.txt` coincided with broken realtime in Germany, as `docs/motis.md` records. Keeping the
+  file is the alternative, and the straw man took it.
 
 #### The capture
 
@@ -65,6 +69,16 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
   healthy. A dead feed in the day still warns, over hundreds of legs. `--min-realtime-legs` sets the
   count. A floor that changes with the hour loses to it, since the timetable sets how many trains
   run, not the clock.
+- **The GB recipes pass no floor in this slice.** Revised 2026-12-08. No feed gives the server
+  realtime, so every poll of 50 legs or more would warn. Without a floor, the poller still logs
+  each poll's share. Passing the floor and reading past its warnings is the alternative.
+- **A 2-hour side-by-side of Scotland checks the gb-transit import before the capture.** Confirmed
+  2026-12-08. Transitous runs the same timetable, so a leg that fails to join, or a shape far from
+  Transitous's, points at the import. Capturing Great Britain straight after the import is the
+  alternative.
+- **The capture runs for any 24 hours.** Confirmed 2026-12-08. Any day serves a first capture. A
+  weekday that is not a bank holiday is the alternative, since gb-transit does not model bank
+  holiday running.
 - **The UK capture runs through landing**, as Germany's does, with `--country GB`.
 
 #### Consequences elsewhere
@@ -74,13 +88,30 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
   recipes by their new paths.
 - The German server sets up afresh in `de/`. Its old data, 13 GiB in the main checkout on 17
   November, goes.
+- An evaluation of UK sessions picks them with `--realtime-at-least 0`. Germany's runs passed 90,
+  and no session from this capture holds realtime. The evaluation slice passes it, with no change
+  to code.
+- `docs/motis.md` describes gb-transit's timetable in place of Aubin's. The facts about Aubin's
+  realtime feed sit in "Slice: Realtime data for the UK recorded as Ground Truth", in
+  `docs/next-slices.md`.
 
 #### Rejected / deferred
 
-- **A bridge from Darwin**, unless Aubin's feeds prove unusable. It needs a Rail Data Marketplace
-  account, a Kafka consumer, and a GTFS-RT server.
-- **Asking Aubin before polling.** Transitous polls the realtime feed without a key, and the server
-  fetches it once a minute. A reply from Aubin asking for less brings this back.
+- **Realtime for the UK.** Deferred to "Slice: Realtime data for the UK recorded as Ground Truth".
+  No public GTFS-RT feed covers National Rail. Access from Aubin, or a bridge from Darwin, brings
+  it back, and the GB recipes' floor with it.
+- **TravelWhiz's timetable.** Rejected for this slice. It takes 152 MB against gb-transit's
+  24.6 MB, and its route ids name corridors, which `gb-rail.lua` does not key. Its
+  `realtime_trip_id` serves a bridge from Darwin, which would bring it back.
+- **The passes of Great Britain's water crossings.** Left to the evaluation slice, at the user's
+  choice on 2026-12-08. Silver holds GB's water crossings, and `just silver-session-crossings`
+  derives the passes.
+
+#### Open questions
+
+- **Whether the 1,765 m gap on legs from Glasgow Central persists on gb-transit.** The two
+  timetables place that stop about 160 m apart. If the gap persists with both servers on one
+  timetable, the shapes differ in Motis's routing or its OSM data, not in the stops.
 
 ### Observations
 
@@ -98,6 +129,23 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
     one reaching Aberdeen, were unmarked in every poll. Their trip IDs name the main train,
     `C04565`, which was marked in all 23 of its polls. The two trips starting at 23:41 were
     marked in all 5 of theirs.
+- **The side-by-side, 19 November**, labelled `aubin-2026-11-18.route-shapes.side-by-side`.
+  `notebooks/realtime_share/side_by_side.py` reads it. Transitous had dropped Aubin's timetable for
+  gb-transit's the day before, so the runs compare two timetables, each shaped by Motis.
+  - The first run, 09:38–15:31 UTC, has gaps where the laptop slept. Its 49 polls hold 18,462
+    segments.
+  - The second run, 16:04–20:04 UTC, held 25 polls per server: 9,815 local legs and 10,515 from
+    Transitous. Over 793 trains, 6,133 legs joined, 155 were local only, and 772 Transitous only.
+    Late trains explain 42 of the local-only legs and 185 of Transitous's. 300 Transitous-only legs
+    belong to trains the local server never returned.
+  - Shapes: a median Hausdorff distance of 34.5 m over 6,027 regional legs, 633 of them over
+    100 m. Over 103 long-distance legs, the median was 90.6 m, with 50 over 100 m. Legs from or to
+    Glasgow Central lie 1,765 m apart, though the two timetables place that stop about 160 m apart.
+  - Transitous marked no leg realtime. The local server's share held 0.979–0.998 until 18:54, and
+    was 0.0 in the last 7 polls, from 19:04.
+- **Aubin withdrew its feeds on 18 November 2026**, and refuses requests for both, as
+  `docs/2026-12-08-great-britain-sources.md` sets out. The cause of the local server's loss of
+  realtime at 19:04 on 19 November stays unconfirmed, since its log is lost.
 
 ### Tasks
 
@@ -128,6 +176,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 
 - [x] Add `tools/motis-server/gb/Justfile`, downloading Geofabrik's `great-britain-latest.osm.pbf`
       and Aubin's timetable into `gb/geo_data`.
+  - gb-transit's timetable replaces Aubin's, under [gb-transit](#gb-transit).
 - [x] Read the dates the timetable's calendar covers, and record its horizon in `docs/motis.md`.
 - [x] Add `gb/motis_server/scripts/gb-rail.lua`, with Transitous's route types, its credit, and a
       `process_route` that drops every route that is not rail. It sits in `gb/scripts`, since git
@@ -135,9 +184,10 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 - [x] Add a `motis_setup` recipe: config, `route_shapes` as Germany has it, the script, no tiles,
       no geocoding, and its own port. Add `setup` beside it, as `de/Justfile` has.
 - [x] Import, and record the time, peak memory, data size, routes matched, and segments beelined.
-      The sandbox refuses the `route_shapes` step, which the user ran outside it.
+      The user ran the `route_shapes` step.
 - [x] Add an `enable_rt` recipe, putting Aubin's realtime feed in the dataset's `rt` list with a
       `User-Agent` naming lookout.
+  - Removed under [gb-transit](#gb-transit), once Aubin refused the feed.
 - [x] Start the server, and read realtime resolution from its log.
 - [x] Move the German server to port 10000 and the British one to 10001, with `server_port`, and
       the client's default to 10000.
@@ -153,20 +203,62 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
       all four hours first, since it reads landing only. Commit the bronze it writes.
 - [ ] Capture Scotland from the local server and Transitous together, and compare shapes and
       arrivals, as the German side-by-side pass did.
+  - [x] Capture two runs on 19 November, and compare them in
+        `notebooks/realtime_share/side_by_side.py`.
+  - [ ] Drain the second run, 50 polls from 16:04 to 20:04 UTC, into bronze with
+        `just bronze-promote-motis-landing`, and commit it. Only before the gb-transit side-by-side.
+  - [-] Correct the notebook's introduction in a live session. Transitous ran gb-transit's
+        timetable, with no realtime.
+    - Moot: a new notebook takes any further analysis.
+
+#### gb-transit
+
+The local server on gb-transit's timetable, with no realtime.
+
+- [ ] Download gb-transit's `gtfs-national-rail-only.zip` in `download_geo_data` in `gb/Justfile`,
+      through a `.part` file, and remove `enable_rt`.
+- [ ] Drop `--min-realtime-share` and `--min-realtime-legs` from `landing-poll-local-gb-sct` and
+      `landing-poll-local-gb` in `apps/lookout/Justfile`. Name a gb-transit build in their help's
+      label, such as `gb-transit-2026-12-08.route-shapes`.
+- [ ] Import with `just gb download_geo_data` and `just gb motis_setup`, and record the time, peak
+      memory, data size, routes matched, and segments beelined. The user runs both.
+- [ ] Read the dates gb-transit's calendar covers, and its routes by type.
+- [ ] Replace the Aubin sections of `docs/motis.md` with gb-transit's import figures, horizon, and
+      routes.
+
+#### The gb-transit side-by-side
+
+A check that the import serves Scotland as Transitous does, before a day of Great Britain.
+
+- [ ] Capture Scotland side by side for 2 hours with `just landing-poll-side-by-side-gb-sct`,
+      labelled `gb-transit-<build>.route-shapes.side-by-side`. Only after the import.
+- [ ] Read the side-by-side's joins and shape distances in a new notebook, built in a live session.
+- [ ] Drain the side-by-side into bronze with `just bronze-promote-motis-landing`, and commit it.
+- [ ] Derive the train segments and train sessions with `just silver-motis-ingest`, and check that
+      `train_segment_v4` and `train_session_v3` gain a `country=GB` partition.
 
 #### The capture
 
-- [ ] Capture all of Great Britain for a day through landing, at the chosen floor. Only after the
-      Scotland trial.
-- [ ] If the warning fires during a capture, investigate the cause before the capture ends. Compare
+- [ ] Capture all of Great Britain for 24 hours through landing, with `just landing-poll-local-gb`.
+      Only after the gb-transit side-by-side.
+- [-] If the warning fires during a capture, investigate the cause before the capture ends. Compare
       the realtime feed's trip ids with the imported timetable's.
-- [ ] Drain landing into bronze, and derive the train segments and train sessions.
-- [ ] Report the realtime share by hour and mode, as the German caveat's table does.
+  - Moot: the capture polls no realtime feed.
+- [ ] Drain landing into bronze with `just bronze-promote-motis-landing`, and commit it.
+- [ ] Derive the train segments and train sessions with `just silver-motis-ingest`.
+- [ ] Count the capture's trains and legs by mode and by hour, against the trips gb-transit's
+      timetable runs that day.
+- [-] Report the realtime share by hour and mode, as the German caveat's table does.
+  - Moot: the capture holds no realtime. The count of trains and legs takes its place.
 
 #### Wrap-up
 
-- [ ] Fold what holds of `docs/2026-10-23-great-britain-capture.md` into `docs/motis.md`, and
+- [ ] Move the section of `docs/2026-10-23-great-britain-capture.md` on a bridge from Darwin into
+      `docs/2026-12-08-great-britain-sources.md`, which the realtime slice builds on.
+- [ ] Fold what else holds of `docs/2026-10-23-great-britain-capture.md` into `docs/motis.md`, and
       delete it.
+- [ ] Decide whether `notebooks/realtime_share/side_by_side.py` stays, and delete it if the new
+      notebook covers what it shows.
 - [ ] Fold what holds of `docs/2026-11-15-maplibre-tile.md` into `docs/web.md` and
       `docs/medallion.md`, as its header directs, and delete it.
 - [ ] Run `just test-no-docker` before every commit. The user runs `just test`.

@@ -845,3 +845,33 @@ tool, puts the self-check in front of Claude before its next step.
       refused.
 - [ ] Invoke both skills, edit the file, and confirm the self-check arrives before the next step.
 - [ ] Change the file through Bash, and confirm the self-check arrives there as well.
+
+## Slice: Realtime data for the UK recorded as Ground Truth
+
+### Target
+
+In "Slice: MOTIS as ground truth for the UK" we discovered we couldn't easily get realtime data. To improve reality of the test data we use for tuning / testing, we should also try to get at least a days-worth of realtime data.
+
+### Straw Man
+
+Use [2026-12-08-great-britain-sources.md](2026-12-08-great-britain-sources.md) as a base.
+
+### Starting points
+
+What "Slice: MOTIS as ground truth for the UK" learned beyond
+[2026-12-08-great-britain-sources.md](2026-12-08-great-britain-sources.md):
+
+- **The poller's realtime floor.** `--min-realtime-share` and `--min-realtime-legs` make the poller
+  warn when a poll's realtime share falls. With Aubin's feed, the Scotland trial chose 0.9 and 50
+  legs. The GB recipes dropped both once no feed remained, so a live feed puts them back.
+- **What Aubin's feed showed.** On 17 November 2026, 36,487 of its 36,620 rail trip updates, 99.6%,
+  named a trip in Aubin's timetable. No rail vehicle position carried coordinates, so a train's
+  position stays interpolated along its leg. Over Scotland, Motis marked every regional leg
+  realtime. Long-distance trips that started hours before reaching Scotland stayed unmarked, as did
+  two Caledonian Sleeper portions.
+- **The server's log.** Motis logs to stdout alone. The local server lost realtime at 19:04 UTC on
+  19 November 2026, and the cause stays unknown because that log is lost. A capture with realtime
+  keeps the log in a file.
+- **The evaluation's pick.** A run picks sessions with `--realtime-at-least`, and Germany's runs
+  passed 90. Sessions from the UK capture hold no realtime, so they pass only at 0. Sessions with
+  realtime would let a UK run pick as Germany's runs do.
