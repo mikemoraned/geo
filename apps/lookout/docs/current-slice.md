@@ -234,7 +234,7 @@ The local server on gb-transit's timetable, with no realtime.
 - [x] Import again with `just gb motis_setup`, so the nine routes run as suburban. The user runs it.
   - `map/trips` answers them with mode `METRO`, as it does Thameslink. The capture keeps rail
     modes alone, so it leaves `METRO` out.
-- [ ] Replace the Aubin sections of `docs/motis.md` with gb-transit's import figures, horizon, and
+- [x] Replace the Aubin sections of `docs/motis.md` with gb-transit's import figures, horizon, and
       routes.
 
 #### The web map

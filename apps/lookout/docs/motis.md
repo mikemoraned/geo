@@ -351,55 +351,28 @@ Storing only a leg's changes gains little. Over the same days, 35% of rows repea
 the same leg, and a sorted file already stores those cheaply. A row would also change meaning, from
 one leg in one poll to one leg over a span of polls.
 
-## Aubin's timetable for Great Britain runs months ahead
+## gb-transit's timetable for Great Britain runs three months ahead
 
-Aubin's build of 16 November 2026 declares 15 November 2026 to 7 February 2027 in its
-`feed_info.txt`. Its calendar runs further: Motis loaded service days from 15 November 2026 to 15
-May 2027. One import therefore serves a week-long capture. The zip takes 1.49 GB and
-unpacks to 13.3 GB, of which `stop_times.txt` takes 6.3 GB and `shapes.txt` 6.2 GB. Without
-`shapes.txt`, the zip takes 689 MB.
+gb-transit's build of 8 December 2026 declares 8 December 2026 to 8 March 2027 in its
+`feed_info.txt`, the window it is complete for. Its calendar runs further: Motis loaded service days
+from 7 December 2026 to 15 May 2027. A capture inside the declared window therefore needs one
+import. gb-transit publishes a new build each night. The zip takes 24.6 MB and unpacks to 231 MB, of
+which `stop_times.txt` takes 201 MB and `shapes.txt` 6.2 MB.
 
-Of its 13,943 routes, 29 are rail, with route type 2. Each is one operator, keyed by its two-letter
-code, such as `GW` for Great Western Railway or `SR` for ScotRail. Nine are suburban, with route type
-109: six London Overground lines, the Elizabeth line, and two Merseyrail lines. The rest are buses,
-coaches, ferries, trams, the Underground, and rail replacement buses.
+Of its 59 routes, 37 are rail, with route type 2, and 22 are rail replacement buses, with route type
+714. A rail route is one operator, keyed by its two-letter code, such as `GW` for Great Western
+Railway or `SR` for ScotRail. An operator running several brands takes a route per brand, such as
+`LN` and `WM` for West Midlands Trains. The London Overground's six lines and Merseyrail's two take
+a route each, such as `WIN` for the Windrush line. A replacement bus route takes its operator's
+code with `_RRB`.
 
-| Route type | Routes |
-| --- | --- |
-| 3, bus | 13,316 |
-| 200, coach | 376 |
-| 4, ferry | 101 |
-| 714, rail replacement bus | 56 |
-| 0, tram | 36 |
-| 2, rail | 29 |
-| 1, subway | 15 |
-| 109, suburban rail | 9 |
-| 12, monorail | 3 |
-| 6, aerial lift | 2 |
+The local server's script sets a route type for 35 of the 37 rail routes. It drops the replacement
+buses, with every other route that is not rail. It gives route type 109, suburban rail, to
+Thameslink, the six Overground lines, the Elizabeth line, and Merseyrail's two lines. ScotRail and
+Lumo's Stirling service (`LF`) keep route type 2.
 
-Transitous's script for Great Britain sets a route type for 26 of the 29 rail routes. ScotRail,
-Lumo's Stirling service (`LF`), and `ZZ`, named "Other operator", keep route type 2.
-
-## Aubin's realtime feed resolves against its own timetable
-
-One fetch of Aubin's realtime feed, at 13:37 UTC on 17 November 2026, took 20 MB and held 74,220
-entities: 42,349 trip updates, 30,788 vehicle positions, and 1,083 alerts. Of the trip updates,
-36,620 name a rail or suburban trip, and 36,487 of those, 99.6%, name a trip the timetable holds.
-c2c accounts for 114 of the 133 that do not, out of its 655.
-
-Motis's own summary counts every entity, buses and vehicle positions included, so it reports
-48.5% resolved. A server whose script drops buses fails to resolve their updates, and logs each at
-debug level.
-
-No rail vehicle position carries coordinates. Each of the 2,577 rail entities names its trip, a
-stop sequence, and a status such as `STOPPED_AT`. The 28,211 entities with coordinates are buses.
-A train's position therefore stays interpolated along its leg, as in Germany.
-
-Across Scotland's trains from 20:22 UTC on 18 November 2026 to 00:22 the next day, Motis marked
-realtime every regional leg, 0.916 of long-distance legs, and 0.381 of night legs. Two night trips
-were never marked, and each one's trip ID also names a third night trip, which was marked in every
-poll. Each unmarked long-distance trip had started hours before its first leg in Scotland, and
-stayed unmarked from that leg to its last.
+`map/trips` reports route type 109 as mode `METRO`, and route type 2 as `REGIONAL_RAIL`. A capture
+that keeps rail modes alone therefore leaves the suburban routes out.
 
 ## Two server quirks a caller has to absorb
 
