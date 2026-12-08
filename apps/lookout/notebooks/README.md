@@ -4,6 +4,19 @@ This README covers advice for writing lookout's notebooks. It is for whoever wri
 [The python extensions](../README.md#the-python-extensions) covers taking an extension into a
 notebook.
 
+## Adding a package
+
+A notebook's packages are listed in the header at the top of its file. Add each package through
+the running notebook, not by editing the header. `lookout-medallion` is added by its path:
+
+```python
+async with cm.get_context() as ctx:
+    ctx.packages.add("../../crates/medallion-py")
+```
+
+After adding packages, restart the kernel. Otherwise a package such as `pyproj` can fail with a
+disk I/O error.
+
 ## Drawing A5 cells
 
 Two precautions apply when drawing [A5](https://a5geo.org/) cells on a map:
