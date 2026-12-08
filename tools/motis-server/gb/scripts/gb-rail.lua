@@ -57,6 +57,18 @@ local route_type_map = {
     ["AW"] = { route_type = 106 },
     -- West Midlands Railway
     ["WM"] = { route_type = 106 },
+    -- London Overground: the Liberty, Lioness, Mildmay, Suffragette, Weaver, and Windrush lines
+    ["LIB"] = { route_type = 109 },
+    ["LIO"] = { route_type = 109 },
+    ["MIL"] = { route_type = 109 },
+    ["SUF"] = { route_type = 109 },
+    ["WEA"] = { route_type = 109 },
+    ["WIN"] = { route_type = 109 },
+    -- Elizabeth line
+    ["XR"] = { route_type = 109 },
+    -- Merseyrail: the Northern and Wirral lines
+    ["ME_Northern"] = { route_type = 109 },
+    ["ME_Wirral"] = { route_type = 109 },
 }
 
 local function is_rail(route_type)

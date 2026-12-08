@@ -49,6 +49,10 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
   not rail.** Transitous's `gb-great-britain.lua` is under the MIT licence, which permits copying
   it into the tree with its credit. Dropping the rail replacement buses at import keeps them out of
   the shapes the import computes.
+- **`gb-rail.lua` sets the London Overground, the Elizabeth line, and Merseyrail suburban.**
+  Confirmed 2026-12-08. gb-transit gives their nine routes plain rail, where Aubin gave them
+  suburban. The capture leaves suburban trains out, as Germany's leaves out the S-Bahn. Keeping them
+  as regional rail is the alternative.
 - **The download drops `shapes.txt` from the timetable**, as Transitous does. gb-transit's shapes
   run from station to station, and `route_shapes` computes rail shapes afresh. A 2.3 GB
   `shapes.txt` coincided with broken realtime in Germany, as `docs/motis.md` records. Keeping the
@@ -222,7 +226,12 @@ The local server on gb-transit's timetable, with no realtime.
       label, such as `gb-transit-2026-12-08.route-shapes`.
 - [x] Import with `just gb download_geo_data` and `just gb motis_setup`, and record the time, peak
       memory, data size, routes matched, and segments beelined. The user runs both.
-- [ ] Read the dates gb-transit's calendar covers, and its routes by type.
+- [x] Read the dates gb-transit's calendar covers, and its routes by type.
+- [x] Set route type 109 in `gb-rail.lua` for the London Overground's six lines, the Elizabeth line,
+      and Merseyrail's two lines.
+- [x] Import again with `just gb motis_setup`, so the nine routes run as suburban. The user runs it.
+  - `map/trips` answers them with mode `METRO`, as it does Thameslink. The capture keeps rail
+    modes alone, so it leaves `METRO` out.
 - [ ] Replace the Aubin sections of `docs/motis.md` with gb-transit's import figures, horizon, and
       routes.
 
