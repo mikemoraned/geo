@@ -124,16 +124,18 @@ One import of Germany, reusing its street graph, geocoding, and tiles, measures:
 
 Over Thuringia, a regional leg then holds a median of 140 points and a high-speed leg 1,812.
 
-An import of Great Britain, from gb-transit's National Rail timetable with rail alone and without
-tiles or geocoding, measures:
+An import of Great Britain, from gb-transit's National Rail timetable with rail alone, measures:
 
 | Measure | Value |
 | --- | --- |
-| Whole import | 1 minute 24 seconds, peak resident set 9.3 GB, peak memory footprint 4.2 GB |
+| Timetable, street graph, matching, and `route_shapes` steps | 1 minute 24 seconds, peak resident set 9.3 GB, peak memory footprint 4.2 GB |
+| Geocoding and tiles steps | 2 minutes 10 seconds, peak resident set 8.2 GB, peak memory footprint 5.8 GB |
 | Timetable step | 2.6 seconds |
 | Street graph step | 46 seconds |
 | Matching and `route_shapes` steps | 35 seconds |
-| Data directory | 3.5 GiB: street graph 2.4 GiB, computed shapes 933 MB, timetable 75 MB, way matches 33 MB |
+| Geocoding steps | 50 seconds |
+| Tiles step | 1 minute 19 seconds |
+| Data directory | 7.9 GiB: tiles 3.5 GiB, street graph 2.4 GiB, geocoding 971 MB, computed shapes 933 MB, timetable 75 MB, way matches 33 MB |
 | Trips | 230,302 |
 | Routes matched | 20,491 |
 | Segments routed | 235,833 |

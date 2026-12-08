@@ -243,7 +243,7 @@ Each server's web map draws the map and finds a stop by name, for checking a cap
 
 - [x] Keep tiles and geocoding in the UK import: drop `del(.tiles)`, `geocoding`, and
       `reverse_geocoding` from `rail_only` in `gb/Justfile`, and update its help.
-- [ ] Import again with `just gb motis_setup`, and record the tiles and geocoding steps' time, peak
+- [x] Import again with `just gb motis_setup`, and record the tiles and geocoding steps' time, peak
       memory, and size in `docs/motis.md`. The user runs it, before the gb-transit side-by-side.
 - [ ] Open the UK server's web map at `http://localhost:10001/`. Check that it draws the map, and
       finds a station by name, such as Edinburgh Waverley.
