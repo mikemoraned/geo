@@ -124,20 +124,20 @@ One import of Germany, reusing its street graph, geocoding, and tiles, measures:
 
 Over Thuringia, a regional leg then holds a median of 140 points and a high-speed leg 1,812.
 
-A first import of Great Britain, from Aubin's timetable with rail alone and without tiles or
-geocoding, measures:
+An import of Great Britain, from gb-transit's National Rail timetable with rail alone and without
+tiles or geocoding, measures:
 
 | Measure | Value |
 | --- | --- |
-| Timetable step | 9 minutes 55 seconds, 8 minutes 52 seconds of it reading stop times |
-| Street graph step | 1 minute 52 seconds |
-| Matching and `route_shapes` steps | 4 minutes 29 seconds, peak resident set 3.8 GB |
-| Peak resident set, timetable and street graph | 7.8 GB |
-| Data directory | 6.3 GiB: street graph 2.8 GiB, computed shapes 2.2 GiB, way matches 865 MB, timetable 456 MB |
-| Trips | 293,200 |
-| Routes matched | 49,587 |
-| Segments routed | 551,838 |
-| Segments beelined | 0 |
+| Whole import | 1 minute 24 seconds, peak resident set 9.3 GB, peak memory footprint 4.2 GB |
+| Timetable step | 2.6 seconds |
+| Street graph step | 46 seconds |
+| Matching and `route_shapes` steps | 35 seconds |
+| Data directory | 3.5 GiB: street graph 2.4 GiB, computed shapes 933 MB, timetable 75 MB, way matches 33 MB |
+| Trips | 230,302 |
+| Routes matched | 20,491 |
+| Segments routed | 235,833 |
+| Segments beelined | 1 |
 
 A computed shape is a model of the track, built from stop positions and OSM, rather than a record of
 where the train ran. Two of its errors change which crossings a leg passes:

@@ -220,7 +220,7 @@ The local server on gb-transit's timetable, with no realtime.
 - [x] Drop `--min-realtime-share` and `--min-realtime-legs` from `landing-poll-local-gb-sct` and
       `landing-poll-local-gb` in `apps/lookout/Justfile`. Name a gb-transit build in their help's
       label, such as `gb-transit-2026-12-08.route-shapes`.
-- [ ] Import with `just gb download_geo_data` and `just gb motis_setup`, and record the time, peak
+- [x] Import with `just gb download_geo_data` and `just gb motis_setup`, and record the time, peak
       memory, data size, routes matched, and segments beelined. The user runs both.
 - [ ] Read the dates gb-transit's calendar covers, and its routes by type.
 - [ ] Replace the Aubin sections of `docs/motis.md` with gb-transit's import figures, horizon, and
