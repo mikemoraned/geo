@@ -3,13 +3,15 @@ import '../server.just'
 
 PORT := "10001"
 
-# Download Geofabrik's extract of England, Scotland, and Wales, and Aubin's latest timetable for Great Britain, without its shapes.
+# Download Geofabrik's extract of England, Scotland, and Wales, and gb-transit's latest National Rail timetable, without its shapes.
 download_geo_data: create_dirs
-    time wget https://download.geofabrik.de/europe/great-britain-latest.osm.pbf -O ./{{ GEO_DATA_DIR }}/great-britain.osm.pbf
-    time wget https://beta.aubin.app/gtfs/great_britain_gtfs.zip -O ./{{ GEO_DATA_DIR }}/great_britain_gtfs.zip
-    time zip -d ./{{ GEO_DATA_DIR }}/great_britain_gtfs.zip shapes.txt
+    time wget https://download.geofabrik.de/europe/great-britain-latest.osm.pbf -O ./{{ GEO_DATA_DIR }}/great-britain.part.osm.pbf
+    mv ./{{ GEO_DATA_DIR }}/great-britain.part.osm.pbf ./{{ GEO_DATA_DIR }}/great-britain.osm.pbf
+    time wget https://github.com/planarnetwork/gb-transit/releases/latest/download/gtfs-national-rail-only.zip -O ./{{ GEO_DATA_DIR }}/great_britain_gtfs.part.zip
+    time zip -d ./{{ GEO_DATA_DIR }}/great_britain_gtfs.part.zip shapes.txt
+    mv ./{{ GEO_DATA_DIR }}/great_britain_gtfs.part.zip ./{{ GEO_DATA_DIR }}/great_britain_gtfs.zip
 
-# Download Motis, Great Britain's extract, and Aubin's timetable, and import them.
+# Download Motis, Great Britain's extract, and gb-transit's timetable, and import them.
 setup: download_motis download_geo_data motis_setup
 
 [working-directory: 'motis_server']
@@ -18,7 +20,6 @@ motis_setup: prerequisites
     just route_shapes
     just rail_only
     just motis_import
-    just enable_rt
     just server_port
 
 # Import, leaving out of the timetable log the error Motis logs for each trip and stop time of a route the script drops.
@@ -33,8 +34,3 @@ motis_import:
 [working-directory: 'motis_server']
 rail_only: prerequisites
     yq -i 'del(.tiles) | .geocoding = false | .reverse_geocoding = false | .timetable.datasets.greatbritaingtfs.script = "../scripts/gb-rail.lua"' config.yml
-
-# Add Aubin's GTFS-RT feed to the imported config, naming lookout in each request, and log at info, leaving out a line per bus update. Restart the server to pick it up.
-[working-directory: 'motis_server']
-enable_rt: prerequisites
-    yq -i '.timetable.datasets.greatbritaingtfs.rt = [{"url": "https://realtime.aubin.app/great_britain_gtfsrt.binpb", "protocol": "gtfsrt", "headers": {"User-Agent": "lookout (+https://github.com/mikemoraned/geo)"}}] | .logging.log_level = "info"' data/config.yml
