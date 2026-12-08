@@ -158,7 +158,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
       variables, so `motis.just` holds the three, and the top Justfile and `de/Justfile` import it.
 - [-] Move the German server's `motis_server` and `geo_data` from the main checkout into `de/`,
       and start the server from there. Moot: the German server sets up afresh in `de/` instead.
-- [ ] Set up the German server afresh in `de/`, under v2.11.4, with `just de setup`. The user
+- [x] Set up the German server afresh in `de/`, under v2.11.4, with `just de setup`. The user
       deletes the old data in the main checkout.
 - [x] Update the links in `crates/motis/README.md` and `docs/motis.md`.
 
@@ -215,7 +215,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 
 The local server on gb-transit's timetable, with no realtime.
 
-- [ ] Download gb-transit's `gtfs-national-rail-only.zip` in `download_geo_data` in `gb/Justfile`,
+- [x] Download gb-transit's `gtfs-national-rail-only.zip` in `download_geo_data` in `gb/Justfile`,
       through a `.part` file, and remove `enable_rt`.
 - [ ] Drop `--min-realtime-share` and `--min-realtime-legs` from `landing-poll-local-gb-sct` and
       `landing-poll-local-gb` in `apps/lookout/Justfile`. Name a gb-transit build in their help's
