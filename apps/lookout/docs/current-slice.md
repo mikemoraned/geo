@@ -40,8 +40,10 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 - **Motis moves to v2.11.4 first, in a commit of its own.** v2.11.4 was released on 21 October,
   and the rule in `.claude/rules/lookout-upgrades.md` upgrades what a slice touches before the slice
   starts. The client's API spec is fetched again for the new version.
-- **The UK import skips tiles and geocoding.** Tiles and geocoding took 17.5 GiB of the German
-  server's 26 GiB on 23 October. The capture uses neither.
+- **Both servers import tiles and geocoding.** Revised 2026-12-08. Each server's web map then draws
+  the map and finds a stop by name, so a capture can be checked by hand. Germany's import keeps
+  both, at 7.6 GiB of tiles and 2.6 GiB of geocoding on 8 December. The capture uses neither, and
+  skipping both for the UK, to save disk and import time, is the alternative.
 - **The German server listens on port 10000 and the British one on 10001.** Each module sets
   `PORT`, and `server_port` writes it into the imported config. Another project on this machine
   holds 8081, and moving both servers keeps their ports together.
@@ -234,6 +236,19 @@ The local server on gb-transit's timetable, with no realtime.
     modes alone, so it leaves `METRO` out.
 - [ ] Replace the Aubin sections of `docs/motis.md` with gb-transit's import figures, horizon, and
       routes.
+
+#### The web map
+
+Each server's web map draws the map and finds a stop by name, for checking a capture by hand.
+
+- [ ] Keep tiles and geocoding in the UK import: drop `del(.tiles)`, `geocoding`, and
+      `reverse_geocoding` from `rail_only` in `gb/Justfile`, and update its help.
+- [ ] Import again with `just gb motis_setup`, and record the tiles and geocoding steps' time, peak
+      memory, and size in `docs/motis.md`. The user runs it, before the gb-transit side-by-side.
+- [ ] Open the UK server's web map at `http://localhost:10001/`. Check that it draws the map, and
+      finds a station by name, such as Edinburgh Waverley.
+- [ ] Open the German server's web map at `http://localhost:10000/`, and check the same with a
+      station such as Erfurt Hbf.
 
 #### The gb-transit side-by-side
 
