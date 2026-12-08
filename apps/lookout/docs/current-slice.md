@@ -3,7 +3,7 @@
 ### Target
 
 Replicate for the UK what the slice "Motis as ground truth" builds for Germany. A local Motis
-server draws rail along the track and gives realtime arrival times. A week-long capture of the
+server draws rail along the track and gives realtime arrival times. A day-long capture of the
 whole country comes from it.
 
 ### Straw Man
@@ -146,7 +146,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 
 - [x] Capture `--region GB-SCT` for a few hours, with a label naming the timetable build.
 - [x] Read the realtime share by mode, and the route types ScotRail and the unscripted operators
-      take. Choose the floor for the week-long capture. ScotRail's routes take regional rail. The
+      take. Choose the floor for the day-long capture. ScotRail's routes take regional rail. The
       trial held no unscripted operator.
 - [x] Drain the trial's landing into bronze with `just bronze-promote-motis-landing`, once its four
       hours end and before the side-by-side starts. Rerun `notebooks/realtime_share/trial.py` on
@@ -156,12 +156,12 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 
 #### The capture
 
-- [ ] Capture all of Great Britain for a week through landing, at the chosen floor. Only after the
+- [ ] Capture all of Great Britain for a day through landing, at the chosen floor. Only after the
       Scotland trial.
 - [ ] If the warning fires during a capture, investigate the cause before the capture ends. Compare
       the realtime feed's trip ids with the imported timetable's.
 - [ ] Drain landing into bronze, and derive the train segments and train sessions.
-- [ ] Report the realtime share by day and mode, as the German caveat's table does.
+- [ ] Report the realtime share by hour and mode, as the German caveat's table does.
 
 #### Wrap-up
 
