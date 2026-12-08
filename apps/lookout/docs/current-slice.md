@@ -245,9 +245,9 @@ Each server's web map draws the map and finds a stop by name, for checking a cap
       `reverse_geocoding` from `rail_only` in `gb/Justfile`, and update its help.
 - [x] Import again with `just gb motis_setup`, and record the tiles and geocoding steps' time, peak
       memory, and size in `docs/motis.md`. The user runs it, before the gb-transit side-by-side.
-- [ ] Open the UK server's web map at `http://localhost:10001/`. Check that it draws the map, and
+- [x] Open the UK server's web map at `http://localhost:10001/`. Check that it draws the map, and
       finds a station by name, such as Edinburgh Waverley.
-- [ ] Open the German server's web map at `http://localhost:10000/`, and check the same with a
+- [x] Open the German server's web map at `http://localhost:10000/`, and check the same with a
       station such as Erfurt Hbf.
 
 #### The gb-transit side-by-side
