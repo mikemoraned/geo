@@ -201,11 +201,11 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 - [x] Drain the trial's landing into bronze with `just bronze-promote-motis-landing`, once its four
       hours end and before the side-by-side starts. Rerun `notebooks/realtime_share/trial.py` on
       all four hours first, since it reads landing only. Commit the bronze it writes.
-- [ ] Capture Scotland from the local server and Transitous together, and compare shapes and
+- [x] Capture Scotland from the local server and Transitous together, and compare shapes and
       arrivals, as the German side-by-side pass did.
   - [x] Capture two runs on 19 November, and compare them in
         `notebooks/realtime_share/side_by_side.py`.
-  - [ ] Drain the second run, 50 polls from 16:04 to 20:04 UTC, into bronze with
+  - [x] Drain the second run, 50 polls from 16:04 to 20:04 UTC, into bronze with
         `just bronze-promote-motis-landing`, and commit it. Only before the gb-transit side-by-side.
   - [-] Correct the notebook's introduction in a live session. Transitous ran gb-transit's
         timetable, with no realtime.
@@ -217,7 +217,7 @@ The local server on gb-transit's timetable, with no realtime.
 
 - [x] Download gb-transit's `gtfs-national-rail-only.zip` in `download_geo_data` in `gb/Justfile`,
       through a `.part` file, and remove `enable_rt`.
-- [ ] Drop `--min-realtime-share` and `--min-realtime-legs` from `landing-poll-local-gb-sct` and
+- [x] Drop `--min-realtime-share` and `--min-realtime-legs` from `landing-poll-local-gb-sct` and
       `landing-poll-local-gb` in `apps/lookout/Justfile`. Name a gb-transit build in their help's
       label, such as `gb-transit-2026-12-08.route-shapes`.
 - [ ] Import with `just gb download_geo_data` and `just gb motis_setup`, and record the time, peak
