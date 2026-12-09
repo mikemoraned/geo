@@ -33,6 +33,7 @@ def train_session_table(session_ids, realtime_percentages, day="2026-10-18", las
             "session_id": pa.array(session_ids, pa.string()),
             "source_id": pa.array([SOURCE_ID] * rows, pa.string()),
             "source_label": pa.array([None] * rows, pa.string()),
+            "source_method": pa.array(["polled"] * rows, pa.string()),
             "trip_id": pa.array([f"trip-{id}" for id in session_ids], pa.string()),
             "started_at": started,
             "ended_at": pa.array(

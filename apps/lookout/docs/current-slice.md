@@ -290,8 +290,10 @@ writes predicted captures beside the poller.
     one file per date, and checked each date's count.
 - [x] Add `train_session_v4`, with `source_method` beside `source_label`, and derive it in
       `motis_ingest` from `motis_segment_v4` and `motis_source_v5`.
-- [ ] Move every reader of `train_session_v3` to v4, as Consequences elsewhere lists, and re-derive
+- [x] Move every reader of `train_session_v3` to v4, as Consequences elsewhere lists, and re-derive
       silver with `just silver-motis-ingest`.
+  - `crow_flies_post.py` moves with the other notebooks. The re-derive on 9 December gave 165,406
+    sessions, 3,149 of them in Great Britain.
 - [ ] Move `notebooks/realtime_share/trial.py` and `side_by_side.py` to `motis_source_v5` and
       `motis_poll_v3`, and `notebooks/evaluation/crow_flies_post.py` to `train_session_v4`.
   - A plain edit of each file's dataset names, at the user's word on 2026-12-09, since the change

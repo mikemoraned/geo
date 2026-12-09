@@ -15,7 +15,7 @@ CROSSINGS = [("crossing-1", 1), ("crossing-2", 2)]
 def written(store):
     root = str(store)
     lookout_medallion.write_silver(
-        "train_session_v3",
+        "train_session_v4",
         train_session_table(SESSION_IDS, [100.0] * len(SESSION_IDS), lasting=600),
         root=root,
     )

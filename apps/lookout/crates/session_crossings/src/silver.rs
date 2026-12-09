@@ -91,7 +91,7 @@ const DEVICES: Sessions = Sessions {
 };
 
 const TRAINS: Sessions = Sessions {
-    sessions: medallion_model::TRAIN_SESSION_V3,
+    sessions: medallion_model::TRAIN_SESSION_V4,
     samples: medallion_model::TRAIN_SESSION_SAMPLE_V3,
 };
 

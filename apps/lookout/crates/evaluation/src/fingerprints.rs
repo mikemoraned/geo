@@ -3,11 +3,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use futures::future::try_join_all;
 use medallion::{DatasetSpec, FingerprintError, Root, layers};
 use medallion_model::{
-    TRAIN_SESSION_CROSSING_V1, TRAIN_SESSION_SAMPLE_V3, TRAIN_SESSION_V3, WATER_CROSSING_V2,
+    TRAIN_SESSION_CROSSING_V1, TRAIN_SESSION_SAMPLE_V3, TRAIN_SESSION_V4, WATER_CROSSING_V2,
 };
 
 const FINGERPRINTED: [DatasetSpec<layers::Silver>; 4] = [
-    TRAIN_SESSION_V3,
+    TRAIN_SESSION_V4,
     TRAIN_SESSION_SAMPLE_V3,
     TRAIN_SESSION_CROSSING_V1,
     WATER_CROSSING_V2,

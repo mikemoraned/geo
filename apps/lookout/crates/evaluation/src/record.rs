@@ -6,7 +6,7 @@ use domain::{SessionId, Span};
 use itertools::Itertools;
 use medallion::{Country, FingerprintError, QueryError, Root, RunId};
 use medallion_model::{
-    EvaluationRunRowV6, EvaluationSessionRowV3, TrainSessionCrossingRowV1, TrainSessionRowV3,
+    EvaluationRunRowV6, EvaluationSessionRowV3, TrainSessionCrossingRowV1, TrainSessionRowV4,
 };
 use uuid::Uuid;
 
@@ -78,7 +78,7 @@ pub async fn record(
     root: &Root,
     run: &EvaluationSettings,
     code: &CodeVersion,
-    picked: &[TrainSessionRowV3],
+    picked: &[TrainSessionRowV4],
 ) -> Result<RecordResults, RecordError> {
     let inputs = Inputs {
         code_version: code.as_str().to_string(),
@@ -172,7 +172,7 @@ impl TryFrom<&EvaluationRunRowV6> for EvaluationSettings {
 }
 
 pub fn session_rows(
-    picked: &[TrainSessionRowV3],
+    picked: &[TrainSessionRowV4],
     passes: &[TrainSessionCrossingRowV1],
 ) -> Vec<EvaluationSessionRowV3> {
     in_route_order(picked, |session| &session.session_id, passes)
@@ -208,7 +208,7 @@ pub async fn run_session_rows(
     root: &Root,
     country: Country,
     split: Option<&ScoredSplit>,
-    picked: &[TrainSessionRowV3],
+    picked: &[TrainSessionRowV4],
 ) -> Result<Vec<EvaluationSessionRowV3>, SessionRowsError> {
     let passes = read_passes(root, picked.iter().map(|session| &session.session_id)).await?;
     match split {
@@ -220,7 +220,7 @@ pub async fn run_session_rows(
 async fn split_session_rows(
     root: &Root,
     country: Country,
-    picked: &[TrainSessionRowV3],
+    picked: &[TrainSessionRowV4],
     passes: &[TrainSessionCrossingRowV1],
     split: &ScoredSplit,
 ) -> Result<Vec<EvaluationSessionRowV3>, SessionRowsError> {
@@ -248,13 +248,13 @@ async fn split_session_rows(
         .collect()
 }
 
-fn duration(session: &TrainSessionRowV3) -> TimeDelta {
+fn duration(session: &TrainSessionRowV4) -> TimeDelta {
     session.ended_at - session.started_at
 }
 
 fn session_row(
     session_index: u32,
-    session: &TrainSessionRowV3,
+    session: &TrainSessionRowV4,
     duration: TimeDelta,
     scored_duration: TimeDelta,
 ) -> EvaluationSessionRowV3 {
@@ -367,7 +367,7 @@ mod tests {
         Inputs {
             code_version: "abc1234".to_string(),
             fingerprints: Fingerprints::from(BTreeMap::from([
-                ("train_session_v3".to_string(), "f1".to_string()),
+                ("train_session_v4".to_string(), "f1".to_string()),
                 ("water_crossing_v2".to_string(), "f4".to_string()),
             ])),
         }
@@ -417,7 +417,7 @@ mod tests {
         };
         let rederived = Inputs {
             fingerprints: Fingerprints::from(BTreeMap::from([
-                ("train_session_v3".to_string(), "changed".to_string()),
+                ("train_session_v4".to_string(), "changed".to_string()),
                 ("water_crossing_v2".to_string(), "f4".to_string()),
             ])),
             ..inputs()
@@ -483,7 +483,7 @@ mod tests {
 
     #[test]
     fn sessions_are_numbered_in_the_order_of_the_crossings_they_pass() {
-        let session = |name: &str| TrainSessionRowV3 {
+        let session = |name: &str| TrainSessionRowV4 {
             session_id: SessionId::new(format!("session-{name}")).expect("a session id"),
             ..medallion::Row::example()
         };

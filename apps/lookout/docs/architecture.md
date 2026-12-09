@@ -38,14 +38,14 @@ bronze motis log       ──motis_ingest────▶ train_segment_v4, train
                                            train_session_sample_v3
 bronze overture        ──notebook────────▶ water_crossing_v2
 session_v3 + crossings ──match_crossings─▶ session_crossing_v3
-train_session_v3 +
+train_session_v4 +
   crossings            ──match_crossings─▶ train_session_crossing_v1
 water_crossing_v2      ──pack_crossings──▶ gold crossings.pointset, crossings.json
 session_crossing_v3 +
   session_sample_v3 +
   water_crossing_v2 +
   bronze overture      ──pack_map────────▶ gold map.pmtiles
-train_session_v3 +
+train_session_v4 +
   train_session_sample_v3 +
   train_session_crossing_v1 +
   water_crossing_v2 +

@@ -185,7 +185,7 @@ mod tests {
 
     use chrono::TimeDelta;
     use domain::places::DRESDEN_HBF;
-    use medallion_model::TrainSessionRowV3;
+    use medallion_model::TrainSessionRowV4;
     use predictor::{Event, Passes};
 
     use super::*;
@@ -253,7 +253,7 @@ mod tests {
         session_rows(
             &names
                 .iter()
-                .map(|name| TrainSessionRowV3 {
+                .map(|name| TrainSessionRowV4 {
                     session_id: session(name),
                     started_at: instant(0),
                     ended_at: instant(3_600),

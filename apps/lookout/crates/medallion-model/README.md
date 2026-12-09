@@ -174,7 +174,7 @@ states the rule that decides a pass, and its known failure.
 
 #### `train_session_crossing_v1`
 
-The ground truth for [train sessions](#train_session_v3), which an evaluation scores a predictor
+The ground truth for [train sessions](#train_session_v4), which an evaluation scores a predictor
 against. [session_crossings](../session_crossings/README.md#train-sessions) describes how it
 differs from a recorded session's.
 
