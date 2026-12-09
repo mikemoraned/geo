@@ -362,8 +362,10 @@ A check that the import serves Scotland as Transitous does, before a day of Grea
       labelled `gb-transit-<build>.route-shapes.side-by-side`. Only after the import.
 - [x] Read the side-by-side's joins and shape distances in a new notebook, built in a live session.
 - [x] Drain the side-by-side into bronze with `just bronze-promote-motis-landing`, and commit it.
-- [ ] Derive the train segments and train sessions with `just silver-motis-ingest`, and check that
+- [x] Derive the train segments and train sessions with `just silver-motis-ingest`, and check that
       `train_segment_v4` and `train_session_v4` gain a `country=GB` partition.
+  - Both already held one, from the Aubin captures. The side-by-side added 488 local sessions and
+    462 from Transitous, as many as each server had trips.
 
 #### The capture
 
