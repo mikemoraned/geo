@@ -82,10 +82,46 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
   2026-12-08. Transitous runs the same timetable, so a leg that fails to join, or a shape far from
   Transitous's, points at the import. Capturing Great Britain straight after the import is the
   alternative.
-- **The capture runs for any 24 hours.** Confirmed 2026-12-08. Any day serves a first capture. A
-  weekday that is not a bank holiday is the alternative, since gb-transit does not model bank
-  holiday running.
+- **The capture predicts any 24 hours inside the timetable's declared window.** Confirmed
+  2026-12-08. Any day serves a first capture. A weekday that is not a bank holiday is the
+  alternative, since gb-transit does not model bank holiday running.
 - **The UK capture runs through landing**, as Germany's does, with `--country GB`.
+
+#### Polled and predicted captures
+
+Confirmed 2026-12-08.
+
+- **A capture is polled or predicted.** A polled capture asks a server about the present, as each
+  poll comes due. A predicted capture asks the local server about a series of instants, back to
+  back, and its timetable answers each. With no realtime feed, both give the same legs, and a
+  prediction covers a day in minutes rather than 24 hours. Polling for 24 hours is the alternative.
+- **A source records its method, `polled` or `predicted`, in a column of its own.** A label is free
+  text, so no reader can rely on it to say how a capture was made. Bronze's sources migrate as
+  polled. A label such as `.sweep` is the alternative.
+- **A source id is versioned: a V1 id is a bare UUID, and a V2 id carries a `v2:` prefix.**
+  Confirmed 2026-12-09. A V1 id hashes the source's fields joined line by line, with an optional
+  field joining only when present, as every stored id does. A V2 id is a UUID v5 of the source's
+  fields serialised as named JSON, as an evaluation run's id is, so no value shifts position. Stored
+  ids keep their form, so segments, train sessions, and gold's evaluation runs keep pointing at
+  them. A new source gets a V2 id. Remapping every id, gold's included, is one alternative.
+  Chaining the method into the V1 hash only when predicted is another, which a label spelling
+  `predicted` would collide with.
+- **Registration reuses a stored source whose fields match, whatever its id's version.** An
+  existing setup then keeps its V1 id, rather than gaining a V2 duplicate that splits its legs
+  across two ids. Only a setup never seen before gets a V2 id, and every predicted source is one.
+- **`captured_at` stays the instant a request ran, and `as_of` holds the instant its window centres
+  on.** For a poll the two coincide. The new column makes `motis_poll_v3` and `motis_segment_v4`,
+  and bronze's segments migrate with `as_of` set to `captured_at`. Keeping `captured_at` for the
+  predicted instant is the alternative, at the cost of a column whose meaning changes by source.
+- **Train sessions carry the source's method**, as `source_method` in `train_session_v4`, beside
+  `source_label`. An evaluation then picks polled or predicted sessions without reading bronze.
+  Joining `motis_source_v5` on `source_id` is the alternative.
+- **Polling and predicting are two binaries, `motis_poll_area` and `motis_predict_area`**, each
+  with its own arguments. They share the area, the source's registration, and the capture.
+  `motis_track_area` is renamed to match. One binary with two subcommands, or a start time on the
+  poller, is the alternative.
+- **The day of Great Britain is predicted, and the gb-transit side-by-side stays polled.**
+  Transitous asks for light use, so its half polls, and the local half polls beside it.
 
 #### Consequences elsewhere
 
@@ -100,6 +136,16 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 - `docs/motis.md` describes gb-transit's timetable in place of Aubin's. The facts about Aubin's
   realtime feed sit in "Slice: Realtime data for the UK recorded as Ground Truth", in
   `docs/next-slices.md`.
+- Every reader of `train_session_v3` moves to v4: `crates/evaluation`, `crates/evaluation-py`,
+  `crates/session_crossings`, `crates/medallion-model`, the `silver-motis-ingest` recipe's help, and
+  `notebooks/evaluation/crow_flies_post.py`. The explore notebooks keep reading v3, since "Slice:
+  Demonstrable Behaviour" folds them into others and removes them.
+- Evaluation runs already in gold recorded `train_session_v3` as their input, and stay as they are.
+- `MotisSourceId`'s check widens to accept a `v2:` id. A check that accepts every value it did
+  before keeps a dataset's version, under `docs/medallion.md`. Only Rust code parses a source id,
+  and the notebooks and SQL read it as text.
+- `notebooks/realtime_share/trial.py` and `side_by_side.py` read `motis_source_v4`, and
+  `crates/medallion-py`'s landing test reads `motis_poll_v2`. Each moves to the new version.
 
 #### Rejected / deferred
 
@@ -217,6 +263,41 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
         timetable, with no realtime.
     - Moot: a new notebook takes any further analysis.
 
+#### Polled and predicted captures
+
+A source says whether its server was polled live or its timetable predicted, and a predict CLI
+writes predicted captures beside the poller.
+
+- [ ] Rename `motis_track_area` to `motis_poll_area` in `crates/motis`, the recipes in
+      `apps/lookout/Justfile`, and `crates/motis/README.md`.
+- [ ] Make `MotisSourceId` an enum of V1 and V2 in `crates/medallion-model`, serialised as a bare
+      UUID and as `v2:<uuid>`. Test that each parses back, with literal ids.
+- [ ] Add `CaptureMethod`, `polled` or `predicted`, to `MotisSource`, and mint a new source's id as
+      V2: a UUID v5 of its fields as named JSON. Test with literal ids.
+- [ ] Add `motis_source_v5`, with a `method` column, and register sources there in
+      `crates/motis/src/source.rs`, reusing a stored source whose fields match.
+- [ ] Add `motis_poll_v3` and `motis_segment_v4`, each with an `as_of` column, and write them in the
+      capture log and the drain. Only with landing empty.
+- [ ] Migrate `motis_source_v4` into `motis_source_v5` as polled, keeping each id as stored, through
+      a one-off binary. Check each V1 id against its fields.
+- [ ] Migrate `motis_segment_v3` into `motis_segment_v4` in the same binary, with `as_of` set to
+      `captured_at`. Commit the binary with the data it wrote.
+- [ ] Add `train_session_v4`, with `source_method` beside `source_label`, and derive it in
+      `motis_ingest` from `motis_segment_v4` and `motis_source_v5`.
+- [ ] Move every reader of `train_session_v3` to v4, as Consequences elsewhere lists, and re-derive
+      silver with `just silver-motis-ingest`.
+- [ ] Move `notebooks/realtime_share/trial.py` and `side_by_side.py` to `motis_source_v5`, and
+      `notebooks/evaluation/crow_flies_post.py` to `train_session_v4`, each in a live session.
+- [ ] Delete the files of `motis_source_v4` and `motis_segment_v3`, once the user has inspected the
+      migration. Remove the migration binary in a later commit.
+- [ ] Split `PollArgs` into the arguments both binaries share and the poller's own:
+      `--poll-duration`, `--poll-interval`, and the realtime floor.
+- [ ] Add `motis_predict_area`: from `--from`, for `--duration`, a window every `--interval`, back
+      to back. Test that its windows follow each other with no gap and no overlap.
+- [ ] Add a `landing-predict-local-gb label from duration` recipe in `apps/lookout/Justfile`.
+- [ ] Describe predicted captures in `docs/motis.md`, `docs/architecture.md`, and
+      `crates/motis/README.md`, and the new versions in `crates/medallion-model/README.md`.
+
 #### gb-transit
 
 The local server on gb-transit's timetable, with no realtime.
@@ -259,12 +340,12 @@ A check that the import serves Scotland as Transitous does, before a day of Grea
 - [ ] Read the side-by-side's joins and shape distances in a new notebook, built in a live session.
 - [ ] Drain the side-by-side into bronze with `just bronze-promote-motis-landing`, and commit it.
 - [ ] Derive the train segments and train sessions with `just silver-motis-ingest`, and check that
-      `train_segment_v4` and `train_session_v3` gain a `country=GB` partition.
+      `train_segment_v4` and `train_session_v4` gain a `country=GB` partition.
 
 #### The capture
 
-- [ ] Capture all of Great Britain for 24 hours through landing, with `just landing-poll-local-gb`.
-      Only after the gb-transit side-by-side.
+- [ ] Predict 24 hours of Great Britain through landing, with `just landing-predict-local-gb`,
+      inside the timetable's declared window. Only after the gb-transit side-by-side.
 - [-] If the warning fires during a capture, investigate the cause before the capture ends. Compare
       the realtime feed's trip ids with the imported timetable's.
   - Moot: the capture polls no realtime feed.
