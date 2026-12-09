@@ -310,9 +310,11 @@ writes predicted captures beside the poller.
       migrations. Remove the migration binaries in a later commit.
 - [ ] Split `PollArgs` into the arguments both binaries share and the poller's own:
       `--poll-duration`, `--poll-interval`, and the realtime floor.
-- [ ] Stop the poll loop in `crates/motis/src/polling.rs` at its deadline when a tick falls due with
+- [x] Stop the poll loop in `crates/motis/src/polling.rs` at its deadline when a tick falls due with
       it, through a `biased` `select!` that checks the deadline first. Test with a duration that is
       a whole number of intervals.
+  - Done with `take_until` from `futures` over tokio-stream's `IntervalStream` instead, which polls
+    the deadline before the ticks, at the user's choice on 2026-12-09.
 - [ ] Add `motis_predict_area`: from `--from`, for `--duration`, a window every `--interval`, back
       to back. Test that its windows follow each other with no gap and no overlap.
 - [ ] Add a `landing-predict-local-gb label from duration` recipe in `apps/lookout/Justfile`.

@@ -2,6 +2,8 @@ use std::future::Future;
 use std::time::Instant;
 
 use chrono::{DateTime, Utc};
+use futures::{Stream, StreamExt};
+use tokio_stream::wrappers::IntervalStream;
 use url::Url;
 
 use domain::Span;
@@ -118,23 +120,23 @@ impl Poller {
     }
 
     pub async fn run(mut self, look: &mut impl Look) {
-        let mut ticker = tokio::time::interval(self.interval.duration());
-        let finished = tokio::time::sleep(self.duration.duration());
-        tokio::pin!(finished);
-        loop {
-            tokio::select! {
-                _ = tokio::signal::ctrl_c() => {
-                    tracing::info!("interrupted; stopping");
-                    break;
-                }
-                _ = &mut finished => {
-                    tracing::info!(poll_duration = %self.duration, "poll duration reached; stopping");
-                    break;
-                }
-                _ = ticker.tick() => {
-                    poll(Utc::now(), look, &mut self.capture, self.realtime_floor).await;
-                }
-            }
+        let ticks = ticks(self.interval, self.duration);
+        tokio::pin!(ticks);
+        while ticks.next().await.is_some() {
+            poll(Utc::now(), look, &mut self.capture, self.realtime_floor).await;
+        }
+    }
+}
+
+fn ticks(interval: Span, duration: Span) -> impl Stream<Item = tokio::time::Instant> {
+    IntervalStream::new(tokio::time::interval(interval.duration())).take_until(stop(duration))
+}
+
+async fn stop(duration: Span) {
+    tokio::select! {
+        _ = tokio::signal::ctrl_c() => tracing::info!("interrupted; stopping"),
+        () = tokio::time::sleep(duration.duration()) => {
+            tracing::info!(poll_duration = %duration, "poll duration reached; stopping");
         }
     }
 }
@@ -210,5 +212,19 @@ async fn poll(
             }
         }
         Err(err) => tracing::error!(%err, ?took, "capturing from motis failed"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test(start_paused = true)]
+    async fn a_tick_due_at_the_deadline_does_not_poll() {
+        let polls = ticks(Span::new("10m").unwrap(), Span::new("2h").unwrap())
+            .count()
+            .await;
+
+        assert_eq!(polls, 12);
     }
 }
