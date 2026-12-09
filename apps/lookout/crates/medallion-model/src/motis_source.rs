@@ -26,6 +26,9 @@ fn motis_source_v2_namespace() -> Uuid {
 pub const MOTIS_SOURCE_V4: DatasetSpec<layers::Bronze> =
     DatasetSpec::unpartitioned("motis_source_v4");
 
+pub const MOTIS_SOURCE_V5: DatasetSpec<layers::Bronze> =
+    DatasetSpec::unpartitioned("motis_source_v5");
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Deserialize)]
 #[serde(try_from = "String")]
 pub enum MotisSourceId {
@@ -375,12 +378,12 @@ impl MotisSource {
         MotisSourceId::V1(Uuid::new_v5(&motis_source_namespace(), name.as_bytes()))
     }
 
-    pub fn row(&self, source_id: MotisSourceId, registered_at: DateTime<Utc>) -> MotisSourceRowV4 {
+    pub fn row(&self, source_id: MotisSourceId, registered_at: DateTime<Utc>) -> MotisSourceRowV5 {
         let region = self
             .area
             .as_ref()
             .and_then(|area| area.overture_region.as_ref());
-        MotisSourceRowV4 {
+        MotisSourceRowV5 {
             source_id,
             base_url: MotisBaseUrl::from(self.base_url.clone()),
             motis_version: self.motis_version.clone(),
@@ -393,7 +396,54 @@ impl MotisSource {
             overture_region_name: region.map(|region| region.name.clone()),
             overture_release: self.area.as_ref().map(|area| area.overture_release),
             label: self.label.clone(),
+            method: self.method,
             registered_at,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct MotisSourceRowV5 {
+    pub source_id: MotisSourceId,
+    pub base_url: MotisBaseUrl,
+    pub motis_version: MotisVersion,
+    pub feed: Feed,
+    /// The ISO 3166-1 alpha-2 code of the area's country, as text rather than a [`Country`].
+    ///
+    /// A source naming a country the store has no zone for still reads. See
+    /// [docs/motis.md](../../../docs/motis.md#a-capture-names-the-server-that-answered-it).
+    pub country: Option<String>,
+    pub overture_region_id: Option<GersId>,
+    pub overture_region_name: Option<String>,
+    pub overture_release: Option<OvertureRelease>,
+    pub label: Option<Label>,
+    pub method: CaptureMethod,
+    #[serde(with = "chrono::serde::ts_milliseconds")]
+    pub registered_at: DateTime<Utc>,
+}
+
+impl Row for MotisSourceRowV5 {
+    type Layer = layers::Bronze;
+    const DATASET: DatasetSpec<Self::Layer> = MOTIS_SOURCE_V5;
+    const INSTANTS: &'static [&'static str] = &["registered_at"];
+
+    #[expect(
+        clippy::unwrap_used,
+        reason = "each value here is a constant that its type accepts"
+    )]
+    fn example() -> Self {
+        Self {
+            source_id: MotisSourceId::V1(Uuid::nil()),
+            base_url: MotisBaseUrl::new("https://api.transitous.org/").unwrap(),
+            motis_version: MotisVersion(Version::new(2, 11, 3)),
+            feed: Feed::Transitous,
+            country: Some("DE".to_string()),
+            overture_region_id: Some(GersId::from(Uuid::nil())),
+            overture_region_name: Some("Thüringen".to_string()),
+            overture_release: Some(OvertureRelease::new("2026-09-23.1").unwrap()),
+            label: Some(Label::new("example").unwrap()),
+            method: CaptureMethod::Polled,
+            registered_at: DateTime::UNIX_EPOCH,
         }
     }
 }
@@ -871,11 +921,12 @@ mod tests {
             ("overture_region_id", "no-such-region"),
             ("overture_release", "2026-09-23"),
             ("label", "Delfi 2026"),
+            ("method", "swept"),
         ] {
             let mut read = row.clone();
             read[column] = serde_json::json!(refused);
             assert!(
-                serde_json::from_value::<MotisSourceRowV4>(read).is_err(),
+                serde_json::from_value::<MotisSourceRowV5>(read).is_err(),
                 "{column}"
             );
         }
@@ -886,7 +937,7 @@ mod tests {
         let text = |name, nullable| Field::new(name, DataType::LargeUtf8, nullable);
 
         assert_eq!(
-            medallion::fields::<MotisSourceRowV4>().expect("describe the rows"),
+            medallion::fields::<MotisSourceRowV5>().expect("describe the rows"),
             [
                 text("source_id", false),
                 text("base_url", false),
@@ -897,6 +948,7 @@ mod tests {
                 text("overture_region_name", true),
                 text("overture_release", true),
                 text("label", true),
+                text("method", false),
                 Field::new(
                     "registered_at",
                     DataType::Timestamp(TimeUnit::Millisecond, Some("UTC".into())),
@@ -908,12 +960,30 @@ mod tests {
     }
 
     #[test]
-    fn the_feed_is_a_string_column() {
-        let feed = column::<MotisSourceRowV4>("feed");
+    fn the_feed_and_the_method_are_string_columns() {
+        for name in ["feed", "method"] {
+            let column = column::<MotisSourceRowV5>(name);
 
-        assert!(
-            matches!(feed.data_type(), DataType::Utf8 | DataType::LargeUtf8),
-            "{feed:?}"
+            assert!(
+                matches!(column.data_type(), DataType::Utf8 | DataType::LargeUtf8),
+                "{column:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_source_row_records_its_method() {
+        let predicted = MotisSource {
+            method: CaptureMethod::Predicted,
+            ..transitous()
+        };
+
+        let row = predicted.row(predicted.v2_id(), instant());
+
+        assert_eq!(row.method, CaptureMethod::Predicted);
+        assert_eq!(
+            serde_json::to_value(&row).expect("a row")["method"],
+            serde_json::json!("predicted")
         );
     }
 }

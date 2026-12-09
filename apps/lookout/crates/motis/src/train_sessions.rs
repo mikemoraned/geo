@@ -362,13 +362,10 @@ mod tests {
             .cloned()
             .map(|segment| SingleTripSegment::new(segment).expect("a segment with one trip"))
             .collect();
-        CaptureLog::new(
-            root.clone(),
-            source().v1_id().expect("a polled source has a v1 id"),
-        )
-        .append(captured_at, &segments, &Map::new())
-        .await
-        .expect("append poll");
+        CaptureLog::new(root.clone(), source().v2_id())
+            .append(captured_at, &segments, &Map::new())
+            .await
+            .expect("append poll");
     }
 
     async fn derive(root: &Root, countries: &impl Countries) -> TrainSessionsOutcome {
@@ -451,10 +448,7 @@ mod tests {
 
         derive(&root, &germany()).await;
 
-        let id = train_session_id(
-            &source().v1_id().expect("a polled source has a v1 id"),
-            &trip_of(&segment),
-        );
+        let id = train_session_id(&source().v2_id(), &trip_of(&segment));
         let named: Vec<String> = sessions_named(&root)
             .await
             .into_iter()

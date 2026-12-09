@@ -9,15 +9,15 @@ use serde::{Deserialize, Serialize};
 use serde_reflection::{ContainerFormat, Format, Registry, Samples, Tracer, TracerConfig};
 
 use crate::{
-    ALL, AccelReadingRowV2, DeviceSessionRowV2, EvaluationEpisodeRowV1, EvaluationOutcomeRowV2,
-    EvaluationOutcomeRowV3, EvaluationRunRowV6, EvaluationSessionRowV3, EvaluationSkewRowV2,
-    EvaluationSplitRowV1, EvaluationSummaryRowV3, EvaluationTransitionRowV1, ExtractManifestRowV3,
-    Feed, FloatType, GeometrySource, GersId, GpsReadingRowV2, MotisBaseUrl, MotisPollRowV2,
-    MotisPolylineRowV2, MotisSegmentRowV3, MotisSourceId, MotisSourceRowV4, MotisVersion,
-    NotificationClass, OVERTURE_EXTRACT, OutcomeKind, OverlapKind, OvertureRelease, PredictorName,
-    RailMode, RawSampleRow, SessionCrossingRowV3, SessionRowV3, SessionSampleRowV3,
-    TrainSegmentRowV4, TrainSessionCrossingRowV1, TrainSessionRowV3, TrainSessionSampleRowV3,
-    WaterCrossingRowV2,
+    ALL, AccelReadingRowV2, CaptureMethod, DeviceSessionRowV2, EvaluationEpisodeRowV1,
+    EvaluationOutcomeRowV2, EvaluationOutcomeRowV3, EvaluationRunRowV6, EvaluationSessionRowV3,
+    EvaluationSkewRowV2, EvaluationSplitRowV1, EvaluationSummaryRowV3, EvaluationTransitionRowV1,
+    ExtractManifestRowV3, Feed, FloatType, GeometrySource, GersId, GpsReadingRowV2, MotisBaseUrl,
+    MotisPollRowV2, MotisPolylineRowV2, MotisSegmentRowV3, MotisSourceId, MotisSourceRowV4,
+    MotisSourceRowV5, MotisVersion, NotificationClass, OVERTURE_EXTRACT, OutcomeKind, OverlapKind,
+    OvertureRelease, PredictorName, RailMode, RawSampleRow, SessionCrossingRowV3, SessionRowV3,
+    SessionSampleRowV3, TrainSegmentRowV4, TrainSessionCrossingRowV1, TrainSessionRowV3,
+    TrainSessionSampleRowV3, WaterCrossingRowV2,
 };
 
 const EXTENSION_NAME: &str = "ARROW:extension:name";
@@ -208,6 +208,7 @@ fn variants<E: for<'de> Deserialize<'de>>() -> (String, Vec<String>) {
 
 fn enums() -> BTreeMap<String, Vec<String>> {
     BTreeMap::from([
+        variants::<CaptureMethod>(),
         variants::<DeviceType>(),
         variants::<Feed>(),
         variants::<FloatType>(),
@@ -312,6 +313,7 @@ fn every_dataset_keeps_its_recorded_declaration() {
         declaration::<MotisPollRowV2>(&known),
         declaration::<MotisPolylineRowV2>(&known),
         declaration::<MotisSourceRowV4>(&known),
+        declaration::<MotisSourceRowV5>(&known),
         declaration::<TrainSegmentRowV4>(&known),
         declaration::<SessionRowV3>(&known),
         declaration::<SessionSampleRowV3>(&known),

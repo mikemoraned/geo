@@ -67,9 +67,14 @@ system. The report also starts a session, as
 #### `motis_source_v4`
 
 Each Motis server setup a capture came from: the server, its version, its feed, its area, and a
-label. A capture names its source, so every train says which server answered for it.
-[motis.md](../../docs/motis.md#a-capture-names-the-server-that-answered-it) describes what makes
-one setup a new source.
+label. [`motis_source_v5`](#motis_source_v5) holds each of its rows as polled, under the same id.
+
+#### `motis_source_v5`
+
+Each Motis server setup a capture came from: the server, its version, its feed, its area, a label,
+and its method, polled or predicted. A capture names its source, so every train says which server
+answered for it. [motis.md](../../docs/motis.md#a-capture-names-the-server-that-answered-it)
+describes what makes one setup a new source, and the two versions of a source's id.
 
 #### `motis_segment_v3`
 

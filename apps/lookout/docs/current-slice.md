@@ -274,17 +274,17 @@ writes predicted captures beside the poller.
       UUID and as `v2:<uuid>`. Test that each parses back, with literal ids.
 - [x] Add `CaptureMethod`, `polled` or `predicted`, to `MotisSource`, and mint a new source's id as
       V2: a UUID v5 of its fields as named JSON. Test with literal ids.
-  - `v1_id` gives a polled source its V1 id, and refuses a predicted one with an error. Until
-    registration looks stored sources up by their fields, it registers a polled source under
-    `v1_id`, and a predicted one under `v2_id`.
-- [ ] Add `motis_source_v5`, with a `method` column, and register sources there in
+  - `v1_id` gives a polled source its V1 id, and refuses a predicted one with an error.
+- [x] Add `motis_source_v5`, with a `method` column, and register sources there in
       `crates/motis/src/source.rs`, reusing a stored source whose fields match.
+- [x] Migrate `motis_source_v4` into `motis_source_v5` as polled, keeping each id as stored, through
+      a one-off binary. Check each V1 id against its fields.
+  - Done with `motis_source_v5` in one commit, by `motis_migrate_source_v5`, so registration finds
+    every existing setup in v5. All 12 sources kept their V1 ids.
 - [ ] Add `motis_poll_v3` and `motis_segment_v4`, each with an `as_of` column, and write them in the
       capture log and the drain. Only with landing empty.
-- [ ] Migrate `motis_source_v4` into `motis_source_v5` as polled, keeping each id as stored, through
-      a one-off binary. Check each V1 id against its fields.
-- [ ] Migrate `motis_segment_v3` into `motis_segment_v4` in the same binary, with `as_of` set to
-      `captured_at`. Commit the binary with the data it wrote.
+- [ ] Migrate `motis_segment_v3` into `motis_segment_v4` through a one-off binary, with `as_of` set
+      to `captured_at`. Commit the binary with the data it wrote.
 - [ ] Add `train_session_v4`, with `source_method` beside `source_label`, and derive it in
       `motis_ingest` from `motis_segment_v4` and `motis_source_v5`.
 - [ ] Move every reader of `train_session_v3` to v4, as Consequences elsewhere lists, and re-derive
@@ -292,7 +292,7 @@ writes predicted captures beside the poller.
 - [ ] Move `notebooks/realtime_share/trial.py` and `side_by_side.py` to `motis_source_v5`, and
       `notebooks/evaluation/crow_flies_post.py` to `train_session_v4`, each in a live session.
 - [ ] Delete the files of `motis_source_v4` and `motis_segment_v3`, once the user has inspected the
-      migration. Remove the migration binary in a later commit.
+      migrations. Remove the migration binaries in a later commit.
 - [ ] Split `PollArgs` into the arguments both binaries share and the poller's own:
       `--poll-duration`, `--poll-interval`, and the realtime floor.
 - [ ] Add `motis_predict_area`: from `--from`, for `--duration`, a window every `--interval`, back

@@ -291,6 +291,8 @@ fields describe a source:
 - the area captured, if any: a country, an optional region, and the Overture release the area's
   outline came from
 - an optional label
+- its method: `polled`, when each capture asks the server about the instant it runs, or
+  `predicted`, when a capture asks about another instant, which the server's timetable answers
 
 A country is recorded as its ISO 3166-1 alpha-2 code, such as `DE`. The code is not checked against
 the countries the store defines, so a source naming a country the store has no zone for still reads.
@@ -299,11 +301,21 @@ Overture division id, which joins to the extract, and its name, for a reader. Th
 two setups of one server that the other fields cannot, such as two DELFI builds. It holds lowercase
 letters and digits, with a single `-` or `.` between words, such as `gtfs.de` or `delfi-2026-10-12`.
 
-The id is a UUID v5 of those fields, so one source always gets the same id. A change to any field,
-such as a Motis upgrade or a new Overture release, makes a new source. A label adds to the hash
-only when present.
+A source's id is a hash of those fields, in one of two versions:
 
-Bronze [`motis_source_v4`](../crates/medallion-model/README.md#motis_source_v4) holds the sources, and recording a source already
+- **A V1 id** is a UUID v5 of the fields joined line by line, with the release and the label
+  joining only when present. It is written as a bare UUID. Only a polled source can have a V1 id,
+  and no new source receives one.
+- **A V2 id** is a UUID v5 of the fields serialised as JSON, each under its own name, with an
+  absent field written as `null`. It is written as `v2:` followed by the UUID. Each value keeps its
+  name, so no value can stand in for another.
+
+Recording a source looks for a recorded source whose fields all match. A match keeps the id it was
+recorded under, whatever its version. A source with no match is recorded under a new V2 id. A
+change to any field, such as a Motis upgrade or a new Overture release, therefore makes a new
+source.
+
+Bronze [`motis_source_v5`](../crates/medallion-model/README.md#motis_source_v5) holds the sources, and recording a source already
 present writes nothing.
 
 A poll lands in [`motis_poll_v2`](../crates/medallion-model/README.md#motis_poll_v2), with one file per poll.
