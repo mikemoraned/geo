@@ -139,14 +139,20 @@ sets out what makes two captures one leg.
 
 #### `train_session_v3`
 
+A train's trip, shaped as a [recorded session](#session_v3) is, as derived before a session
+carried its source's method. [`train_session_v4`](#train_session_v4) takes its place.
+
+#### `train_session_v4`
+
 A train's trip, shaped as a [recorded session](#session_v3) is, so whatever replays a recorded
 session replays a train too. One trip from one source is one session. Its realtime percentage says
-how much of it places the train where it was, rather than where it was planned to be.
-[motis](../motis/README.md#a-train-as-a-session) describes the derivation.
+how much of it places the train where it was, rather than where it was planned to be. Its source's
+label and method say which server setup captured it, and whether the captures were polled or
+predicted. [motis](../motis/README.md#a-train-as-a-session) describes the derivation.
 
 #### `train_session_sample_v3`
 
-The positions of a [train session](#train_session_v3), as a device on board would have recorded
+The positions of a [train session](#train_session_v4), as a device on board would have recorded
 them. They stand in for the vehicle positions that
 [no German open feed provides](../../docs/motis.md#there-is-no-vehicle-position-from-any-german-open-feed).
 Each says whether it was placed at a stop or along the leg's shape, and whether its time is

@@ -59,11 +59,11 @@ pub use telemetry::{
     GpsReadingRowV2, RAW_SAMPLE, RawSampleRow,
 };
 pub use train_session::{
-    GeometrySource, TRAIN_SESSION_SAMPLE_V3, TRAIN_SESSION_V3, TrainSessionRowV3,
-    TrainSessionSamplePositionV3, TrainSessionSampleRowV3, train_session_id,
+    GeometrySource, TRAIN_SESSION_SAMPLE_V3, TRAIN_SESSION_V3, TRAIN_SESSION_V4, TrainSessionRowV3,
+    TrainSessionRowV4, TrainSessionSamplePositionV3, TrainSessionSampleRowV3, train_session_id,
 };
 
-pub const ALL: [DatasetInfo; 29] = [
+pub const ALL: [DatasetInfo; 30] = [
     RAW_SAMPLE.info(),
     GPS_READING_V2.info(),
     ACCEL_READING_V2.info(),
@@ -78,6 +78,7 @@ pub const ALL: [DatasetInfo; 29] = [
     SESSION_V3.info(),
     SESSION_SAMPLE_V3.info(),
     TRAIN_SESSION_V3.info(),
+    TRAIN_SESSION_V4.info(),
     TRAIN_SESSION_SAMPLE_V3.info(),
     WATER_CROSSING_V2.info(),
     SESSION_CROSSING_V3.info(),
@@ -145,6 +146,7 @@ mod tests {
                 "train_session_crossing_v1",
                 "train_session_sample_v3",
                 "train_session_v3",
+                "train_session_v4",
                 "water_crossing_v2"
             ]
         );
@@ -228,6 +230,7 @@ mod tests {
         check_rows_of::<SessionRowV3>();
         check_rows_of::<SessionSampleRowV3>();
         check_rows_of::<TrainSessionRowV3>();
+        check_rows_of::<TrainSessionRowV4>();
         check_rows_of::<TrainSessionSampleRowV3>();
         check_rows_of::<WaterCrossingRowV2>();
         check_rows_of::<SessionCrossingRowV3>();

@@ -8,7 +8,8 @@ use medallion::{
     Replaced, Root, ZonedGeometry,
 };
 use medallion_model::{
-    Label, MotisSourceId, TrainSessionRowV3, TrainSessionSampleRowV3, TripId, train_session_id,
+    CaptureMethod, Label, MotisSourceId, MotisSourceRowV5, TrainSessionRowV4,
+    TrainSessionSampleRowV3, TripId, train_session_id,
 };
 
 use crate::ingest::{self, IngestError, PlacedLine, Shape, Shapes, captured};
@@ -52,6 +53,7 @@ impl DroppedTrips {
 struct Trip {
     source_id: MotisSourceId,
     source_label: Option<Label>,
+    source_method: CaptureMethod,
     trip_id: TripId,
     legs: NormalisedLegs,
     country: Country,
@@ -71,7 +73,7 @@ enum Drop {
 }
 
 struct Session {
-    row: TrainSessionRowV3,
+    row: TrainSessionRowV4,
     path: LineString<f64>,
     samples: Vec<GeometryRow<TrainSessionSampleRowV3, Point<f64>>>,
 }
@@ -81,10 +83,10 @@ pub async fn derive_train_sessions(
     countries: &impl Countries,
     interval: Span,
 ) -> Result<TrainSessionsOutcome, IngestError> {
-    let labels: HashMap<MotisSourceId, Option<Label>> = crate::source::recorded(root)
+    let sources: HashMap<MotisSourceId, MotisSourceRowV5> = crate::source::recorded(root)
         .await?
         .into_iter()
-        .map(|source| (source.source_id, source.label))
+        .map(|source| (source.source_id, source))
         .collect();
     let captured = captured(root).await?;
     let mut by_trip: HashMap<(MotisSourceId, TripId), Vec<ingest::Leg>> = HashMap::new();
@@ -103,11 +105,10 @@ pub async fn derive_train_sessions(
     };
     let mut trips = Vec::with_capacity(by_trip.len());
     for ((source_id, trip_id), legs) in by_trip {
-        let source_label = labels
+        let source = sources
             .get(&source_id)
-            .cloned()
-            .ok_or_else(|| IngestError::UnregisteredSource { source_id })?;
-        match normalised(source_id, source_label, trip_id, &legs, &shapes)? {
+            .ok_or(IngestError::UnregisteredSource { source_id })?;
+        match normalised(source, trip_id, &legs, &shapes)? {
             Normalised::Trip(trip) => trips.push(trip),
             Normalised::Dropped(Drop::Shapeless) => outcome.dropped.shapeless += 1,
             Normalised::Dropped(Drop::ArrivesBeforeDeparting) => {
@@ -123,7 +124,7 @@ pub async fn derive_train_sessions(
     let mut projectors = Projectors::default();
     let mut sample_writer = GeometryRowWriter::<TrainSessionSampleRowV3>::new(root)?;
     let mut pending: Vec<GeometryRow<TrainSessionSampleRowV3, Point<f64>>> = Vec::new();
-    let mut sessions: Vec<GeographyRow<TrainSessionRowV3, LineString<f64>>> = Vec::new();
+    let mut sessions: Vec<GeographyRow<TrainSessionRowV4, LineString<f64>>> = Vec::new();
     for trip in trips {
         let placed = trip.legs.sampled(interval)?;
         let session = session_of(&trip, &placed, projectors.for_country(trip.country)?)?;
@@ -154,8 +155,7 @@ pub async fn derive_train_sessions(
 }
 
 fn normalised(
-    source_id: MotisSourceId,
-    source_label: Option<Label>,
+    source: &MotisSourceRowV5,
     trip_id: TripId,
     captured: &[ingest::Leg],
     shapes: &Shapes<'_, impl Countries>,
@@ -209,8 +209,9 @@ fn normalised(
     };
     match (NormalisedLegs::new(&legs), country) {
         (Ok(legs), Some(country)) => Ok(Normalised::Trip(Trip {
-            source_id,
-            source_label,
+            source_id: source.source_id,
+            source_label: source.label.clone(),
+            source_method: source.method,
             trip_id,
             legs,
             country,
@@ -301,10 +302,11 @@ fn session_of(
         return Err(no_samples());
     };
     let path = path_through(placed.iter().map(|sample| sample.position));
-    let row = TrainSessionRowV3 {
+    let row = TrainSessionRowV4 {
         session_id,
         source_id: trip.source_id,
         source_label: trip.source_label.clone(),
+        source_method: trip.source_method,
         trip_id: trip.trip_id.clone(),
         started_at: first.t,
         ended_at: last.t,
@@ -322,8 +324,8 @@ mod tests {
     use chrono::{DateTime, Duration, TimeZone, Utc};
     use medallion::Query;
     use medallion_model::{
-        Feed, MotisSource, Polyline, TRAIN_SESSION_SAMPLE_V3, TRAIN_SESSION_V3, TripId,
-        train_session_id,
+        CaptureMethod, Feed, MotisSource, Polyline, TRAIN_SESSION_SAMPLE_V3, TRAIN_SESSION_V4,
+        TripId, train_session_id,
     };
     use serde::Deserialize;
 
@@ -377,7 +379,7 @@ mod tests {
     async fn count(root: &Root, sql: &str) -> i64 {
         let query = Query::new(root.clone());
         query
-            .register_by_name(TRAIN_SESSION_V3)
+            .register_by_name(TRAIN_SESSION_V4)
             .await
             .expect("register sessions");
         query
@@ -396,11 +398,11 @@ mod tests {
     async fn sessions_named(root: &Root) -> Vec<Named> {
         let query = Query::new(root.clone());
         query
-            .register_by_name(TRAIN_SESSION_V3)
+            .register_by_name(TRAIN_SESSION_V4)
             .await
             .expect("register sessions");
         query
-            .rows("SELECT session_id, started_at FROM train_session_v3")
+            .rows("SELECT session_id, started_at FROM train_session_v4")
             .await
             .expect("sessions")
     }
@@ -434,7 +436,7 @@ mod tests {
 
         assert_eq!((outcome.trips, outcome.sessions), (4, 4));
         assert_eq!(
-            count(&root, "SELECT COUNT(*) AS count FROM train_session_v3").await,
+            count(&root, "SELECT COUNT(*) AS count FROM train_session_v4").await,
             4
         );
     }
@@ -471,17 +473,59 @@ mod tests {
 
         let query = Query::new(root.clone());
         query
-            .register_by_name(TRAIN_SESSION_V3)
+            .register_by_name(TRAIN_SESSION_V4)
             .await
             .expect("register sessions");
         let labels: Vec<Option<String>> = query
-            .rows::<Labelled>("SELECT source_label FROM train_session_v3")
+            .rows::<Labelled>("SELECT source_label FROM train_session_v4")
             .await
             .expect("labels")
             .into_iter()
             .map(|labelled| labelled.source_label)
             .collect();
         assert_eq!(labels, [Some("delfi-2026-10-10.route-shapes".to_string())]);
+    }
+
+    #[tokio::test]
+    async fn a_session_carries_its_sources_method() {
+        #[derive(Deserialize)]
+        struct Method {
+            source_method: String,
+        }
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let root = Root::new(tmp.path());
+        let predicted = MotisSource {
+            method: CaptureMethod::Predicted,
+            ..source()
+        };
+        let registered = crate::source::register(&root, &predicted, polled_at(0))
+            .await
+            .expect("register the source");
+        let segments: Vec<SingleTripSegment> = regional_trips()[..1]
+            .iter()
+            .cloned()
+            .map(|segment| SingleTripSegment::new(segment).expect("a segment with one trip"))
+            .collect();
+        CaptureLog::new(root.clone(), registered.id)
+            .append(polled_at(0), &segments, &Map::new())
+            .await
+            .expect("append poll");
+
+        derive(&root, &germany()).await;
+
+        let query = Query::new(root.clone());
+        query
+            .register_by_name(TRAIN_SESSION_V4)
+            .await
+            .expect("register sessions");
+        let methods: Vec<String> = query
+            .rows::<Method>("SELECT source_method FROM train_session_v4")
+            .await
+            .expect("methods")
+            .into_iter()
+            .map(|method| method.source_method)
+            .collect();
+        assert_eq!(methods, ["predicted"]);
     }
 
     #[tokio::test]
@@ -637,11 +681,11 @@ mod tests {
         }
         let query = Query::new(root.clone());
         query
-            .register_by_name(TRAIN_SESSION_V3)
+            .register_by_name(TRAIN_SESSION_V4)
             .await
             .expect("register sessions");
         query
-            .rows::<Share>("SELECT realtime_percentage FROM train_session_v3")
+            .rows::<Share>("SELECT realtime_percentage FROM train_session_v4")
             .await
             .expect("sessions")
             .into_iter()

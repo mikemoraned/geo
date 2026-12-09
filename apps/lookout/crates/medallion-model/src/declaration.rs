@@ -17,7 +17,8 @@ use crate::{
     MotisSourceRowV4, MotisSourceRowV5, MotisVersion, NotificationClass, OVERTURE_EXTRACT,
     OutcomeKind, OverlapKind, OvertureRelease, PredictorName, RailMode, RawSampleRow,
     SessionCrossingRowV3, SessionRowV3, SessionSampleRowV3, TrainSegmentRowV4,
-    TrainSessionCrossingRowV1, TrainSessionRowV3, TrainSessionSampleRowV3, WaterCrossingRowV2,
+    TrainSessionCrossingRowV1, TrainSessionRowV3, TrainSessionRowV4, TrainSessionSampleRowV3,
+    WaterCrossingRowV2,
 };
 
 const EXTENSION_NAME: &str = "ARROW:extension:name";
@@ -319,6 +320,7 @@ fn every_dataset_keeps_its_recorded_declaration() {
         declaration::<SessionRowV3>(&known),
         declaration::<SessionSampleRowV3>(&known),
         declaration::<TrainSessionRowV3>(&known),
+        declaration::<TrainSessionRowV4>(&known),
         declaration::<TrainSessionSampleRowV3>(&known),
         declaration::<WaterCrossingRowV2>(&known),
         declaration::<SessionCrossingRowV3>(&known),

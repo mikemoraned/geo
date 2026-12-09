@@ -288,7 +288,7 @@ writes predicted captures beside the poller.
       to `captured_at`. Commit the binary with the data it wrote.
   - `motis_migrate_segment_v4` copied 2,788,220 rows over 18 poll dates through the drain's writer,
     one file per date, and checked each date's count.
-- [ ] Add `train_session_v4`, with `source_method` beside `source_label`, and derive it in
+- [x] Add `train_session_v4`, with `source_method` beside `source_label`, and derive it in
       `motis_ingest` from `motis_segment_v4` and `motis_source_v5`.
 - [ ] Move every reader of `train_session_v3` to v4, as Consequences elsewhere lists, and re-derive
       silver with `just silver-motis-ingest`.

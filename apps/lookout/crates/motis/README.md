@@ -69,7 +69,9 @@ many it dropped for each reason:
 A train session is named by a UUID v5 of its source and its trip, and carries both ids where a
 recorded session carries its device. It also carries its source's label, such as
 `delfi-2026-10-10.route-shapes`, so a query can keep or leave out the captures of one server
-setup. A source registered without a label, such as Transitous, leaves it null. It leaves out
+setup. A source registered without a label, such as Transitous, leaves it null. Its source's
+method, `polled` or `predicted`, lets a query tell captures of the present from captures the
+timetable answered for another instant. It leaves out
 what only a device reports: altitude, accuracy, speed, heading, and how the recorder opened the
 session.
 

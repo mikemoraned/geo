@@ -5,10 +5,13 @@ use medallion::{DatasetSpec, Dated, Geometry, Projection, Row, layers};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::{Label, MotisSourceId, MotisSourceRowV4, TrainSegmentRowV4, TripId};
+use crate::{CaptureMethod, Label, MotisSourceId, MotisSourceRowV5, TrainSegmentRowV4, TripId};
 
 pub const TRAIN_SESSION_V3: DatasetSpec<layers::Silver> =
     DatasetSpec::partitioned("train_session_v3", "start_date");
+
+pub const TRAIN_SESSION_V4: DatasetSpec<layers::Silver> =
+    DatasetSpec::partitioned("train_session_v4", "start_date");
 
 pub const TRAIN_SESSION_SAMPLE_V3: DatasetSpec<layers::Silver> =
     DatasetSpec::partitioned("train_session_sample_v3", "sample_date");
@@ -49,12 +52,58 @@ impl Row for TrainSessionRowV3 {
     const UNIQUE: &'static [&'static str] = &["session_id"];
 
     fn example() -> Self {
-        let source = MotisSourceRowV4::example();
+        let session = TrainSessionRowV4::example();
+        Self {
+            session_id: session.session_id,
+            source_id: session.source_id,
+            source_label: session.source_label,
+            trip_id: session.trip_id,
+            started_at: session.started_at,
+            ended_at: session.ended_at,
+            sample_count: session.sample_count,
+            realtime_percentage: session.realtime_percentage,
+            bbox: session.bbox,
+        }
+    }
+}
+
+impl Dated for TrainSessionRowV3 {
+    fn partition_date(&self) -> NaiveDate {
+        self.started_at.date_naive()
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TrainSessionRowV4 {
+    pub session_id: SessionId,
+    pub source_id: MotisSourceId,
+    pub source_label: Option<Label>,
+    pub source_method: CaptureMethod,
+    pub trip_id: TripId,
+    #[serde(with = "chrono::serde::ts_milliseconds")]
+    pub started_at: DateTime<Utc>,
+    #[serde(with = "chrono::serde::ts_milliseconds")]
+    pub ended_at: DateTime<Utc>,
+    pub sample_count: u32,
+    pub realtime_percentage: Percentage,
+    pub bbox: Bbox,
+}
+
+impl Row for TrainSessionRowV4 {
+    type Layer = layers::Silver;
+    const DATASET: DatasetSpec<Self::Layer> = TRAIN_SESSION_V4;
+    const GEOMETRY: Geometry = Geometry::LatLonAndProjected;
+    const INSTANTS: &'static [&'static str] = &["started_at", "ended_at"];
+    const UNIQUE: &'static [&'static str] = &["session_id"];
+
+    fn example() -> Self {
+        let source = MotisSourceRowV5::example();
         let trip_id = TrainSegmentRowV4::example().trip_id;
         Self {
             session_id: train_session_id(&source.source_id, &trip_id),
             source_id: source.source_id,
             source_label: source.label,
+            source_method: source.method,
             trip_id,
             started_at: DateTime::UNIX_EPOCH,
             ended_at: DateTime::UNIX_EPOCH,
@@ -65,7 +114,7 @@ impl Row for TrainSessionRowV3 {
     }
 }
 
-impl Dated for TrainSessionRowV3 {
+impl Dated for TrainSessionRowV4 {
     fn partition_date(&self) -> NaiveDate {
         self.started_at.date_naive()
     }
@@ -93,7 +142,7 @@ impl Row for TrainSessionSampleRowV3 {
     const INSTANTS: &'static [&'static str] = &["t"];
 
     fn example() -> Self {
-        let session = TrainSessionRowV3::example();
+        let session = TrainSessionRowV4::example();
         Self {
             session_id: session.session_id,
             source_id: session.source_id,
@@ -239,12 +288,13 @@ mod tests {
     #[test]
     fn a_train_session_has_a_recorded_sessions_columns_but_what_only_a_device_reports() {
         assert_eq!(
-            column_names::<TrainSessionRowV3>(),
+            column_names::<TrainSessionRowV4>(),
             swapped::<SessionRowV3>(
                 &["device_id", "started_by", "gap_seconds", "lead_seconds"],
                 &[
                     "source_id",
                     "source_label",
+                    "source_method",
                     "trip_id",
                     "realtime_percentage"
                 ]
@@ -258,11 +308,12 @@ mod tests {
         let bound = |name| Field::new(name, DataType::Float64, false);
 
         assert_eq!(
-            medallion::fields::<TrainSessionRowV3>().expect("describe the rows"),
+            medallion::fields::<TrainSessionRowV4>().expect("describe the rows"),
             [
                 Field::new("session_id", DataType::LargeUtf8, false),
                 Field::new("source_id", DataType::LargeUtf8, false),
                 Field::new("source_label", DataType::LargeUtf8, true),
+                Field::new("source_method", DataType::LargeUtf8, false),
                 Field::new("trip_id", DataType::LargeUtf8, false),
                 Field::new("started_at", instant.clone(), true),
                 Field::new("ended_at", instant, true),
@@ -285,7 +336,7 @@ mod tests {
 
     #[test]
     fn a_source_without_a_label_is_stored_as_null() {
-        let field = column::<TrainSessionRowV3>("source_label");
+        let field = column::<TrainSessionRowV4>("source_label");
 
         assert!(
             matches!(field.data_type(), DataType::Utf8 | DataType::LargeUtf8),
