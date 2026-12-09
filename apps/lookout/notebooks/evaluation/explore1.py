@@ -98,7 +98,7 @@ def _(train_session_sample_v2_gdf):
 @app.cell
 def _(lookout_medallion, pa):
     pa.table(lookout_medallion.query_bronze("""
-    DESCRIBE motis_segment_v3
+    DESCRIBE motis_segment_v4
     """))
     return
 
@@ -107,7 +107,7 @@ def _(lookout_medallion, pa):
 def _(lookout_medallion, pa):
     pa.table(lookout_medallion.query_bronze("""
     SELECT realtime,COUNT(1)
-    FROM motis_segment_v3
+    FROM motis_segment_v4
     GROUP BY realtime
     """))
     return
@@ -117,7 +117,7 @@ def _(lookout_medallion, pa):
 def _(lookout_medallion, pa):
     pa.table(lookout_medallion.query_bronze("""
     SELECT polled_date,realtime,COUNT(1)
-    FROM motis_segment_v3
+    FROM motis_segment_v4
     GROUP BY polled_date,realtime
     ORDER BY polled_date,realtime ASC
     """))
@@ -126,11 +126,11 @@ def _(lookout_medallion, pa):
 
 @app.cell
 def _(lookout_medallion, pa):
-    motis_segment_v3_table = pa.table(lookout_medallion.query_bronze("""
+    motis_segment_v4_table = pa.table(lookout_medallion.query_bronze("""
     SELECT *
-    FROM motis_segment_v3
+    FROM motis_segment_v4
     """))
-    motis_segment_v3_table
+    motis_segment_v4_table
     return
 
 
@@ -138,7 +138,7 @@ def _(lookout_medallion, pa):
 def _(lookout_medallion, pa):
     pa.table(lookout_medallion.query_bronze("""
     SELECT *, CASE WHEN realtime THEN 1 ELSE 0 END AS realtime_int
-    FROM motis_segment_v3
+    FROM motis_segment_v4
     LIMIT 1000
     """))
     return
@@ -149,7 +149,7 @@ def _(lookout_medallion, pa):
     pa.table(lookout_medallion.query_bronze("""
     WITH counted AS (
       SELECT polled_date,trip_id, CASE WHEN realtime THEN 1 ELSE 0 END AS realtime_int
-      FROM motis_segment_v3
+      FROM motis_segment_v4
     )
 
     SELECT polled_date,COUNT(1),AVG(realtime_int) * 100 AS realtime_pct
@@ -166,7 +166,7 @@ def _(lookout_medallion, pa):
     pa.table(lookout_medallion.query_bronze("""
     WITH counted AS (
       SELECT polled_date,trip_id, CASE WHEN realtime THEN 1 ELSE 0 END AS realtime_int
-      FROM motis_segment_v3
+      FROM motis_segment_v4
     )
 
     SELECT trip_id,AVG(realtime_int) * 100 AS realtime_pct
@@ -184,7 +184,7 @@ def _(lookout_medallion, pa):
     pa.table(lookout_medallion.query_bronze("""
     WITH counted AS (
       SELECT polled_date,trip_id, CASE WHEN realtime THEN 1 ELSE 0 END AS realtime_int
-      FROM motis_segment_v3
+      FROM motis_segment_v4
     ), acceptable_trips AS (
       SELECT polled_date,trip_id,AVG(realtime_int) * 100 AS realtime_pct
       FROM counted

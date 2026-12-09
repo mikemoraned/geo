@@ -19,9 +19,6 @@ const POLYLINE_PRECISION: u32 = 5;
 pub const MOTIS_POLL_V3: DatasetSpec<layers::Landing> =
     DatasetSpec::partitioned("motis_poll_v3", "polled_date");
 
-pub const MOTIS_SEGMENT_V3: DatasetSpec<layers::Bronze> =
-    DatasetSpec::partitioned("motis_segment_v3", "polled_date");
-
 pub const MOTIS_SEGMENT_V4: DatasetSpec<layers::Bronze> =
     DatasetSpec::partitioned("motis_segment_v4", "polled_date");
 
@@ -256,75 +253,6 @@ pub enum RailMode {
     RegionalFastRail,
     RegionalRail,
     Rail,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct MotisSegmentRowV3 {
-    pub source_id: MotisSourceId,
-    #[serde(with = "chrono::serde::ts_milliseconds")]
-    pub captured_at: DateTime<Utc>,
-    pub trip_id: String,
-    pub route_name: Option<String>,
-    pub train_number: Option<TrainNumber>,
-    pub agency_id: Option<String>,
-    pub agency_name: Option<String>,
-    pub mode: String,
-    pub route_color: Option<String>,
-    pub from_stop_id: Option<String>,
-    pub from_lat: f64,
-    pub from_lon: f64,
-    pub to_stop_id: Option<String>,
-    pub to_lat: f64,
-    pub to_lon: f64,
-    #[serde(with = "chrono::serde::ts_milliseconds")]
-    pub departure: DateTime<Utc>,
-    #[serde(with = "chrono::serde::ts_milliseconds")]
-    pub arrival: DateTime<Utc>,
-    #[serde(with = "chrono::serde::ts_milliseconds")]
-    pub scheduled_departure: DateTime<Utc>,
-    #[serde(with = "chrono::serde::ts_milliseconds")]
-    pub scheduled_arrival: DateTime<Utc>,
-    pub realtime: bool,
-    pub polyline_id: PolylineId,
-}
-
-impl Row for MotisSegmentRowV3 {
-    type Layer = layers::Bronze;
-    const DATASET: DatasetSpec<Self::Layer> = MOTIS_SEGMENT_V3;
-    const INSTANTS: &'static [&'static str] = &[
-        "captured_at",
-        "departure",
-        "arrival",
-        "scheduled_departure",
-        "scheduled_arrival",
-    ];
-
-    fn example() -> Self {
-        let segment = MotisSegmentRowV4::example();
-        Self {
-            source_id: segment.source_id,
-            captured_at: segment.captured_at,
-            trip_id: segment.trip_id,
-            route_name: segment.route_name,
-            train_number: segment.train_number,
-            agency_id: segment.agency_id,
-            agency_name: segment.agency_name,
-            mode: segment.mode,
-            route_color: segment.route_color,
-            from_stop_id: segment.from_stop_id,
-            from_lat: segment.from_lat,
-            from_lon: segment.from_lon,
-            to_stop_id: segment.to_stop_id,
-            to_lat: segment.to_lat,
-            to_lon: segment.to_lon,
-            departure: segment.departure,
-            arrival: segment.arrival,
-            scheduled_departure: segment.scheduled_departure,
-            scheduled_arrival: segment.scheduled_arrival,
-            realtime: segment.realtime,
-            polyline_id: segment.polyline_id,
-        }
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -767,7 +695,6 @@ mod tests {
     #[test]
     fn a_train_number_is_a_four_byte_column_in_every_dataset() {
         for train_number in [
-            column::<MotisSegmentRowV3>("train_number"),
             column::<MotisSegmentRowV4>("train_number"),
             column::<TrainSegmentRowV4>("train_number"),
         ] {

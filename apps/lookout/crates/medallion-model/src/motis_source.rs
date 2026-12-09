@@ -23,9 +23,6 @@ fn motis_source_v2_namespace() -> Uuid {
     Uuid::new_v5(&Uuid::nil(), b"MOTIS_SOURCE_V2_NAMESPACE")
 }
 
-pub const MOTIS_SOURCE_V4: DatasetSpec<layers::Bronze> =
-    DatasetSpec::unpartitioned("motis_source_v4");
-
 pub const MOTIS_SOURCE_V5: DatasetSpec<layers::Bronze> =
     DatasetSpec::unpartitioned("motis_source_v5");
 
@@ -443,50 +440,6 @@ impl Row for MotisSourceRowV5 {
             overture_release: Some(OvertureRelease::new("2026-09-23.1").unwrap()),
             label: Some(Label::new("example").unwrap()),
             method: CaptureMethod::Polled,
-            registered_at: DateTime::UNIX_EPOCH,
-        }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct MotisSourceRowV4 {
-    pub source_id: MotisSourceId,
-    pub base_url: MotisBaseUrl,
-    pub motis_version: MotisVersion,
-    pub feed: Feed,
-    /// The ISO 3166-1 alpha-2 code of the area's country, as text rather than a [`Country`].
-    ///
-    /// A source naming a country the store has no zone for still reads. See
-    /// [docs/motis.md](../../../docs/motis.md#a-capture-names-the-server-that-answered-it).
-    pub country: Option<String>,
-    pub overture_region_id: Option<GersId>,
-    pub overture_region_name: Option<String>,
-    pub overture_release: Option<OvertureRelease>,
-    pub label: Option<Label>,
-    #[serde(with = "chrono::serde::ts_milliseconds")]
-    pub registered_at: DateTime<Utc>,
-}
-
-impl Row for MotisSourceRowV4 {
-    type Layer = layers::Bronze;
-    const DATASET: DatasetSpec<Self::Layer> = MOTIS_SOURCE_V4;
-    const INSTANTS: &'static [&'static str] = &["registered_at"];
-
-    #[expect(
-        clippy::unwrap_used,
-        reason = "each value here is a constant that its type accepts"
-    )]
-    fn example() -> Self {
-        Self {
-            source_id: MotisSourceId::V1(Uuid::nil()),
-            base_url: MotisBaseUrl::new("https://api.transitous.org/").unwrap(),
-            motis_version: MotisVersion(Version::new(2, 11, 3)),
-            feed: Feed::Transitous,
-            country: Some("DE".to_string()),
-            overture_region_id: Some(GersId::from(Uuid::nil())),
-            overture_region_name: Some("Thüringen".to_string()),
-            overture_release: Some(OvertureRelease::new("2026-09-23.1").unwrap()),
-            label: Some(Label::new("example").unwrap()),
             registered_at: DateTime::UNIX_EPOCH,
         }
     }

@@ -306,8 +306,9 @@ writes predicted captures beside the poller.
       `motis_poll_v3`, and `notebooks/evaluation/crow_flies_post.py` to `train_session_v4`.
   - A plain edit of each file's dataset names, at the user's word on 2026-12-09, since the change
     is a rename.
-- [ ] Delete the files of `motis_source_v4` and `motis_segment_v3`, once the user has inspected the
+- [x] Delete the files of `motis_source_v4` and `motis_segment_v3`, once the user has inspected the
       migrations. Remove the migration binaries in a later commit.
+  - The row types and snapshots of both went with the binaries.
 - [ ] Split `PollArgs` into the arguments both binaries share and the poller's own:
       `--poll-duration`, `--poll-interval`, and the realtime floor.
 - [x] Stop the poll loop in `crates/motis/src/polling.rs` at its deadline when a tick falls due with
