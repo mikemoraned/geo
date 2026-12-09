@@ -24,7 +24,10 @@ pub const MOTIS_SOURCE_V4: DatasetSpec<layers::Bronze> =
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Deserialize)]
 #[serde(try_from = "String")]
-pub struct MotisSourceId(Uuid);
+pub enum MotisSourceId {
+    V1(Uuid),
+    V2(Uuid),
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("`{id}` is not a Motis source id: {source}")]
@@ -38,10 +41,11 @@ impl MotisSourceId {
     #[hashfn]
     pub fn new(id: impl Into<String>) -> Result<Self, NotAMotisSourceId> {
         let id = id.into();
-        match Uuid::parse_str(&id) {
-            Ok(uuid) => Ok(Self(uuid)),
-            Err(source) => Err(NotAMotisSourceId { id, source }),
-        }
+        let parsed = match id.strip_prefix("v2:") {
+            Some(uuid) => Uuid::parse_str(uuid).map(Self::V2),
+            None => Uuid::parse_str(&id).map(Self::V1),
+        };
+        parsed.map_err(|source| NotAMotisSourceId { id, source })
     }
 }
 
@@ -53,12 +57,6 @@ impl TryFrom<String> for MotisSourceId {
     }
 }
 
-impl From<Uuid> for MotisSourceId {
-    fn from(id: Uuid) -> Self {
-        Self(id)
-    }
-}
-
 impl Serialize for MotisSourceId {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         serializer.serialize_newtype_struct("MotisSourceId", &self.to_string())
@@ -67,7 +65,10 @@ impl Serialize for MotisSourceId {
 
 impl Display for MotisSourceId {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        self.0.fmt(f)
+        match self {
+            Self::V1(uuid) => uuid.fmt(f),
+            Self::V2(uuid) => write!(f, "v2:{uuid}"),
+        }
     }
 }
 
@@ -304,7 +305,7 @@ impl MotisSource {
         .chain(self.label.as_ref().map(Label::as_str))
         .collect::<Vec<_>>()
         .join("\n");
-        MotisSourceId::from(Uuid::new_v5(&motis_source_namespace(), name.as_bytes()))
+        MotisSourceId::V1(Uuid::new_v5(&motis_source_namespace(), name.as_bytes()))
     }
 
     pub fn row(&self, registered_at: DateTime<Utc>) -> MotisSourceRowV4 {
@@ -360,7 +361,7 @@ impl Row for MotisSourceRowV4 {
     )]
     fn example() -> Self {
         Self {
-            source_id: MotisSourceId::from(Uuid::nil()),
+            source_id: MotisSourceId::V1(Uuid::nil()),
             base_url: MotisBaseUrl::new("https://api.transitous.org/").unwrap(),
             motis_version: MotisVersion(Version::new(2, 11, 3)),
             feed: Feed::Transitous,
@@ -595,6 +596,57 @@ mod tests {
         };
 
         assert_ne!(local.id(), area_only.id());
+    }
+
+    #[test]
+    fn a_bare_uuid_reads_as_a_v1_source_id() {
+        assert_eq!(
+            MotisSourceId::new("6bed8698-5699-5c5e-935e-a44ac9e8987d").expect("a source id"),
+            MotisSourceId::V1(uuid::uuid!("6bed8698-5699-5c5e-935e-a44ac9e8987d"))
+        );
+    }
+
+    #[test]
+    fn a_uuid_after_v2_reads_as_a_v2_source_id() {
+        assert_eq!(
+            MotisSourceId::new("v2:6bed8698-5699-5c5e-935e-a44ac9e8987d").expect("a source id"),
+            MotisSourceId::V2(uuid::uuid!("6bed8698-5699-5c5e-935e-a44ac9e8987d"))
+        );
+    }
+
+    #[test]
+    fn a_source_id_is_written_back_as_it_was_read() {
+        for text in [
+            "6bed8698-5699-5c5e-935e-a44ac9e8987d",
+            "v2:6bed8698-5699-5c5e-935e-a44ac9e8987d",
+        ] {
+            let id = MotisSourceId::new(text).expect("a source id");
+
+            assert_eq!(id.to_string(), text);
+            assert_eq!(
+                serde_json::to_value(id).expect("a source id as JSON"),
+                serde_json::json!(text)
+            );
+            assert_eq!(
+                serde_json::from_value::<MotisSourceId>(serde_json::json!(text))
+                    .expect("a source id from JSON"),
+                id
+            );
+        }
+    }
+
+    #[test]
+    fn a_source_id_of_another_version_or_without_a_uuid_is_refused() {
+        for text in [
+            "v3:6bed8698-5699-5c5e-935e-a44ac9e8987d",
+            "V2:6bed8698-5699-5c5e-935e-a44ac9e8987d",
+            "v2:",
+            "v2:not-a-uuid",
+            "v2:v2:6bed8698-5699-5c5e-935e-a44ac9e8987d",
+            "",
+        ] {
+            assert!(MotisSourceId::new(text).is_err(), "{text}");
+        }
     }
 
     #[test]

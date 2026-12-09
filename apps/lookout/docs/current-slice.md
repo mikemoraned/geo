@@ -270,7 +270,7 @@ writes predicted captures beside the poller.
 
 - [x] Rename `motis_track_area` to `motis_poll_area` in `crates/motis`, the recipes in
       `apps/lookout/Justfile`, and `crates/motis/README.md`.
-- [ ] Make `MotisSourceId` an enum of V1 and V2 in `crates/medallion-model`, serialised as a bare
+- [x] Make `MotisSourceId` an enum of V1 and V2 in `crates/medallion-model`, serialised as a bare
       UUID and as `v2:<uuid>`. Test that each parses back, with literal ids.
 - [ ] Add `CaptureMethod`, `polled` or `predicted`, to `MotisSource`, and mint a new source's id as
       V2: a UUID v5 of its fields as named JSON. Test with literal ids.

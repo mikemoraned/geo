@@ -152,7 +152,7 @@ mod tests {
     use crate::{SessionRowV3, SessionSampleRowV3};
 
     fn source(name: &str) -> MotisSourceId {
-        MotisSourceId::from(Uuid::new_v5(&Uuid::nil(), name.as_bytes()))
+        MotisSourceId::V1(Uuid::new_v5(&Uuid::nil(), name.as_bytes()))
     }
 
     fn trip(id: &str) -> TripId {

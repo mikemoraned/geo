@@ -10,7 +10,7 @@ columns:
     data_type: LargeUtf8
     nullable: false
     checks:
-      "MotisSourceId::new": 212cc854a1999efd92bcc14b8743bea1cc2034c0a561a63e39c1dbbbe17c8679
+      "MotisSourceId::new": aa99a5f3c41a73cd1505fce85890060177d29d8cee732b71cd162192a22a181d
   - name: captured_at
     data_type: "Timestamp(ms, \"UTC\")"
     nullable: true
