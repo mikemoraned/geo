@@ -159,12 +159,6 @@ Confirmed 2026-12-08.
   choice on 2026-12-08. Silver holds GB's water crossings, and `just silver-session-crossings`
   derives the passes.
 
-#### Open questions
-
-- **Whether the 1,765 m gap on legs from Glasgow Central persists on gb-transit.** The two
-  timetables place that stop about 160 m apart. If the gap persists with both servers on one
-  timetable, the shapes differ in Motis's routing or its OSM data, not in the stops.
-
 ### Observations
 
 - **The Scotland trial, 20:22–00:22 UTC on 18 November**, labelled
@@ -198,6 +192,20 @@ Confirmed 2026-12-08.
 - **Aubin withdrew its feeds on 18 November 2026**, and refuses requests for both, as
   `docs/2026-12-08-great-britain-sources.md` sets out. The cause of the local server's loss of
   realtime at 19:04 on 19 November stays unconfirmed, since its log is lost.
+- **The gb-transit side-by-side, 10:08–12:20 UTC on 9 December**, labelled
+  `gb-transit-2026-12-08.route-shapes.side-by-side`.
+  `notebooks/realtime_share/gb_transit_side_by_side.py` reads it. Both servers ran gb-transit's
+  timetable on Motis v2.11.4.
+  - The 12 paired polls held the same legs and trips on both servers. All 3,456 legs joined, and
+    each pair agreed on mode, route, destination stop, and every time.
+  - Shapes: 2,782 legs share their polyline exactly, and no pair lies more than 8.3 m apart. Legs
+    from or to Glasgow Central lie at most 1.1 m apart. The 1,765 m gap of 19 November therefore
+    came from the two timetables, not from Motis's routing or its OSM data.
+  - The local poller ran a 13th poll at 12:20, and Transitous's did not. Twelve 10-minute intervals
+    end exactly at the 2-hour deadline, and `tokio::select!` picks between the tick and the
+    deadline at random.
+  - Polls came 10 to 12.5 minutes apart, about 12 minutes longer in all than 12 intervals. The
+    laptop slept, and the poller's timers stop while it sleeps.
 
 ### Tasks
 
@@ -302,6 +310,9 @@ writes predicted captures beside the poller.
       migrations. Remove the migration binaries in a later commit.
 - [ ] Split `PollArgs` into the arguments both binaries share and the poller's own:
       `--poll-duration`, `--poll-interval`, and the realtime floor.
+- [ ] Stop the poll loop in `crates/motis/src/polling.rs` at its deadline when a tick falls due with
+      it, through a `biased` `select!` that checks the deadline first. Test with a duration that is
+      a whole number of intervals.
 - [ ] Add `motis_predict_area`: from `--from`, for `--duration`, a window every `--interval`, back
       to back. Test that its windows follow each other with no gap and no overlap.
 - [ ] Add a `landing-predict-local-gb label from duration` recipe in `apps/lookout/Justfile`.
@@ -345,9 +356,9 @@ Each server's web map draws the map and finds a stop by name, for checking a cap
 
 A check that the import serves Scotland as Transitous does, before a day of Great Britain.
 
-- [ ] Capture Scotland side by side for 2 hours with `just landing-poll-side-by-side-gb-sct`,
+- [x] Capture Scotland side by side for 2 hours with `just landing-poll-side-by-side-gb-sct`,
       labelled `gb-transit-<build>.route-shapes.side-by-side`. Only after the import.
-- [ ] Read the side-by-side's joins and shape distances in a new notebook, built in a live session.
+- [x] Read the side-by-side's joins and shape distances in a new notebook, built in a live session.
 - [ ] Drain the side-by-side into bronze with `just bronze-promote-motis-landing`, and commit it.
 - [ ] Derive the train segments and train sessions with `just silver-motis-ingest`, and check that
       `train_segment_v4` and `train_session_v4` gain a `country=GB` partition.
