@@ -335,19 +335,19 @@ fn query_landing(
     let root = root_or_default(root)?;
     let params = scalars(params);
 
-    let batches = py
+    let (schema, batches) = py
         .detach(|| {
             runtime().block_on(async {
                 let query = Query::new(root);
                 for (dataset, name) in &datasets {
                     query.register_landing(*dataset, name).await?;
                 }
-                query.sql_with_params(sql, params).await
+                answered(&query, sql, params).await
             })
         })
         .map_err(query_error)?;
 
-    table_of(batches)
+    table_of(schema, batches)
 }
 
 /// The countries a silver dataset holds a partition for, as the codes a read of it names.
