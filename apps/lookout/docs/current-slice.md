@@ -268,7 +268,7 @@ Confirmed 2026-12-08.
 A source says whether its server was polled live or its timetable predicted, and a predict CLI
 writes predicted captures beside the poller.
 
-- [ ] Rename `motis_track_area` to `motis_poll_area` in `crates/motis`, the recipes in
+- [x] Rename `motis_track_area` to `motis_poll_area` in `crates/motis`, the recipes in
       `apps/lookout/Justfile`, and `crates/motis/README.md`.
 - [ ] Make `MotisSourceId` an enum of V1 and V2 in `crates/medallion-model`, serialised as a bare
       UUID and as `v2:<uuid>`. Test that each parses back, with literal ids.

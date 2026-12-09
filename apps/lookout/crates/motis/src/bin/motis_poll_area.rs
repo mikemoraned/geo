@@ -28,7 +28,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     tracing_subscriber::fmt()
         .with_env_filter(
             EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| "motis_track_area=info,motis=info".into()),
+                .unwrap_or_else(|_| "motis_poll_area=info,motis=info".into()),
         )
         .init();
 
