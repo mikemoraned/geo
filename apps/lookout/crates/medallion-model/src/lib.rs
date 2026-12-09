@@ -37,10 +37,10 @@ pub use gers::{GersId, NotAGersId};
 pub use gold::{GoldTargetError, gold_target};
 pub use landing::{NoSuchLandingDataset, landing_dataset};
 pub use motis::{
-    AgencyId, EmptyAgencyId, EmptyStopId, EmptyTripId, MOTIS_POLL_V2, MOTIS_POLYLINE_V2,
-    MOTIS_SEGMENT_V3, MotisPollRowV2, MotisPolylineRowV2, MotisSegmentRowV3, NotAPolylineId,
-    NotAnEncodedPolyline, Polyline, PolylineId, RailMode, StopId, TRAIN_SEGMENT_V4,
-    TrainSegmentRowV4, TripId, UnencodablePoints,
+    AgencyId, EmptyAgencyId, EmptyStopId, EmptyTripId, MOTIS_POLL_V3, MOTIS_POLYLINE_V2,
+    MOTIS_SEGMENT_V3, MOTIS_SEGMENT_V4, MotisPollRowV3, MotisPolylineRowV2, MotisSegmentRowV3,
+    MotisSegmentRowV4, NotAPolylineId, NotAnEncodedPolyline, Polyline, PolylineId, RailMode,
+    StopId, TRAIN_SEGMENT_V4, TrainSegmentRowV4, TripId, UnencodablePoints,
 };
 pub use motis_source::{
     Area, CaptureMethod, Feed, Label, MOTIS_SOURCE_V4, MOTIS_SOURCE_V5, MotisBaseUrl, MotisSource,
@@ -63,13 +63,14 @@ pub use train_session::{
     TrainSessionSamplePositionV3, TrainSessionSampleRowV3, train_session_id,
 };
 
-pub const ALL: [DatasetInfo; 28] = [
+pub const ALL: [DatasetInfo; 29] = [
     RAW_SAMPLE.info(),
     GPS_READING_V2.info(),
     ACCEL_READING_V2.info(),
     DEVICE_SESSION_V2.info(),
-    MOTIS_POLL_V2.info(),
+    MOTIS_POLL_V3.info(),
     MOTIS_SEGMENT_V3.info(),
+    MOTIS_SEGMENT_V4.info(),
     MOTIS_POLYLINE_V2.info(),
     MOTIS_SOURCE_V4.info(),
     MOTIS_SOURCE_V5.info(),
@@ -218,7 +219,8 @@ mod tests {
         check_rows_of::<AccelReadingRowV2>();
         check_rows_of::<DeviceSessionRowV2>();
         check_rows_of::<MotisSegmentRowV3>();
-        check_rows_of::<MotisPollRowV2>();
+        check_rows_of::<MotisSegmentRowV4>();
+        check_rows_of::<MotisPollRowV3>();
         check_rows_of::<MotisPolylineRowV2>();
         check_rows_of::<MotisSourceRowV4>();
         check_rows_of::<MotisSourceRowV5>();

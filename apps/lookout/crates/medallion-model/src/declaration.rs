@@ -13,11 +13,11 @@ use crate::{
     EvaluationOutcomeRowV2, EvaluationOutcomeRowV3, EvaluationRunRowV6, EvaluationSessionRowV3,
     EvaluationSkewRowV2, EvaluationSplitRowV1, EvaluationSummaryRowV3, EvaluationTransitionRowV1,
     ExtractManifestRowV3, Feed, FloatType, GeometrySource, GersId, GpsReadingRowV2, MotisBaseUrl,
-    MotisPollRowV2, MotisPolylineRowV2, MotisSegmentRowV3, MotisSourceId, MotisSourceRowV4,
-    MotisSourceRowV5, MotisVersion, NotificationClass, OVERTURE_EXTRACT, OutcomeKind, OverlapKind,
-    OvertureRelease, PredictorName, RailMode, RawSampleRow, SessionCrossingRowV3, SessionRowV3,
-    SessionSampleRowV3, TrainSegmentRowV4, TrainSessionCrossingRowV1, TrainSessionRowV3,
-    TrainSessionSampleRowV3, WaterCrossingRowV2,
+    MotisPollRowV3, MotisPolylineRowV2, MotisSegmentRowV3, MotisSegmentRowV4, MotisSourceId,
+    MotisSourceRowV4, MotisSourceRowV5, MotisVersion, NotificationClass, OVERTURE_EXTRACT,
+    OutcomeKind, OverlapKind, OvertureRelease, PredictorName, RailMode, RawSampleRow,
+    SessionCrossingRowV3, SessionRowV3, SessionSampleRowV3, TrainSegmentRowV4,
+    TrainSessionCrossingRowV1, TrainSessionRowV3, TrainSessionSampleRowV3, WaterCrossingRowV2,
 };
 
 const EXTENSION_NAME: &str = "ARROW:extension:name";
@@ -310,7 +310,8 @@ fn every_dataset_keeps_its_recorded_declaration() {
         declaration::<AccelReadingRowV2>(&known),
         declaration::<DeviceSessionRowV2>(&known),
         declaration::<MotisSegmentRowV3>(&known),
-        declaration::<MotisPollRowV2>(&known),
+        declaration::<MotisSegmentRowV4>(&known),
+        declaration::<MotisPollRowV3>(&known),
         declaration::<MotisPolylineRowV2>(&known),
         declaration::<MotisSourceRowV4>(&known),
         declaration::<MotisSourceRowV5>(&known),

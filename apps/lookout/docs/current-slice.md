@@ -281,8 +281,10 @@ writes predicted captures beside the poller.
       a one-off binary. Check each V1 id against its fields.
   - Done with `motis_source_v5` in one commit, by `motis_migrate_source_v5`, so registration finds
     every existing setup in v5. All 12 sources kept their V1 ids.
-- [ ] Add `motis_poll_v3` and `motis_segment_v4`, each with an `as_of` column, and write them in the
+- [x] Add `motis_poll_v3` and `motis_segment_v4`, each with an `as_of` column, and write them in the
       capture log and the drain. Only with landing empty.
+  - `motis_poll_v3` replaces v2 outright, since landing held nothing. The ingest reads
+    `motis_segment_v4`, which holds no legs until bronze's segments migrate.
 - [ ] Migrate `motis_segment_v3` into `motis_segment_v4` through a one-off binary, with `as_of` set
       to `captured_at`. Commit the binary with the data it wrote.
 - [ ] Add `train_session_v4`, with `source_method` beside `source_label`, and derive it in

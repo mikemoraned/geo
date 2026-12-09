@@ -185,6 +185,9 @@ trips, 3,594 of the legs rail. A poll covering the country therefore needs no ti
 Each poll asks for a window as wide as the interval between polls, centred on the poll's instant.
 Consecutive polls therefore cover time with no gap and no overlap.
 
+A captured leg records two instants: `captured_at`, when its request ran, and `as_of`, the centre
+of the window it asked about. For a poll the two are the same.
+
 ## `map/trips` answers a bounding box, not an area
 
 The request takes a bounding box alone. A capture of an area, such as a country or a region within
@@ -318,13 +321,13 @@ source.
 Bronze [`motis_source_v5`](../crates/medallion-model/README.md#motis_source_v5) holds the sources, and recording a source already
 present writes nothing.
 
-A poll lands in [`motis_poll_v2`](../crates/medallion-model/README.md#motis_poll_v2), with one file per poll.
+A poll lands in [`motis_poll_v3`](../crates/medallion-model/README.md#motis_poll_v3), with one file per poll.
 
 `just bronze-promote-motis-landing` drains landing into two bronze datasets:
 
 - [`motis_polyline_v2`](../crates/medallion-model/README.md#motis_polyline_v2), under a UUID v5 of each polyline's text. A drain
   adds one file holding the polylines bronze lacks.
-- [`motis_segment_v3`](../crates/medallion-model/README.md#motis_segment_v3). A drain adds one zstd file per date. Rows sort by
+- [`motis_segment_v4`](../crates/medallion-model/README.md#motis_segment_v4). A drain adds one zstd file per date. Rows sort by
   stop pair, polyline id, trip, and capture time.
 
 A drain interrupted before it deletes its landing files writes those polls again on the next run,

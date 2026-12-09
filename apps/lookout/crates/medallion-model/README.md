@@ -31,12 +31,12 @@ it. The row type beside the dataset's spec gives its columns, and
 
 ### Landing
 
-#### `motis_poll_v2`
+#### `motis_poll_v3`
 
-What one poll of a Motis server saw: each leg, with its polyline as the server sent it. A poll
-lands here first, and a drain moves it into [`motis_segment_v3`](#motis_segment_v3) and
-[`motis_polyline_v2`](#motis_polyline_v2). [motis.md](../../docs/motis.md#a-capture-names-the-server-that-answered-it)
-describes the drain.
+What one poll of a Motis server saw: each leg, with its polyline as the server sent it, the instant
+the poll ran, and the instant it asked about. A poll lands here first, and a drain moves it into
+[`motis_segment_v4`](#motis_segment_v4) and [`motis_polyline_v2`](#motis_polyline_v2).
+[motis.md](../../docs/motis.md#a-capture-names-the-server-that-answered-it) describes the drain.
 
 ### Bronze
 
@@ -78,8 +78,14 @@ describes what makes one setup a new source, and the two versions of a source's 
 
 #### `motis_segment_v3`
 
-Every leg each poll saw, repeats included, with its path as a polyline id. Polls overlap, so one
-leg appears many times here. [`train_segment_v4`](#train_segment_v4) collapses the repeats.
+Every leg each poll saw, repeats included, with its path as a polyline id, from drains that did not
+record the instant a poll asked about. [`motis_segment_v4`](#motis_segment_v4) takes its place.
+
+#### `motis_segment_v4`
+
+Every leg each poll saw, repeats included, with its path as a polyline id, and both the instant the
+poll ran and the instant it asked about. Polls overlap, so one leg appears many times here.
+[`train_segment_v4`](#train_segment_v4) collapses the repeats.
 
 #### `motis_polyline_v2`
 

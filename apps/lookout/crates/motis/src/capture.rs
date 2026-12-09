@@ -12,7 +12,7 @@ use tokio::time::Instant;
 use crate::api::types::{Mode, TripSegment};
 use crate::client::{MotisClient, MotisError};
 use crate::details::TripDetailsCache;
-use crate::landing::{SegmentLog, SegmentLogError};
+use crate::landing::{CaptureInstants, SegmentLog, SegmentLogError};
 use crate::realtime::RealtimeShare;
 use crate::segment::SingleTripSegment;
 use crate::tally::Tally;
@@ -179,7 +179,11 @@ impl Capture {
         let writing = Instant::now();
         captured.segments = self
             .log
-            .append(now, &kept_segments, &resolution.details)
+            .append(
+                CaptureInstants::polled(now),
+                &kept_segments,
+                &resolution.details,
+            )
             .await?;
         captured.log_took = writing.elapsed();
 

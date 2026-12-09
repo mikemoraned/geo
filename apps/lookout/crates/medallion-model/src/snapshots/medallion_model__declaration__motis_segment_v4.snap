@@ -2,7 +2,7 @@
 source: crates/medallion-model/src/declaration.rs
 expression: declaration
 ---
-layer: landing
+layer: bronze
 partition_key: polled_date
 unique: []
 columns:
@@ -12,6 +12,9 @@ columns:
     checks:
       "MotisSourceId::new": aa99a5f3c41a73cd1505fce85890060177d29d8cee732b71cd162192a22a181d
   - name: captured_at
+    data_type: "Timestamp(ms, \"UTC\")"
+    nullable: true
+  - name: as_of
     data_type: "Timestamp(ms, \"UTC\")"
     nullable: true
   - name: trip_id
@@ -70,8 +73,8 @@ columns:
   - name: realtime
     data_type: Boolean
     nullable: false
-  - name: polyline
+  - name: polyline_id
     data_type: LargeUtf8
     nullable: false
     checks:
-      polyline_is_valid: 41c780d49a25337a33bdf12dc12c8a477bbfff24917709cb56faa8311d21646a
+      "PolylineId::new": 51c9d7be3529af1aa541b46b9bbe5e79fbfd5e08283d23366791cd4157a6c7cf

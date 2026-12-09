@@ -12,15 +12,18 @@ use serde::{Deserialize, Serialize, Serializer};
 use strum::{AsRefStr, EnumIter, EnumString};
 use uuid::Uuid;
 
-use crate::motis_source::{MotisSourceId, MotisSourceRowV4};
+use crate::motis_source::{MotisSourceId, MotisSourceRowV5};
 
 const POLYLINE_PRECISION: u32 = 5;
 
-pub const MOTIS_POLL_V2: DatasetSpec<layers::Landing> =
-    DatasetSpec::partitioned("motis_poll_v2", "polled_date");
+pub const MOTIS_POLL_V3: DatasetSpec<layers::Landing> =
+    DatasetSpec::partitioned("motis_poll_v3", "polled_date");
 
 pub const MOTIS_SEGMENT_V3: DatasetSpec<layers::Bronze> =
     DatasetSpec::partitioned("motis_segment_v3", "polled_date");
+
+pub const MOTIS_SEGMENT_V4: DatasetSpec<layers::Bronze> =
+    DatasetSpec::partitioned("motis_segment_v4", "polled_date");
 
 pub const MOTIS_POLYLINE_V2: DatasetSpec<layers::Bronze> =
     DatasetSpec::unpartitioned("motis_polyline_v2");
@@ -285,12 +288,84 @@ pub struct MotisSegmentRowV3 {
     pub polyline_id: PolylineId,
 }
 
-impl MotisSegmentRowV3 {
-    pub fn of(poll: MotisPollRowV2) -> Self {
+impl Row for MotisSegmentRowV3 {
+    type Layer = layers::Bronze;
+    const DATASET: DatasetSpec<Self::Layer> = MOTIS_SEGMENT_V3;
+    const INSTANTS: &'static [&'static str] = &[
+        "captured_at",
+        "departure",
+        "arrival",
+        "scheduled_departure",
+        "scheduled_arrival",
+    ];
+
+    fn example() -> Self {
+        let segment = MotisSegmentRowV4::example();
+        Self {
+            source_id: segment.source_id,
+            captured_at: segment.captured_at,
+            trip_id: segment.trip_id,
+            route_name: segment.route_name,
+            train_number: segment.train_number,
+            agency_id: segment.agency_id,
+            agency_name: segment.agency_name,
+            mode: segment.mode,
+            route_color: segment.route_color,
+            from_stop_id: segment.from_stop_id,
+            from_lat: segment.from_lat,
+            from_lon: segment.from_lon,
+            to_stop_id: segment.to_stop_id,
+            to_lat: segment.to_lat,
+            to_lon: segment.to_lon,
+            departure: segment.departure,
+            arrival: segment.arrival,
+            scheduled_departure: segment.scheduled_departure,
+            scheduled_arrival: segment.scheduled_arrival,
+            realtime: segment.realtime,
+            polyline_id: segment.polyline_id,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct MotisSegmentRowV4 {
+    pub source_id: MotisSourceId,
+    #[serde(with = "chrono::serde::ts_milliseconds")]
+    pub captured_at: DateTime<Utc>,
+    #[serde(with = "chrono::serde::ts_milliseconds")]
+    pub as_of: DateTime<Utc>,
+    pub trip_id: String,
+    pub route_name: Option<String>,
+    pub train_number: Option<TrainNumber>,
+    pub agency_id: Option<String>,
+    pub agency_name: Option<String>,
+    pub mode: String,
+    pub route_color: Option<String>,
+    pub from_stop_id: Option<String>,
+    pub from_lat: f64,
+    pub from_lon: f64,
+    pub to_stop_id: Option<String>,
+    pub to_lat: f64,
+    pub to_lon: f64,
+    #[serde(with = "chrono::serde::ts_milliseconds")]
+    pub departure: DateTime<Utc>,
+    #[serde(with = "chrono::serde::ts_milliseconds")]
+    pub arrival: DateTime<Utc>,
+    #[serde(with = "chrono::serde::ts_milliseconds")]
+    pub scheduled_departure: DateTime<Utc>,
+    #[serde(with = "chrono::serde::ts_milliseconds")]
+    pub scheduled_arrival: DateTime<Utc>,
+    pub realtime: bool,
+    pub polyline_id: PolylineId,
+}
+
+impl MotisSegmentRowV4 {
+    pub fn of(poll: MotisPollRowV3) -> Self {
         Self {
             polyline_id: PolylineId::of(&poll.polyline),
             source_id: poll.source_id,
             captured_at: poll.captured_at,
+            as_of: poll.as_of,
             trip_id: poll.trip_id,
             route_name: poll.route_name,
             train_number: poll.train_number,
@@ -313,21 +388,23 @@ impl MotisSegmentRowV3 {
     }
 }
 
-impl Row for MotisSegmentRowV3 {
+impl Row for MotisSegmentRowV4 {
     type Layer = layers::Bronze;
-    const DATASET: DatasetSpec<Self::Layer> = MOTIS_SEGMENT_V3;
-    const INSTANTS: &'static [&'static str] = MotisPollRowV2::INSTANTS;
+    const DATASET: DatasetSpec<Self::Layer> = MOTIS_SEGMENT_V4;
+    const INSTANTS: &'static [&'static str] = MotisPollRowV3::INSTANTS;
 
     fn example() -> Self {
-        Self::of(MotisPollRowV2::example())
+        Self::of(MotisPollRowV3::example())
     }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct MotisPollRowV2 {
+pub struct MotisPollRowV3 {
     pub source_id: MotisSourceId,
     #[serde(with = "chrono::serde::ts_milliseconds")]
     pub captured_at: DateTime<Utc>,
+    #[serde(with = "chrono::serde::ts_milliseconds")]
+    pub as_of: DateTime<Utc>,
     pub trip_id: String,
     pub route_name: Option<String>,
     pub train_number: Option<TrainNumber>,
@@ -353,11 +430,12 @@ pub struct MotisPollRowV2 {
     pub polyline: Polyline,
 }
 
-impl Row for MotisPollRowV2 {
+impl Row for MotisPollRowV3 {
     type Layer = layers::Landing;
-    const DATASET: DatasetSpec<Self::Layer> = MOTIS_POLL_V2;
+    const DATASET: DatasetSpec<Self::Layer> = MOTIS_POLL_V3;
     const INSTANTS: &'static [&'static str] = &[
         "captured_at",
+        "as_of",
         "departure",
         "arrival",
         "scheduled_departure",
@@ -370,8 +448,9 @@ impl Row for MotisPollRowV2 {
     )]
     fn example() -> Self {
         Self {
-            source_id: MotisSourceRowV4::example().source_id,
+            source_id: MotisSourceRowV5::example().source_id,
             captured_at: DateTime::UNIX_EPOCH,
+            as_of: DateTime::UNIX_EPOCH,
             trip_id: "example".to_string(),
             route_name: Some("example".to_string()),
             train_number: TrainNumber::from_gtfs("1"),
@@ -415,7 +494,7 @@ impl Row for MotisPolylineRowV2 {
     const DATASET: DatasetSpec<Self::Layer> = MOTIS_POLYLINE_V2;
 
     fn example() -> Self {
-        Self::of(MotisPollRowV2::example().polyline)
+        Self::of(MotisPollRowV3::example().polyline)
     }
 }
 
@@ -448,7 +527,7 @@ impl Row for TrainSegmentRowV4 {
     )]
     fn example() -> Self {
         Self {
-            source_id: MotisSourceRowV4::example().source_id,
+            source_id: MotisSourceRowV5::example().source_id,
             trip_id: TripId::new("example").unwrap(),
             route_name: Some("example".to_string()),
             train_number: TrainNumber::from_gtfs("1"),
@@ -559,10 +638,10 @@ mod tests {
 
     #[test]
     fn a_segment_names_the_polyline_row_holding_its_text() {
-        let poll = MotisPollRowV2::example();
+        let poll = MotisPollRowV3::example();
         let polyline = MotisPolylineRowV2::of(poll.polyline.clone());
 
-        let row = MotisSegmentRowV3::of(poll);
+        let row = MotisSegmentRowV4::of(poll);
 
         assert_eq!(row.polyline_id, polyline.polyline_id);
     }
@@ -577,7 +656,7 @@ mod tests {
 
     #[test]
     fn a_segment_holds_a_polls_columns_with_a_polyline_id_for_its_polyline() {
-        let expected: Vec<String> = names::<MotisPollRowV2>()
+        let expected: Vec<String> = names::<MotisPollRowV3>()
             .into_iter()
             .map(|name| {
                 if name == "polyline" {
@@ -588,7 +667,27 @@ mod tests {
             })
             .collect();
 
-        assert_eq!(names::<MotisSegmentRowV3>(), expected);
+        assert_eq!(names::<MotisSegmentRowV4>(), expected);
+    }
+
+    #[test]
+    fn a_segment_keeps_the_instant_a_poll_ran_and_the_instant_it_asked_about() {
+        let poll = MotisPollRowV3 {
+            captured_at: DateTime::from_timestamp_millis(1_797_120_000_000).expect("an instant"),
+            as_of: DateTime::from_timestamp_millis(1_797_206_400_000).expect("an instant"),
+            ..MotisPollRowV3::example()
+        };
+
+        let row = MotisSegmentRowV4::of(poll);
+
+        assert_eq!(
+            row.captured_at,
+            DateTime::from_timestamp_millis(1_797_120_000_000).expect("an instant")
+        );
+        assert_eq!(
+            row.as_of,
+            DateTime::from_timestamp_millis(1_797_206_400_000).expect("an instant")
+        );
     }
 
     proptest! {
@@ -666,9 +765,10 @@ mod tests {
     }
 
     #[test]
-    fn a_train_number_is_a_four_byte_column_in_both_datasets() {
+    fn a_train_number_is_a_four_byte_column_in_every_dataset() {
         for train_number in [
             column::<MotisSegmentRowV3>("train_number"),
+            column::<MotisSegmentRowV4>("train_number"),
             column::<TrainSegmentRowV4>("train_number"),
         ] {
             assert_eq!(train_number.data_type(), &DataType::UInt32);

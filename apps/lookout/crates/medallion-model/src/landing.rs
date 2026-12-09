@@ -1,6 +1,6 @@
 use medallion::{DatasetSpec, layers};
 
-use crate::MOTIS_POLL_V2;
+use crate::MOTIS_POLL_V3;
 
 #[derive(Debug, thiserror::Error)]
 #[error("no landing dataset named `{name}`; known: {known}", known = known())]
@@ -8,7 +8,7 @@ pub struct NoSuchLandingDataset {
     pub name: String,
 }
 
-const DATASETS: [DatasetSpec<layers::Landing>; 1] = [MOTIS_POLL_V2];
+const DATASETS: [DatasetSpec<layers::Landing>; 1] = [MOTIS_POLL_V3];
 
 pub fn landing_dataset(name: &str) -> Result<DatasetSpec<layers::Landing>, NoSuchLandingDataset> {
     DATASETS
@@ -62,6 +62,6 @@ mod tests {
         let err = landing_dataset("poll").unwrap_err();
 
         assert!(err.to_string().contains("poll"), "{err}");
-        assert!(err.to_string().contains("motis_poll_v2"), "{err}");
+        assert!(err.to_string().contains("motis_poll_v3"), "{err}");
     }
 }
