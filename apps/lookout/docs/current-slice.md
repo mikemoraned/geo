@@ -272,8 +272,11 @@ writes predicted captures beside the poller.
       `apps/lookout/Justfile`, and `crates/motis/README.md`.
 - [x] Make `MotisSourceId` an enum of V1 and V2 in `crates/medallion-model`, serialised as a bare
       UUID and as `v2:<uuid>`. Test that each parses back, with literal ids.
-- [ ] Add `CaptureMethod`, `polled` or `predicted`, to `MotisSource`, and mint a new source's id as
+- [x] Add `CaptureMethod`, `polled` or `predicted`, to `MotisSource`, and mint a new source's id as
       V2: a UUID v5 of its fields as named JSON. Test with literal ids.
+  - `v1_id` gives a polled source its V1 id, and refuses a predicted one with an error. Until
+    registration looks stored sources up by their fields, it registers a polled source under
+    `v1_id`, and a predicted one under `v2_id`.
 - [ ] Add `motis_source_v5`, with a `method` column, and register sources there in
       `crates/motis/src/source.rs`, reusing a stored source whose fields match.
 - [ ] Add `motis_poll_v3` and `motis_segment_v4`, each with an `as_of` column, and write them in the

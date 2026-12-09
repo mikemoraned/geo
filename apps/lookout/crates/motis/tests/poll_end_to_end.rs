@@ -41,7 +41,12 @@ async fn recent_gps_near_frankfurt_captures_rail_from_local_motis_end_to_end() {
     );
     let mut capture = Capture::new(
         MotisClient::new(&Url::parse(DEFAULT_BASE_URL).expect("a URL")),
-        SegmentLog::new(Root::new(store.path()), common::local_source().id()),
+        SegmentLog::new(
+            Root::new(store.path()),
+            common::local_source()
+                .v1_id()
+                .expect("a polled source has a v1 id"),
+        ),
         Zoom::default(),
         "10m".parse().expect("a span"),
     );

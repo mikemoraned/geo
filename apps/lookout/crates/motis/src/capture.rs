@@ -251,7 +251,10 @@ mod tests {
         };
         Capture::new(
             MotisClient::new(&source.base_url),
-            SegmentLog::new(Root::new(store), source.id()),
+            SegmentLog::new(
+                Root::new(store),
+                source.v1_id().expect("a polled source has a v1 id"),
+            ),
             Zoom::default(),
             "10m".parse().expect("a span"),
         )

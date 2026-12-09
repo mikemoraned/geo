@@ -43,8 +43,9 @@ pub use motis::{
     TrainSegmentRowV4, TripId, UnencodablePoints,
 };
 pub use motis_source::{
-    Area, Feed, Label, MOTIS_SOURCE_V4, MotisBaseUrl, MotisSource, MotisSourceId, MotisSourceRowV4,
-    MotisVersion, NotALabel, NotAMotisBaseUrl, NotAMotisVersion, UnknownFeed,
+    Area, CaptureMethod, Feed, Label, MOTIS_SOURCE_V4, MotisBaseUrl, MotisSource, MotisSourceId,
+    MotisSourceRowV4, MotisVersion, NotALabel, NotAMotisBaseUrl, NotAMotisVersion, NotAV1Source,
+    UnknownFeed,
 };
 pub use overture::{
     DIVISION_ID, EXTRACT_MANIFEST_V3, ExtractId, ExtractManifestRowV3, OVERTURE_EXTRACT,

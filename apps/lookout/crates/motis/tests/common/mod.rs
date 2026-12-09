@@ -58,5 +58,6 @@ pub fn local_source() -> medallion_model::MotisSource {
         feed: medallion_model::Feed::Local,
         area: None,
         label: None,
+        method: medallion_model::CaptureMethod::Polled,
     }
 }

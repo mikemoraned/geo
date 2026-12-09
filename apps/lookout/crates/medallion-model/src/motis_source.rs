@@ -19,6 +19,10 @@ fn motis_source_namespace() -> Uuid {
     Uuid::new_v5(&Uuid::nil(), b"MOTIS_SOURCE_NAMESPACE")
 }
 
+fn motis_source_v2_namespace() -> Uuid {
+    Uuid::new_v5(&Uuid::nil(), b"MOTIS_SOURCE_V2_NAMESPACE")
+}
+
 pub const MOTIS_SOURCE_V4: DatasetSpec<layers::Bronze> =
     DatasetSpec::unpartitioned("motis_source_v4");
 
@@ -263,6 +267,20 @@ impl UnknownFeed {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, AsRefStr)]
+#[serde(rename_all = "snake_case")]
+#[strum(serialize_all = "snake_case")]
+pub enum CaptureMethod {
+    Polled,
+    Predicted,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[error("a {} source has no V1 id, since a V1 id names a polled source alone", .method.as_ref())]
+pub struct NotAV1Source {
+    method: CaptureMethod,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Area {
     pub country: Country,
@@ -277,10 +295,59 @@ pub struct MotisSource {
     pub feed: Feed,
     pub area: Option<Area>,
     pub label: Option<Label>,
+    pub method: CaptureMethod,
+}
+
+#[derive(Serialize)]
+struct V2Fields<'a> {
+    base_url: &'a str,
+    motis_version: String,
+    feed: &'a str,
+    area: Option<V2Area>,
+    label: Option<&'a str>,
+    method: &'a str,
+}
+
+#[derive(Serialize)]
+struct V2Area {
+    country: &'static str,
+    overture_region_id: Option<String>,
+    overture_release: String,
 }
 
 impl MotisSource {
-    pub fn id(&self) -> MotisSourceId {
+    pub fn v2_id(&self) -> MotisSourceId {
+        let fields = V2Fields {
+            base_url: self.base_url.as_str(),
+            motis_version: self.motis_version.to_string(),
+            feed: self.feed.as_ref(),
+            area: self.area.as_ref().map(|area| V2Area {
+                country: area.country.code(),
+                overture_region_id: area
+                    .overture_region
+                    .as_ref()
+                    .map(|region| region.id.to_string()),
+                overture_release: area.overture_release.to_string(),
+            }),
+            label: self.label.as_ref().map(Label::as_str),
+            method: self.method.as_ref(),
+        };
+        #[expect(
+            clippy::unwrap_used,
+            reason = "serde_json fails only on a map whose keys are not text, and the fields hold no map"
+        )]
+        let named = serde_json::to_vec(&fields).unwrap();
+        MotisSourceId::V2(Uuid::new_v5(&motis_source_v2_namespace(), &named))
+    }
+
+    pub fn v1_id(&self) -> Result<MotisSourceId, NotAV1Source> {
+        match self.method {
+            CaptureMethod::Polled => Ok(self.v1_hash()),
+            method @ CaptureMethod::Predicted => Err(NotAV1Source { method }),
+        }
+    }
+
+    fn v1_hash(&self) -> MotisSourceId {
         let country = self.area.as_ref().map_or("", |area| area.country.code());
         let region = self
             .area
@@ -308,13 +375,13 @@ impl MotisSource {
         MotisSourceId::V1(Uuid::new_v5(&motis_source_namespace(), name.as_bytes()))
     }
 
-    pub fn row(&self, registered_at: DateTime<Utc>) -> MotisSourceRowV4 {
+    pub fn row(&self, source_id: MotisSourceId, registered_at: DateTime<Utc>) -> MotisSourceRowV4 {
         let region = self
             .area
             .as_ref()
             .and_then(|area| area.overture_region.as_ref());
         MotisSourceRowV4 {
-            source_id: self.id(),
+            source_id,
             base_url: MotisBaseUrl::from(self.base_url.clone()),
             motis_version: self.motis_version.clone(),
             feed: self.feed,
@@ -405,7 +472,12 @@ mod tests {
                 overture_release: release("2026-09-23.1"),
             }),
             label: None,
+            method: CaptureMethod::Polled,
         }
+    }
+
+    fn v1(source: &MotisSource) -> MotisSourceId {
+        source.v1_id().expect("a polled source has a v1 id")
     }
 
     fn label(text: &str) -> Label {
@@ -509,12 +581,107 @@ mod tests {
     }
 
     #[test]
-    fn a_source_has_the_same_id_however_often_it_is_named() {
-        assert_eq!(transitous().id(), transitous().id());
+    fn a_source_has_the_same_ids_however_often_it_is_named() {
+        assert_eq!(v1(&transitous()), v1(&transitous()));
+        assert_eq!(transitous().v2_id(), transitous().v2_id());
     }
 
     #[test]
-    fn each_field_of_a_source_changes_its_id() {
+    fn a_predicted_source_is_refused_a_v1_id() {
+        let predicted = MotisSource {
+            method: CaptureMethod::Predicted,
+            ..transitous()
+        };
+
+        let refused = predicted
+            .v1_id()
+            .expect_err("a predicted source has no v1 id");
+
+        assert_eq!(
+            refused,
+            NotAV1Source {
+                method: CaptureMethod::Predicted
+            }
+        );
+        assert_eq!(
+            refused.to_string(),
+            "a predicted source has no V1 id, since a V1 id names a polled source alone"
+        );
+    }
+
+    #[test]
+    fn a_v2_id_hashes_the_sources_fields_by_name() {
+        assert_eq!(
+            transitous().v2_id(),
+            MotisSourceId::new("v2:9a022ea4-03bc-54c6-9290-2f3dde13ec0d").expect("a source id")
+        );
+    }
+
+    #[test]
+    fn each_field_of_a_source_changes_its_v2_id() {
+        let source = transitous();
+        let changed = [
+            MotisSource {
+                base_url: Url::parse("http://127.0.0.1:8080").expect("a URL"),
+                ..source.clone()
+            },
+            MotisSource {
+                motis_version: version("v2.12.0"),
+                ..source.clone()
+            },
+            MotisSource {
+                feed: Feed::Local,
+                ..source.clone()
+            },
+            MotisSource {
+                area: None,
+                ..source.clone()
+            },
+            MotisSource {
+                area: Some(Area {
+                    overture_region: None,
+                    ..source.area.clone().expect("an area")
+                }),
+                ..source.clone()
+            },
+            MotisSource {
+                area: Some(Area {
+                    overture_release: release("2026-07-22.0"),
+                    ..source.area.clone().expect("an area")
+                }),
+                ..source.clone()
+            },
+            MotisSource {
+                label: Some(label("delfi")),
+                ..source.clone()
+            },
+            MotisSource {
+                method: CaptureMethod::Predicted,
+                ..source.clone()
+            },
+        ];
+
+        for other in changed {
+            assert_ne!(other.v2_id(), source.v2_id(), "{other:?}");
+        }
+    }
+
+    #[test]
+    fn a_v2_id_tells_a_label_apart_from_the_method_it_spells() {
+        let labelled = MotisSource {
+            label: Some(label("predicted")),
+            ..transitous()
+        };
+        let predicted = MotisSource {
+            method: CaptureMethod::Predicted,
+            ..transitous()
+        };
+
+        assert_ne!(labelled.v2_id(), predicted.v2_id());
+    }
+
+    #[test]
+    fn each_field_of_a_polled_source_changes_its_v1_id() {
         let source = transitous();
         let changed = [
             MotisSource {
@@ -555,7 +722,7 @@ mod tests {
         ];
 
         for other in changed {
-            assert_ne!(other.id(), source.id(), "{other:?}");
+            assert_ne!(v1(&other), v1(&source), "{other:?}");
         }
     }
 
@@ -574,7 +741,7 @@ mod tests {
         };
 
         assert_eq!(
-            thuringia.id().to_string(),
+            v1(&thuringia).to_string(),
             "70045828-c168-5bb0-ba31-0a273498bf80"
         );
     }
@@ -595,7 +762,7 @@ mod tests {
             ..transitous()
         };
 
-        assert_ne!(local.id(), area_only.id());
+        assert_ne!(v1(&local), v1(&area_only));
     }
 
     #[test]
@@ -650,17 +817,17 @@ mod tests {
     }
 
     #[test]
-    fn a_source_id_is_a_uuid() {
-        let id = transitous().id().to_string();
+    fn a_v1_source_id_is_a_uuid() {
+        let id = v1(&transitous()).to_string();
 
         assert!(Uuid::parse_str(&id).is_ok(), "{id}");
     }
 
     #[test]
     fn a_source_row_records_its_area_as_columns() {
-        let row = transitous().row(instant());
+        let row = transitous().row(v1(&transitous()), instant());
 
-        assert_eq!(row.source_id, transitous().id());
+        assert_eq!(row.source_id, v1(&transitous()));
         assert_eq!(row.country.as_deref(), Some("DE"));
         assert_eq!(
             row.overture_region_id,
@@ -680,10 +847,11 @@ mod tests {
             feed: Feed::Local,
             area: None,
             label: None,
+            method: CaptureMethod::Polled,
         };
 
         assert_eq!(
-            local.id().to_string(),
+            v1(&local).to_string(),
             Uuid::new_v5(
                 &motis_source_namespace(),
                 "http://127.0.0.1:8080/\nv2.11.3\nlocal\n\n".as_bytes()
@@ -694,7 +862,8 @@ mod tests {
 
     #[test]
     fn a_source_row_is_checked_when_it_is_read_back() {
-        let row = serde_json::to_value(transitous().row(instant())).expect("a row");
+        let row =
+            serde_json::to_value(transitous().row(v1(&transitous()), instant())).expect("a row");
 
         for (column, refused) in [
             ("base_url", "not a url"),

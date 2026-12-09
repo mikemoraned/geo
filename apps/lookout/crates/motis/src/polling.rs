@@ -6,7 +6,7 @@ use url::Url;
 
 use domain::Span;
 use medallion::{MedallionArgs, Root};
-use medallion_model::{Area, Feed, Label, MotisSource};
+use medallion_model::{Area, CaptureMethod, Feed, Label, MotisSource};
 
 use crate::capture::{Capture, Captured, Coverage, Unresolved};
 use crate::client::{DEFAULT_BASE_URL, MotisClient, MotisError};
@@ -85,9 +85,14 @@ impl Poller {
             feed: args.feed,
             area,
             label: args.label.clone(),
+            method: CaptureMethod::Polled,
         };
-        let registration = register(root, &source, Utc::now()).await?;
-        tracing::info!(source_id = %source.id(), ?registration, "recorded the Motis source");
+        let registered = register(root, &source, Utc::now()).await?;
+        tracing::info!(
+            source_id = %registered.id,
+            registration = ?registered.registration,
+            "recorded the Motis source"
+        );
         tracing::info!(
             motis_url = %args.motis_url,
             medallion_root = %root.path().display(),
@@ -99,7 +104,7 @@ impl Poller {
         Ok(Self {
             capture: Capture::new(
                 client,
-                SegmentLog::new(root.clone(), source.id()),
+                SegmentLog::new(root.clone(), registered.id),
                 args.zoom,
                 args.poll_interval,
             ),

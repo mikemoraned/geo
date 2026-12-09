@@ -94,7 +94,12 @@ async fn recent_gps_names_the_area_whose_motis_segments_are_logged_docker() {
     );
     let mut capture = Capture::new(
         MotisClient::new(&Url::parse(&motis.uri()).expect("a URL")),
-        SegmentLog::new(Root::new(store.path()), common::local_source().id()),
+        SegmentLog::new(
+            Root::new(store.path()),
+            common::local_source()
+                .v1_id()
+                .expect("a polled source has a v1 id"),
+        ),
         Zoom::default(),
         "10m".parse().expect("a span"),
     );

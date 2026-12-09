@@ -110,10 +110,10 @@ mod tests {
     use medallion_model::Feed;
 
     use super::*;
-    use crate::testing::{source, trips};
+    use crate::testing::{source_id, trips};
 
     fn log_under(path: &std::path::Path) -> SegmentLog {
-        SegmentLog::new(Root::new(path), source(Feed::Local).id())
+        SegmentLog::new(Root::new(path), source_id(Feed::Local))
     }
 
     fn fixture_segments() -> Vec<SingleTripSegment> {
@@ -194,7 +194,7 @@ mod tests {
 
         let batch = read_back(&log.poll_file(captured_at).expect("path"));
         let rows: Vec<MotisPollRowV2> = serde_arrow::from_record_batch(&batch).expect("read rows");
-        let id = source(Feed::Local).id();
+        let id = source_id(Feed::Local);
         assert!(rows.iter().all(|row| row.source_id == id));
     }
 

@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicI64, Ordering};
 use chrono::{DateTime, Utc};
 use geo_types::{LineString, Point};
 use medallion::{Countries, Country, Root};
-use medallion_model::{Feed, MotisPollRowV2, MotisSource, MotisSourceId, TripId};
+use medallion_model::{CaptureMethod, Feed, MotisPollRowV2, MotisSource, MotisSourceId, TripId};
 use url::Url;
 
 use crate::api::types::{Mode, TripSegment};
@@ -108,7 +108,12 @@ pub(crate) fn source(feed: Feed) -> MotisSource {
         feed,
         area: None,
         label: None,
+        method: CaptureMethod::Polled,
     }
+}
+
+pub(crate) fn source_id(feed: Feed) -> MotisSourceId {
+    source(feed).v1_id().expect("a polled source has a v1 id")
 }
 
 pub(crate) fn trips() -> Vec<TripSegment> {

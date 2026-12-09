@@ -329,11 +329,11 @@ mod tests {
     use crate::landing::SegmentLog;
     use crate::landing_to_bronze_promotion::{promote, write_polls};
     use crate::testing::{
-        CaptureLog, Nowhere, PretendEastOfGreenwichIsGermany, germany, regional_trips, source,
+        CaptureLog, Nowhere, PretendEastOfGreenwichIsGermany, germany, regional_trips, source_id,
     };
 
     fn log(root: &Root) -> CaptureLog {
-        CaptureLog::new(root.clone(), source(Feed::Local).id())
+        CaptureLog::new(root.clone(), source_id(Feed::Local))
     }
 
     async fn sources_derived(root: &Root) -> Vec<String> {
@@ -399,7 +399,7 @@ mod tests {
     }
 
     async fn promote_polls(root: &Root, polls: &[DateTime<Utc>], segments: Vec<TripSegment>) {
-        let log = SegmentLog::new(root.clone(), source(Feed::Local).id());
+        let log = SegmentLog::new(root.clone(), source_id(Feed::Local));
         for captured_at in polls {
             log.append(*captured_at, &one_trip_each(segments.clone()), &Map::new())
                 .await
@@ -416,7 +416,7 @@ mod tests {
         let root = Root::new(tmp.path());
         let captured_at = Utc.with_ymd_and_hms(2026, 7, 26, 14, 0, 0).unwrap();
         promote_polls(&root, &[captured_at], regional_trips()).await;
-        SegmentLog::new(root.clone(), source(Feed::Local).id())
+        SegmentLog::new(root.clone(), source_id(Feed::Local))
             .append(captured_at, &one_trip_each(regional_trips()), &Map::new())
             .await
             .expect("land the poll again");
@@ -888,7 +888,7 @@ mod tests {
         let root = Root::new(tmp.path());
         let captured_at = Utc.with_ymd_and_hms(2026, 7, 26, 14, 0, 0).unwrap();
         let mut row = poll_row(
-            source(Feed::Local).id(),
+            source_id(Feed::Local),
             captured_at,
             &one_trip(regional_trips().remove(0)),
             &Map::new(),
@@ -984,7 +984,7 @@ mod tests {
     fn leg_naming(polyline: &Polyline) -> Leg {
         Leg {
             segment: TrainSegmentRowV4 {
-                source_id: source(Feed::Local).id(),
+                source_id: source_id(Feed::Local),
                 trip_id: TripId::new("a trip").expect("a trip id"),
                 route_name: None,
                 train_number: None,
@@ -1059,7 +1059,7 @@ mod tests {
 
         assert_eq!(
             sources_derived(&root).await,
-            [source(Feed::Local).id().to_string()]
+            [source_id(Feed::Local).to_string()]
         );
     }
 
@@ -1072,7 +1072,7 @@ mod tests {
             .append(at, &one_trip_each(regional_trips()), &Map::new())
             .await
             .expect("append poll");
-        CaptureLog::new(root.clone(), source(Feed::Transitous).id())
+        CaptureLog::new(root.clone(), source_id(Feed::Transitous))
             .append(
                 at + chrono::Duration::seconds(1),
                 &one_trip_each(regional_trips()),

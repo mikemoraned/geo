@@ -245,7 +245,7 @@ mod tests {
     use crate::api::types::TripSegment;
     use crate::landing::SegmentLog;
     use crate::segment::SingleTripSegment;
-    use crate::testing::{regional_trips, source};
+    use crate::testing::{regional_trips, source_id};
 
     fn at(hour: u32) -> DateTime<Utc> {
         Utc.with_ymd_and_hms(2026, 10, 1, hour, 0, 0).unwrap()
@@ -259,7 +259,7 @@ mod tests {
     }
 
     async fn land(root: &Root, feed: Feed, captured_at: DateTime<Utc>) -> usize {
-        SegmentLog::new(root.clone(), source(feed).id())
+        SegmentLog::new(root.clone(), source_id(feed))
             .append(captured_at, &one_trip_each(regional_trips()), &Map::new())
             .await
             .expect("land a poll")
