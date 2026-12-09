@@ -58,7 +58,7 @@ def _(lookout_medallion, pa):
     label = "aubin-2026-11-18.route-shapes"
     source = pa.table(
         lookout_medallion.query_bronze(
-            "SELECT source_id, base_url, motis_version, feed, country, overture_region_name, label, registered_at FROM motis_source_v4 WHERE label = $label",
+            "SELECT source_id, base_url, motis_version, feed, country, overture_region_name, label, registered_at FROM motis_source_v5 WHERE label = $label",
             params={"label": label},
         )
     )
@@ -101,7 +101,7 @@ def _(poll_query):
         SELECT captured_at, trip_id, route_name, agency_name, mode,
                from_stop_id, from_lat, from_lon, to_stop_id, to_lat, to_lon,
                departure, arrival, scheduled_departure, scheduled_arrival, realtime
-        FROM motis_poll_v2
+        FROM motis_poll_v3
         WHERE source_id = $source_id
         """
     )
@@ -122,7 +122,7 @@ def _(alt, mo, poll_query):
         SELECT captured_at, mode, count(*) AS legs,
                sum(CAST(realtime AS INT)) AS realtime,
                avg(CAST(realtime AS DOUBLE)) AS share
-        FROM motis_poll_v2
+        FROM motis_poll_v3
         WHERE source_id = $source_id
         GROUP BY captured_at, mode
         ORDER BY captured_at, mode
@@ -164,7 +164,7 @@ def _(mo, poll_query):
                avg(CAST(realtime AS DOUBLE)) AS share,
                count(DISTINCT trip_id) AS trips,
                count(DISTINCT CASE WHEN NOT realtime THEN trip_id END) AS unmarked_trips
-        FROM motis_poll_v2
+        FROM motis_poll_v3
         WHERE source_id = $source_id
         GROUP BY captured_at
         ORDER BY captured_at
@@ -184,7 +184,7 @@ def _(alt, poll_query):
     trips_by_mode = poll_query(
         """
         SELECT captured_at, mode, count(DISTINCT trip_id) AS trips
-        FROM motis_poll_v2
+        FROM motis_poll_v3
         WHERE source_id = $source_id
         GROUP BY captured_at, mode
         ORDER BY captured_at, mode
@@ -205,7 +205,7 @@ def _(poll_query):
         """
         WITH ever_unmarked AS (
             SELECT DISTINCT trip_id
-            FROM motis_poll_v2
+            FROM motis_poll_v3
             WHERE source_id = $source_id AND NOT realtime
         )
         SELECT p.trip_id, p.agency_name, p.mode,
@@ -215,7 +215,7 @@ def _(poll_query):
                max(CASE WHEN NOT p.realtime THEN p.captured_at END) AS last_unmarked,
                min(p.departure) AS first_departure,
                max(p.arrival) AS last_arrival
-        FROM motis_poll_v2 p
+        FROM motis_poll_v3 p
         JOIN ever_unmarked USING (trip_id)
         WHERE p.source_id = $source_id
         GROUP BY p.trip_id, p.agency_name, p.mode
@@ -235,7 +235,7 @@ def _(poll_query):
                count(DISTINCT CASE WHEN NOT realtime THEN captured_at END) AS polls_unmarked,
                min(departure) AS first_departure,
                max(arrival) AS last_arrival
-        FROM motis_poll_v2
+        FROM motis_poll_v3
         WHERE source_id = $source_id AND mode = 'NIGHT_RAIL'
         GROUP BY trip_id
         ORDER BY trip_id
@@ -252,7 +252,7 @@ def _(gpd, poll_query, polyline, shapely):
             """
             SELECT captured_at, trip_id, mode, agency_name, route_name,
                    departure, arrival, realtime, polyline
-            FROM motis_poll_v2
+            FROM motis_poll_v3
             WHERE source_id = $source_id
             ORDER BY captured_at, trip_id
             """

@@ -80,11 +80,11 @@ def _(lookout_medallion, pa, pl):
         pa.table(
             lookout_medallion.query_bronze(
                 """
-                WITH local AS (SELECT * FROM motis_source_v4 WHERE label = $label)
+                WITH local AS (SELECT * FROM motis_source_v5 WHERE label = $label)
                 SELECT 'local' AS server, local.* FROM local
                 UNION ALL
                 SELECT 'transitous' AS server, transitous.*
-                FROM motis_source_v4 AS transitous JOIN local
+                FROM motis_source_v5 AS transitous JOIN local
                   ON transitous.feed = 'transitous'
                  AND transitous.overture_region_id = local.overture_region_id
                  AND transitous.motis_version = local.motis_version
@@ -150,7 +150,7 @@ def _(alt, landing, mo):
                captured_at, count(*) AS legs,
                sum(CAST(realtime AS INT)) AS realtime,
                avg(CAST(realtime AS DOUBLE)) AS share
-        FROM motis_poll_v2
+        FROM motis_poll_v3
         WHERE source_id IN ($local, $transitous)
         GROUP BY source_id, captured_at
         ORDER BY captured_at, server
@@ -203,7 +203,7 @@ def _(landing):
                from_stop_id, to_stop_id,
                scheduled_departure, scheduled_arrival, departure, arrival,
                realtime, polyline
-        FROM motis_poll_v2
+        FROM motis_poll_v3
         WHERE source_id IN ($local, $transitous)
     )""",
     )

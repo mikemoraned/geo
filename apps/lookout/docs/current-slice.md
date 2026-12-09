@@ -294,7 +294,7 @@ writes predicted captures beside the poller.
       silver with `just silver-motis-ingest`.
   - `crow_flies_post.py` moves with the other notebooks. The re-derive on 9 December gave 165,406
     sessions, 3,149 of them in Great Britain.
-- [ ] Move `notebooks/realtime_share/trial.py` and `side_by_side.py` to `motis_source_v5` and
+- [x] Move `notebooks/realtime_share/trial.py` and `side_by_side.py` to `motis_source_v5` and
       `motis_poll_v3`, and `notebooks/evaluation/crow_flies_post.py` to `train_session_v4`.
   - A plain edit of each file's dataset names, at the user's word on 2026-12-09, since the change
     is a rename.
