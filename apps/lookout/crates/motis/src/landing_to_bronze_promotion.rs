@@ -167,12 +167,28 @@ async fn append_segments(
     at: DateTime<Utc>,
     landed: &[MotisPollRowV3],
 ) -> Result<usize, PromotionError> {
+    write_segments(
+        root,
+        at,
+        landed
+            .iter()
+            .map(|row| MotisSegmentRowV4::of(row.clone()))
+            .collect(),
+    )
+    .await
+}
+
+pub async fn write_segments(
+    root: &Root,
+    at: DateTime<Utc>,
+    segments: Vec<MotisSegmentRowV4>,
+) -> Result<usize, PromotionError> {
     let mut by_date: BTreeMap<NaiveDate, Vec<MotisSegmentRowV4>> = BTreeMap::new();
-    for row in landed {
+    for row in segments {
         by_date
             .entry(row.captured_at.date_naive())
             .or_default()
-            .push(MotisSegmentRowV4::of(row.clone()));
+            .push(row);
     }
 
     let mut written = 0;

@@ -283,16 +283,19 @@ writes predicted captures beside the poller.
     every existing setup in v5. All 12 sources kept their V1 ids.
 - [x] Add `motis_poll_v3` and `motis_segment_v4`, each with an `as_of` column, and write them in the
       capture log and the drain. Only with landing empty.
-  - `motis_poll_v3` replaces v2 outright, since landing held nothing. The ingest reads
-    `motis_segment_v4`, which holds no legs until bronze's segments migrate.
-- [ ] Migrate `motis_segment_v3` into `motis_segment_v4` through a one-off binary, with `as_of` set
+  - `motis_poll_v3` replaces v2 outright, since landing held nothing.
+- [x] Migrate `motis_segment_v3` into `motis_segment_v4` through a one-off binary, with `as_of` set
       to `captured_at`. Commit the binary with the data it wrote.
+  - `motis_migrate_segment_v4` copied 2,788,220 rows over 18 poll dates through the drain's writer,
+    one file per date, and checked each date's count.
 - [ ] Add `train_session_v4`, with `source_method` beside `source_label`, and derive it in
       `motis_ingest` from `motis_segment_v4` and `motis_source_v5`.
 - [ ] Move every reader of `train_session_v3` to v4, as Consequences elsewhere lists, and re-derive
       silver with `just silver-motis-ingest`.
-- [ ] Move `notebooks/realtime_share/trial.py` and `side_by_side.py` to `motis_source_v5`, and
-      `notebooks/evaluation/crow_flies_post.py` to `train_session_v4`, each in a live session.
+- [ ] Move `notebooks/realtime_share/trial.py` and `side_by_side.py` to `motis_source_v5` and
+      `motis_poll_v3`, and `notebooks/evaluation/crow_flies_post.py` to `train_session_v4`.
+  - A plain edit of each file's dataset names, at the user's word on 2026-12-09, since the change
+    is a rename.
 - [ ] Delete the files of `motis_source_v4` and `motis_segment_v3`, once the user has inspected the
       migrations. Remove the migration binaries in a later commit.
 - [ ] Split `PollArgs` into the arguments both binaries share and the poller's own:
