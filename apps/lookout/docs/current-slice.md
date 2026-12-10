@@ -58,7 +58,11 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 
 #### The movie
 
-- [ ] Count the week's positions at one a minute, through `lookout_medallion`.
+- [x] Count the week's positions at one a minute, through `lookout_medallion`. The predicted week
+      holds 9.0 million: about 1.39 million each weekday, 1.30 million on Saturday, and 0.78
+      million on Sunday. DE's two days held 2.4 million. The movie therefore plays the whole week
+      from a sample of its sessions, kept where a hash of the session id falls in a chosen
+      fraction. A quarter keeps about 2.3 million positions.
 - [ ] Build the GB notebook in a live session, after `two_days_of_trains.py`.
 - [ ] The user records the movie from the screen.
 
