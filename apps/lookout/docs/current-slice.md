@@ -419,6 +419,6 @@ A check that the import serves Scotland as Transitous does, before a day of Grea
       notebook covers what it shows.
   - Both side-by-side notebooks went, at the user's choice on 2026-12-10. Each read landing, which
     the drains had emptied, and Observations keeps what each showed.
-- [ ] Fold what holds of `docs/2026-11-15-maplibre-tile.md` into `docs/web.md` and
+- [x] Fold what holds of `docs/2026-11-15-maplibre-tile.md` into `docs/web.md` and
       `docs/medallion.md`, as its header directs, and delete it.
 - [ ] Run `just test-no-docker` before every commit. The user runs `just test`.
