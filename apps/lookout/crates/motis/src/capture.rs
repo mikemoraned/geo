@@ -1,7 +1,6 @@
 use std::collections::HashSet;
 use std::time::Duration;
 
-use chrono::{DateTime, Utc};
 use countries::Outline;
 use domain::Span;
 use geo::{BoundingRect, PreparedGeometry, Relate, unary_union};
@@ -126,11 +125,11 @@ impl Capture {
 
     pub async fn capture(
         &mut self,
-        now: DateTime<Utc>,
+        instants: CaptureInstants,
         coverage: &Coverage,
     ) -> Result<Captured, CaptureError> {
         let half = self.interval.time_delta() / 2;
-        let window = now - half..now + half;
+        let window = instants.as_of - half..instants.as_of + half;
         let mut captured = Captured::default();
         let mut kept_segments: Vec<SingleTripSegment> = Vec::new();
         let mut trip_ids: HashSet<TripId> = HashSet::new();
@@ -179,11 +178,7 @@ impl Capture {
         let writing = Instant::now();
         captured.segments = self
             .log
-            .append(
-                CaptureInstants::polled(now),
-                &kept_segments,
-                &resolution.details,
-            )
+            .append(instants, &kept_segments, &resolution.details)
             .await?;
         captured.log_took = writing.elapsed();
 
@@ -219,7 +214,7 @@ fn is_rail(mode: &Mode) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use chrono::TimeDelta;
+    use chrono::{DateTime, TimeDelta, Utc};
     use geo_types::{Coord, polygon};
     use medallion::{Country, Root};
     use medallion_model::{Feed, MotisSource};
@@ -287,7 +282,7 @@ mod tests {
         let server = motis().await;
         let store = tempfile::tempdir().expect("tempdir");
         let captured = capture(&server, store.path())
-            .capture(chrono::Utc::now(), coverage)
+            .capture(CaptureInstants::polled(chrono::Utc::now()), coverage)
             .await
             .expect("capture");
         (captured.segments, captured.outside)
@@ -337,7 +332,7 @@ mod tests {
 
         capture(&server, store.path())
             .capture(
-                chrono::Utc::now(),
+                CaptureInstants::polled(chrono::Utc::now()),
                 &whole_country(vec![square(8.0, 49.5, 2.0)]),
             )
             .await
@@ -355,7 +350,7 @@ mod tests {
 
         let captured = capture(&server, store.path())
             .capture(
-                chrono::Utc::now(),
+                CaptureInstants::polled(chrono::Utc::now()),
                 &whole_country(vec![square(8.0, 49.5, 2.0)]),
             )
             .await
@@ -409,7 +404,7 @@ mod tests {
 
         let captured = capture(&server, store.path())
             .capture(
-                chrono::Utc::now(),
+                CaptureInstants::polled(chrono::Utc::now()),
                 &whole_country(vec![square(8.0, 49.5, 2.0)]),
             )
             .await
@@ -470,7 +465,10 @@ mod tests {
         ));
 
         let captured = capture(&server, store.path())
-            .capture(chrono::Utc::now(), &around_frankfurt)
+            .capture(
+                CaptureInstants::polled(chrono::Utc::now()),
+                &around_frankfurt,
+            )
             .await
             .expect("capture");
 
@@ -485,11 +483,17 @@ mod tests {
         let mut capture = capture(&server, store.path());
 
         let first = capture
-            .capture(chrono::Utc::now(), &around_frankfurt)
+            .capture(
+                CaptureInstants::polled(chrono::Utc::now()),
+                &around_frankfurt,
+            )
             .await
             .expect("capture");
         let second = capture
-            .capture(chrono::Utc::now(), &around_frankfurt)
+            .capture(
+                CaptureInstants::polled(chrono::Utc::now()),
+                &around_frankfurt,
+            )
             .await
             .expect("capture");
 
@@ -511,7 +515,7 @@ mod tests {
         let now: DateTime<Utc> = "2026-10-17T12:00:00Z".parse().expect("an instant");
 
         capture(&server, store.path())
-            .capture(now, &around_frankfurt)
+            .capture(CaptureInstants::polled(now), &around_frankfurt)
             .await
             .expect("capture");
 
@@ -537,6 +541,48 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_prediction_asks_for_the_trips_within_its_interval_centred_on_its_instant() {
+        let server = motis().await;
+        let store = tempfile::tempdir().expect("tempdir");
+        let around_frankfurt = whole_country(vec![square(8.0, 49.5, 2.0)]);
+        let as_of: DateTime<Utc> = "2026-12-14T08:00:00Z".parse().expect("an instant");
+
+        capture(&server, store.path())
+            .capture(
+                CaptureInstants {
+                    captured_at: "2026-12-10T12:00:00Z".parse().expect("an instant"),
+                    as_of,
+                },
+                &around_frankfurt,
+            )
+            .await
+            .expect("capture");
+
+        let requests = server.received_requests().await.expect("recorded requests");
+        let map_trips = requests
+            .iter()
+            .find(|request| request.url.path() == "/api/v6/map/trips")
+            .expect("a map/trips request");
+        let instant = |name: &str| -> DateTime<Utc> {
+            let (_, value) = map_trips
+                .url
+                .query_pairs()
+                .find(|(key, _)| key == name)
+                .expect(name);
+            DateTime::parse_from_rfc3339(&value)
+                .expect("an RFC 3339 instant")
+                .to_utc()
+        };
+        assert_eq!(
+            (instant("startTime"), instant("endTime")),
+            (
+                "2026-12-14T07:55:00Z".parse().expect("an instant"),
+                "2026-12-14T08:05:00Z".parse().expect("an instant")
+            )
+        );
+    }
+
+    #[tokio::test]
     async fn a_leg_clear_of_the_bounding_box_is_outside() {
         let server = motis().await;
         let store = tempfile::tempdir().expect("tempdir");
@@ -546,7 +592,7 @@ mod tests {
         ));
 
         let captured = capture(&server, store.path())
-            .capture(chrono::Utc::now(), &elsewhere)
+            .capture(CaptureInstants::polled(chrono::Utc::now()), &elsewhere)
             .await
             .expect("capture");
 

@@ -319,7 +319,7 @@ writes predicted captures beside the poller.
       a whole number of intervals.
   - Done with `take_until` from `futures` over tokio-stream's `IntervalStream` instead, which polls
     the deadline before the ticks, at the user's choice on 2026-12-09.
-- [ ] Add `motis_predict_area`: from `--from`, for `--sample-duration`, a window every
+- [x] Add `motis_predict_area`: from `--from`, for `--sample-duration`, a window every
       `--sample-interval`, back to back. Test that its windows follow each other with no gap and no overlap.
 - [ ] Add a `landing-predict-local-gb label from duration` recipe in `apps/lookout/Justfile`.
 - [ ] Describe predicted captures in `docs/motis.md`, `docs/architecture.md`, and

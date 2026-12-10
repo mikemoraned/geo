@@ -12,7 +12,7 @@ use domain::Span;
 use medallion::Root;
 use motis::capture::{Capture, Coverage};
 use motis::client::{DEFAULT_BASE_URL, MotisClient};
-use motis::landing::SegmentLog;
+use motis::landing::{CaptureInstants, SegmentLog};
 use motis::near_gps::NearGps;
 use motis::zoom::Zoom;
 use test_redis::TestRedis;
@@ -58,7 +58,7 @@ async fn recent_gps_near_frankfurt_captures_rail_from_local_motis_end_to_end() {
         .area
         .expect("an area around recent GPS");
     let captured = capture
-        .capture(now, &Coverage::bbox(area))
+        .capture(CaptureInstants::polled(now), &Coverage::bbox(area))
         .await
         .expect("capture against local motis");
 
