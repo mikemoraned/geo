@@ -768,3 +768,46 @@ pyo3 and quick-xml advisories, which wait for SedonaDB's next arrow release.
 - **Each Python project pins Python 3.13**, which pyarrow has wheels for.
 - **The bootstrap test builds its own store**, so it passes without the real one.
 - **The device was not flashed**, so nmea 0.8 is checked only by the parser's tests.
+
+## Slice: MOTIS as ground truth for the UK
+
+A local Motis server for Great Britain, and a week of the country's trains predicted from its
+timetable. The capture holds no realtime: Aubin withdrew its free feeds midway through the slice,
+and no public feed replaces them.
+
+### The server
+
+- **Each country's server sits in its own directory under `tools/motis-server`**, as a just module,
+  on ports 10000 and 10001. Motis moved to v2.11.4 first.
+- **The UK server imports gb-transit's nightly National Rail timetable**, after Aubin's feeds
+  started refusing requests. A script of our own sets Transitous's route types and drops every
+  route that is not rail. Both servers keep tiles and geocoding, so a capture can be checked by
+  hand on the web map.
+- **A side-by-side with Transitous checked the import.** On one timetable, every leg joined and
+  no shape lay more than 8.3 m from Transitous's.
+
+### Polled and predicted captures
+
+- **A capture is polled or predicted.** A prediction asks the timetable about back-to-back windows
+  from a given start, so a day takes minutes rather than a day. `motis_predict_area` sits beside
+  the renamed `motis_poll_area`, and both share their sampling arguments.
+- **A source records its method in a column of its own.** A source id became versioned: stored
+  ids keep their bare form, and a new source takes a `v2:` id hashed from its fields as named JSON.
+  Registration reuses a stored source whose fields match.
+- **A captured leg records the instant it asked about** beside when its request ran, and a train
+  session carries its source's method. Bronze migrated to the new versions through one-off
+  binaries, which then went.
+- **The poller warns when realtime falls below a floor**, though the UK recipes pass none. It also
+  no longer runs a poll due at its deadline.
+
+### The capture
+
+- **The week of 14–20 December holds 123,101 predicted sessions.** On the routes the capture keeps,
+  it missed 44 of the timetable's trips. Thameslink, the suburban lines, and replacement buses fall
+  outside the capture by design.
+
+### Left for later
+
+- **Realtime for the UK** moved to a slice of its own, with the options of Aubin's paid access, a
+  bridge from Darwin, or a converted feed still in planning.
+- **Trip lookups run one at a time**, the likely bottleneck if a prediction needs to be faster.
