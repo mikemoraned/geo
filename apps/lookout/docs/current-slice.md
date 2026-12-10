@@ -178,7 +178,7 @@ Confirmed 2026-12-08.
     `C04565`, which was marked in all 23 of its polls. The two trips starting at 23:41 were
     marked in all 5 of theirs.
 - **The side-by-side, 19 November**, labelled `aubin-2026-11-18.route-shapes.side-by-side`.
-  `notebooks/realtime_share/side_by_side.py` reads it. Transitous had dropped Aubin's timetable for
+  `notebooks/realtime_share/side_by_side.py` read it from landing. Transitous had dropped Aubin's timetable for
   gb-transit's the day before, so the runs compare two timetables, each shaped by Motis.
   - The first run, 09:38–15:31 UTC, has gaps where the laptop slept. Its 49 polls hold 18,462
     segments.
@@ -196,7 +196,7 @@ Confirmed 2026-12-08.
   realtime at 19:04 on 19 November stays unconfirmed, since its log is lost.
 - **The gb-transit side-by-side, 10:08–12:20 UTC on 9 December**, labelled
   `gb-transit-2026-12-08.route-shapes.side-by-side`.
-  `notebooks/realtime_share/gb_transit_side_by_side.py` reads it. Both servers ran gb-transit's
+  `notebooks/realtime_share/gb_transit_side_by_side.py` read it from landing. Both servers ran gb-transit's
   timetable on Motis v2.11.4.
   - The 12 paired polls held the same legs and trips on both servers. All 3,456 legs joined, and
     each pair agreed on mode, route, destination stop, and every time.
@@ -415,8 +415,10 @@ A check that the import serves Scotland as Transitous does, before a day of Grea
       `docs/2026-12-08-great-britain-sources.md`, which the realtime slice builds on.
 - [x] Fold what else holds of `docs/2026-10-23-great-britain-capture.md` into `docs/motis.md`, and
       delete it.
-- [ ] Decide whether `notebooks/realtime_share/side_by_side.py` stays, and delete it if the new
+- [x] Decide whether `notebooks/realtime_share/side_by_side.py` stays, and delete it if the new
       notebook covers what it shows.
+  - Both side-by-side notebooks went, at the user's choice on 2026-12-10. Each read landing, which
+    the drains had emptied, and Observations keeps what each showed.
 - [ ] Fold what holds of `docs/2026-11-15-maplibre-tile.md` into `docs/web.md` and
       `docs/medallion.md`, as its header directs, and delete it.
 - [ ] Run `just test-no-docker` before every commit. The user runs `just test`.
