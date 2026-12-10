@@ -183,7 +183,7 @@ def _(FRAMES, MOVIE_START, STEP, movie_positions, pl):
 
 @app.cell
 def _(MOVIE_START, TRIP_SCHEMA, lonboard, mo, pl, trains_running):
-    GRAPH_WEST, GRAPH_SOUTH, GRAPH_WIDTH, GRAPH_HEIGHT = 1.0, 54.6, 4.5, 1.2
+    GRAPH_WEST, GRAPH_SOUTH, GRAPH_WIDTH, GRAPH_HEIGHT = 0.5, 54.3, 7.0, 2.0
     _curve = trains_running.with_columns(
         x=GRAPH_WEST
         + (pl.col("t") - MOVIE_START)
