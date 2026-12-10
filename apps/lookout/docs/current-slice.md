@@ -208,6 +208,15 @@ Confirmed 2026-12-08.
     deadline at random.
   - Polls came 10 to 12.5 minutes apart, about 12 minutes longer in all than 12 intervals. The
     laptop slept, and the poller's timers stop while it sleeps.
+- **The first prediction, 00:28–00:31 UTC on 10 December**, of Great Britain on 14 December,
+  labelled `gb-transit-2026-12-08.route-shapes`. Its 144 windows held 320,631 legs from 19,081
+  trips, about 0.7 s a window.
+  - The predictor looks up each new trip's details one request at a time, in
+    `TripDetailsCache::resolve`, so these lookups likely take most of a window's time. Unmeasured:
+    each "sampled motis" log line gives `trip_took` beside `map_trips_took` and `log_took`.
+  - If a longer prediction needs the speed, `buffer_unordered` from `futures` runs the lookups
+    concurrently, collected into a map keyed by trip id. Running whole windows at once costs more:
+    `Capture` takes `&mut self`, and two landing files written in one millisecond share a name.
 
 ### Tasks
 
