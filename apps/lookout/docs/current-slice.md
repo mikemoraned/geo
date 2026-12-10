@@ -217,6 +217,15 @@ Confirmed 2026-12-08.
   - If a longer prediction needs the speed, `buffer_unordered` from `futures` runs the lookups
     concurrently, collected into a map keyed by trip id. Running whole windows at once costs more:
     `Capture` takes `&mut self`, and two landing files written in one millisecond share a name.
+- **The predicted week, 14–20 December**, under the same source.
+  `notebooks/realtime_share/gb_transit_week.py` counts it against gb-transit's calendar.
+  - Captured trains a day: 18,898–18,912 Monday to Thursday, 18,975 on Friday, 17,644 on Saturday,
+    and 10,603 on Sunday. Over the week, 106,067 regional, 16,710 long-distance, and 60 night.
+  - No captured train falls on a day the timetable does not run it.
+  - The routes the capture keeps lost 44 of their 122,881 scheduled trips, at most 11 on one route.
+  - The routes the capture leaves out account for every other scheduled trip it lacks: the nine
+    suburban routes, Thameslink, which `map/trips` answers as `METRO`, and the 14 routes of rail
+    replacement buses, type 714. Thameslink alone runs 4,288 trips over the week.
 
 ### Tasks
 
@@ -394,8 +403,9 @@ A check that the import serves Scotland as Transitous does, before a day of Grea
     requests ran.
 - [x] Derive the train segments and train sessions with `just silver-motis-ingest`.
   - Great Britain holds 123,101 predicted sessions beside 4,099 polled ones.
-- [ ] Count the capture's trains and legs by mode and by hour, against the trips gb-transit's
+- [x] Count the capture's trains and legs by mode and by hour, against the trips gb-transit's
       timetable runs that day.
+  - Counted over the week, in `notebooks/realtime_share/gb_transit_week.py`.
 - [-] Report the realtime share by hour and mode, as the German caveat's table does.
   - Moot: the capture holds no realtime. The count of trains and legs takes its place.
 
