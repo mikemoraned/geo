@@ -1177,7 +1177,7 @@ def load_session_routes(lookout_medallion, pa, pl, shapely):
         shapely.from_wkb(
             pa.table(
                 lookout_medallion.query_silver(
-                    "SELECT ST_AsBinary(geometry) AS wkb FROM train_session_v3 "
+                    "SELECT ST_AsBinary(geometry) AS wkb FROM train_session_v4 "
                     "WHERE realtime_percentage >= $realtime",
                     country="DE",
                     params={"realtime": REALTIME_AT_LEAST},
