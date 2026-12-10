@@ -24,7 +24,7 @@ pub struct Capture {
     details: TripDetailsCache,
     log: SegmentLog,
     zoom: Zoom,
-    poll_interval: Span,
+    interval: Span,
 }
 
 #[derive(Debug, Clone)]
@@ -114,13 +114,13 @@ pub enum CaptureError {
 }
 
 impl Capture {
-    pub fn new(client: MotisClient, log: SegmentLog, zoom: Zoom, poll_interval: Span) -> Self {
+    pub fn new(client: MotisClient, log: SegmentLog, zoom: Zoom, interval: Span) -> Self {
         Self {
             client,
             details: TripDetailsCache::default(),
             log,
             zoom,
-            poll_interval,
+            interval,
         }
     }
 
@@ -129,7 +129,7 @@ impl Capture {
         now: DateTime<Utc>,
         coverage: &Coverage,
     ) -> Result<Captured, CaptureError> {
-        let half = self.poll_interval.time_delta() / 2;
+        let half = self.interval.time_delta() / 2;
         let window = now - half..now + half;
         let mut captured = Captured::default();
         let mut kept_segments: Vec<SingleTripSegment> = Vec::new();

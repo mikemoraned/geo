@@ -98,8 +98,8 @@ carries on either way, since a server that loses its realtime feed still answers
 
 ## How long a run lasts
 
-A run polls at its start and then every `--poll-interval`, and stops once `--poll-duration` has
-passed. On macOS and Linux, the poller measures both on a clock that stops while the machine
+A run polls at its start and then every `--sample-interval`, and stops once `--sample-duration` has
+passed. A poll due at the moment the run ends does not run. On macOS and Linux, the poller measures both on a clock that stops while the machine
 sleeps. A run therefore counts only time the machine is awake, and lasts its duration plus however
 long the machine slept. Each sleep also delays every later poll by the sleep's length.
 

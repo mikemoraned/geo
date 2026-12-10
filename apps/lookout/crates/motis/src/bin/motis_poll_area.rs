@@ -33,7 +33,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .init();
 
     let args = Args::parse();
-    let root = args.poll.medallion.root()?;
+    let root = args.poll.sample.medallion.root()?;
 
     rustls::crypto::ring::default_provider()
         .install_default()

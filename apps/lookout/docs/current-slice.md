@@ -117,7 +117,9 @@ Confirmed 2026-12-08.
   `source_label`. An evaluation then picks polled or predicted sessions without reading bronze.
   Joining `motis_source_v5` on `source_id` is the alternative.
 - **Polling and predicting are two binaries, `motis_poll_area` and `motis_predict_area`**, each
-  with its own arguments. They share the area, the source's registration, and the capture.
+  with its own arguments. They share the area, the source's registration, and the capture. Both
+  sample a duration at an interval, through `MotisSampleArgs`'s `--sample-duration` and
+  `--sample-interval`, at the user's choice on 2026-12-09.
   `motis_track_area` is renamed to match. One binary with two subcommands, or a start time on the
   poller, is the alternative.
 - **The day of Great Britain is predicted, and the gb-transit side-by-side stays polled.**
@@ -309,15 +311,16 @@ writes predicted captures beside the poller.
 - [x] Delete the files of `motis_source_v4` and `motis_segment_v3`, once the user has inspected the
       migrations. Remove the migration binaries in a later commit.
   - The row types and snapshots of both went with the binaries.
-- [ ] Split `PollArgs` into the arguments both binaries share and the poller's own:
-      `--poll-duration`, `--poll-interval`, and the realtime floor.
+- [x] Split `PollArgs` into `MotisSampleArgs`, which both binaries share, and the poller's
+      realtime floor. Rename `--poll-duration` and `--poll-interval` to `--sample-duration` and
+      `--sample-interval`, in the binaries and the recipes.
 - [x] Stop the poll loop in `crates/motis/src/polling.rs` at its deadline when a tick falls due with
       it, through a `biased` `select!` that checks the deadline first. Test with a duration that is
       a whole number of intervals.
   - Done with `take_until` from `futures` over tokio-stream's `IntervalStream` instead, which polls
     the deadline before the ticks, at the user's choice on 2026-12-09.
-- [ ] Add `motis_predict_area`: from `--from`, for `--duration`, a window every `--interval`, back
-      to back. Test that its windows follow each other with no gap and no overlap.
+- [ ] Add `motis_predict_area`: from `--from`, for `--sample-duration`, a window every
+      `--sample-interval`, back to back. Test that its windows follow each other with no gap and no overlap.
 - [ ] Add a `landing-predict-local-gb label from duration` recipe in `apps/lookout/Justfile`.
 - [ ] Describe predicted captures in `docs/motis.md`, `docs/architecture.md`, and
       `crates/motis/README.md`, and the new versions in `crates/medallion-model/README.md`.

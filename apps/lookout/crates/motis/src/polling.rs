@@ -18,13 +18,14 @@ use crate::source::{SourceError, register};
 use crate::zoom::Zoom;
 
 #[derive(Debug, clap::Args)]
-pub struct PollArgs {
-    /// How long to poll for before stopping, such as 1h or 1d.
+pub struct MotisSampleArgs {
+    /// How long to sample for before stopping, such as 1h or 1d.
     #[arg(long)]
-    pub poll_duration: Span,
-    /// Time between polls, such as 30s or 10m.
+    pub sample_duration: Span,
+    /// Time between samples, such as 30s or 10m. Each sample asks for the trains running within
+    /// this span, centred on its instant.
     #[arg(long, default_value = "30s")]
-    pub poll_interval: Span,
+    pub sample_interval: Span,
     /// Motis zoom level (higher adds subway/tram/bus on top of long-distance rail).
     #[arg(long, default_value_t = Zoom::default())]
     pub zoom: Zoom,
@@ -37,14 +38,20 @@ pub struct PollArgs {
     /// Free text telling two setups of one server apart, such as the timetable build.
     #[arg(long)]
     pub label: Option<Label>,
+    #[command(flatten)]
+    pub medallion: MedallionArgs,
+}
+
+#[derive(Debug, clap::Args)]
+pub struct PollArgs {
+    #[command(flatten)]
+    pub sample: MotisSampleArgs,
     /// Warn when a poll's share of realtime legs falls below this, a number from 0 to 1.
     #[arg(long)]
     pub min_realtime_share: Option<RealtimeShare>,
     /// Leave a poll of fewer legs than this unwarned, whatever its share of realtime legs.
     #[arg(long, default_value_t = 0)]
     pub min_realtime_legs: usize,
-    #[command(flatten)]
-    pub medallion: MedallionArgs,
 }
 
 pub trait Look {
@@ -79,14 +86,15 @@ impl Poller {
         root: &Root,
         area: Option<Area>,
     ) -> Result<Self, StartError> {
-        let client = MotisClient::new(&args.motis_url);
+        let sample = &args.sample;
+        let client = MotisClient::new(&sample.motis_url);
         let motis_version = client.motis_version().await.map_err(StartError::Version)?;
         let source = MotisSource {
-            base_url: args.motis_url.clone(),
+            base_url: sample.motis_url.clone(),
             motis_version,
-            feed: args.feed,
+            feed: sample.feed,
             area,
-            label: args.label.clone(),
+            label: sample.label.clone(),
             method: CaptureMethod::Polled,
         };
         let registered = register(root, &source, Utc::now()).await?;
@@ -96,22 +104,22 @@ impl Poller {
             "recorded the Motis source"
         );
         tracing::info!(
-            motis_url = %args.motis_url,
+            motis_url = %sample.motis_url,
             medallion_root = %root.path().display(),
-            poll_interval = %args.poll_interval,
-            poll_duration = %args.poll_duration,
-            zoom = %args.zoom,
+            sample_interval = %sample.sample_interval,
+            sample_duration = %sample.sample_duration,
+            zoom = %sample.zoom,
             "starting motis poll loop (Ctrl-C to stop early)"
         );
         Ok(Self {
             capture: Capture::new(
                 client,
                 SegmentLog::new(root.clone(), registered.id),
-                args.zoom,
-                args.poll_interval,
+                sample.zoom,
+                sample.sample_interval,
             ),
-            interval: args.poll_interval,
-            duration: args.poll_duration,
+            interval: sample.sample_interval,
+            duration: sample.sample_duration,
             realtime_floor: args.min_realtime_share.map(|share| RealtimeFloor {
                 share,
                 min_legs: args.min_realtime_legs,
@@ -136,7 +144,7 @@ async fn stop(duration: Span) {
     tokio::select! {
         _ = tokio::signal::ctrl_c() => tracing::info!("interrupted; stopping"),
         () = tokio::time::sleep(duration.duration()) => {
-            tracing::info!(poll_duration = %duration, "poll duration reached; stopping");
+            tracing::info!(sample_duration = %duration, "sample duration reached; stopping");
         }
     }
 }
