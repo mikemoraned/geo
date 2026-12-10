@@ -1,9 +1,10 @@
 # motis
 
 Trains near where a device has been, or across one country or region: poll a Motis server for the
-trips there, keep every answer, and derive from them one row per scheduled leg and one train
-session per trip. `motis_follow_gps` polls around recent GPS fixes, and `motis_poll_area` polls
-one country or region, named by its ISO 3166 code, such as `DE` or `DE-TH`.
+trips there, or predict them from its timetable, keep every answer, and derive from them one row
+per scheduled leg and one train session per trip. `motis_follow_gps` polls around recent GPS fixes.
+`motis_poll_area` polls one country or region, named by its ISO 3166 code, such as `DE` or `DE-TH`,
+and `motis_predict_area` predicts one.
 
 [motis.md](../../docs/motis.md) covers what the server and the feed behind it can answer;
 [medallion.md](../../docs/medallion.md) covers the layers the three stages write.
@@ -98,13 +99,19 @@ carries on either way, since a server that loses its realtime feed still answers
 
 ## How long a run lasts
 
-A run polls at its start and then every `--sample-interval`, and stops once `--sample-duration` has
-passed. A poll due at the moment the run ends does not run. On macOS and Linux, the poller measures both on a clock that stops while the machine
-sleeps. A run therefore counts only time the machine is awake, and lasts its duration plus however
+A poller polls at its start and then every `--sample-interval`, and stops once `--sample-duration`
+has passed. A poll due at the moment the run ends does not run. On macOS and Linux, the poller
+measures both on a clock that stops while the machine sleeps. A run therefore counts only time the machine is awake, and lasts its duration plus however
 long the machine slept. Each sleep also delays every later poll by the sleep's length.
 
 A poll that fails, on a full disk or an unreachable server, moves neither the end of the run nor
 any later poll. The poller logs the error and writes no file for that poll.
+
+A predictor asks about one window every `--sample-interval` from `--from`, back to back, until the
+windows cover `--sample-duration`. A duration ending partway through a window takes that whole
+window. It asks for each window as soon as the one before is written, and stops after the last. A
+prediction that fails is logged, and the predictor carries on with the next window. It checks no
+realtime floor, since a prediction asks the timetable.
 
 ## The client
 

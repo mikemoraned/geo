@@ -322,7 +322,7 @@ writes predicted captures beside the poller.
 - [x] Add `motis_predict_area`: from `--from`, for `--sample-duration`, a window every
       `--sample-interval`, back to back. Test that its windows follow each other with no gap and no overlap.
 - [x] Add a `landing-predict-local-gb label from duration` recipe in `apps/lookout/Justfile`.
-- [ ] Describe predicted captures in `docs/motis.md`, `docs/architecture.md`, and
+- [x] Describe predicted captures in `docs/motis.md`, `docs/architecture.md`, and
       `crates/motis/README.md`, and the new versions in `crates/medallion-model/README.md`.
 
 #### gb-transit

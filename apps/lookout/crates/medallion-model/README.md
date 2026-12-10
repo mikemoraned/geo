@@ -33,8 +33,9 @@ it. The row type beside the dataset's spec gives its columns, and
 
 #### `motis_poll_v3`
 
-What one poll of a Motis server saw: each leg, with its polyline as the server sent it, the instant
-the poll ran, and the instant it asked about. A poll lands here first, and a drain moves it into
+What one capture of a Motis server saw, polled or predicted: each leg, with its polyline as the
+server sent it, the instant the capture ran, and the instant it asked about. A capture lands here
+first, and a drain moves it into
 [`motis_segment_v4`](#motis_segment_v4) and [`motis_polyline_v2`](#motis_polyline_v2).
 [motis.md](../../docs/motis.md#a-capture-names-the-server-that-answered-it) describes the drain.
 

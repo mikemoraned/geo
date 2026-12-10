@@ -179,11 +179,19 @@ One `map/trips` request over Germany's bounding box, at zoom 8 and a ten-minute 
 7.1 MB in 0.23 s from the local server. Measured once, at 09:00 on a weekday: 7,146 legs from 2,939
 trips, 3,594 of the legs rail. A poll covering the country therefore needs no tiling.
 
-## A poll asks for its own interval
+## A capture asks for its own interval
 
 `map/trips` takes a time window beside the bounding box, and returns the legs running within it.
-Each poll asks for a window as wide as the interval between polls, centred on the poll's instant.
-Consecutive polls therefore cover time with no gap and no overlap.
+The window can lie in the past or the future, and the server's timetable answers it. A capture asks
+for a window as wide as the interval between captures, centred on its instant, so consecutive
+captures cover time with no gap and no overlap.
+
+A capture is polled or predicted:
+
+- **A poll** asks about the instant it runs, and runs once every interval.
+- **A prediction** asks about a series of instants from a given start, one interval apart, one
+  after another without waiting. Without a realtime feed, a server answers a prediction as it would
+  have answered a poll at that instant, so a day of predictions takes minutes rather than a day.
 
 A captured leg records two instants: `captured_at`, when its request ran, and `as_of`, the centre
 of the window it asked about. For a poll the two are the same.
