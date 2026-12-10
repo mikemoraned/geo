@@ -411,7 +411,7 @@ A check that the import serves Scotland as Transitous does, before a day of Grea
 
 #### Wrap-up
 
-- [ ] Move the section of `docs/2026-10-23-great-britain-capture.md` on a bridge from Darwin into
+- [x] Move the section of `docs/2026-10-23-great-britain-capture.md` on a bridge from Darwin into
       `docs/2026-12-08-great-britain-sources.md`, which the realtime slice builds on.
 - [ ] Fold what else holds of `docs/2026-10-23-great-britain-capture.md` into `docs/motis.md`, and
       delete it.

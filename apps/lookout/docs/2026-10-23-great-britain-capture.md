@@ -224,23 +224,6 @@ depending on Transitous's pipeline.
 agree. If they differ, realtime fails to resolve, as gtfs.de's realtime does against DELFI's
 timetable.
 
-## The fallback: a bridge from Darwin
-
-If Aubin's feeds prove unusable, a bridge of lookout's own can turn Darwin's messages into GTFS-RT
-for TravelWhiz's timetable. It needs:
-
-- An account at the Rail Data Marketplace, with a subscription to Darwin Real Time Train
-  Information. Both are free. The marketplace approves each account by hand, within hours to days,
-  and each subscription renews yearly.
-- One running consumer per set of credentials. A Kafka consumer group shares its messages out among
-  its consumers, so a second consumer takes part of the feed from the first.
-- New code: a Kafka consumer, a parser for Darwin's messages, and a GTFS-RT server keyed by
-  `realtime_trip_id`.
-
-The trackside project, AGPL-3.0 and begun in October 2026, consumes Darwin through the Rail Data
-Marketplace. It serves its own API rather than GTFS-RT, and documents the accounts, products, and
-Kafka topics. A bridge is new code, against config alone for Aubin's feeds.
-
 ## Not covered
 
 - Vehicle positions. Darwin forecasts and records times at stops, so a train's position stays

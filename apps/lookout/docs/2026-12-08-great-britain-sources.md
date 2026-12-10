@@ -153,14 +153,33 @@ Its code is under AGPL-3.0. Its reading of the Darwin agreement permits a free f
 allowed "but not for commercial gain", and published data credits National Rail. A local server
 using the feed would import that project's timetable with it.
 
+## A bridge from Darwin
+
+A bridge of lookout's own can turn Darwin's messages into GTFS-RT. It needs:
+
+- An account at the Rail Data Marketplace, with a subscription to Darwin Real Time Train
+  Information. Both are free. The marketplace approves each account by hand, within hours to days,
+  and each subscription renews yearly.
+- One running consumer per set of credentials. A Kafka consumer group shares its messages out among
+  its consumers, so a second consumer takes part of the feed from the first.
+- New code: a Kafka consumer, a parser for Darwin's messages, and a GTFS-RT server keyed by the
+  trip each message names.
+
+The trackside project, AGPL-3.0 and begun in October 2026, consumes Darwin through the Rail Data
+Marketplace. It serves its own API rather than GTFS-RT, and documents the accounts, products, and
+Kafka topics.
+
+Darwin forecasts and records times at stops, so even with a bridge a train's position stays
+interpolated along its leg.
+
 ## Options for the slice's realtime
 
 1. **Ask Aubin for access.** Aubin withdrew the free feeds over their cost, and sells live data
    through its Open Platform. Its address for enquiries is `hello@aubin.app`.
-2. **Build lookout's own bridge from Darwin**, as the October assessment's fallback sets out.
-   TravelWhiz's `realtime_trip_id` maps a Darwin train to a trip directly. Against gb-transit's
-   timetable, the bridge finds the trip from the UID and the run date. That trip's id starts with
-   the UID, and its calendar runs on that date.
+2. **Build lookout's own bridge from Darwin**, as [A bridge from Darwin](#a-bridge-from-darwin)
+   sets out. TravelWhiz's `realtime_trip_id` maps a Darwin train to a trip directly. Against
+   gb-transit's timetable, the bridge finds the trip from the UID and the run date. That trip's id
+   starts with the UID, and its calendar runs on that date.
 3. **Wait for NationalRailGB-GTFS-RT**, or contribute to it. The server would then take both its
    timetable and its realtime feed.
 4. **Capture without realtime**, from gb-transit's timetable. The capture keeps the shapes and the
@@ -194,5 +213,7 @@ using the feed would import that project's timetable with it.
   [its licences](https://github.com/TracksideTransport/NationalRailGB-GTFS-RT/blob/987a9476c5f7bbc5c0a43a85241245a148271415/docs/licences.md),
   and [its tracking issue](https://github.com/TracksideTransport/NationalRailGB-GTFS-RT/issues/1)
   — the design, the Darwin agreement, and the project's status
+- [trackside, Getting the data](https://github.com/carbonarok/trackside/blob/64d8979f9ea186559429f3a094ef22ae68adfcfc/docs/data-feeds.md)
+  — Rail Data Marketplace accounts, products, and Kafka topics
 - [TransitRadar, where the data comes from](https://transitradar.co.uk/data) — Darwin, TRUST, and
   the move to the Rail Data Marketplace
