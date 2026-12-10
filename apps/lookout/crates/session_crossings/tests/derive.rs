@@ -14,7 +14,7 @@ use medallion::{
     write_geography_rows_by_country,
 };
 use medallion_model::{
-    OverlapKind, TrainSessionRowV3, TrainSessionSampleRowV3, WaterCrossingRowV2,
+    OverlapKind, TrainSessionRowV4, TrainSessionSampleRowV3, WaterCrossingRowV2,
 };
 use recorder::bronze::{Archive, Payload};
 use recorder::sessions::{Gap, Lead, sessions};
@@ -372,11 +372,11 @@ async fn store_with_a_train_session_along(root: &Root, steps: &[f64]) {
         .map(|step| Point::new(east_of_berlin(step * SAMPLE_SPACING_M), BERLIN.y()))
         .collect();
     let last = u32::try_from(steps.len()).expect("a few samples") - 1;
-    let session = TrainSessionRowV3 {
+    let session = TrainSessionRowV4 {
         started_at: at(0),
         ended_at: at(last),
         sample_count: last + 1,
-        ..TrainSessionRowV3::example()
+        ..TrainSessionRowV4::example()
     };
     let sample_rows: Vec<GeographyRow<TrainSessionSampleRowV3, Point<f64>>> = (0..)
         .zip(&points)
@@ -484,7 +484,7 @@ async fn train_passes_need_the_train_sessions() {
         matches!(
             derived,
             Err(session_crossings::silver::CrossingError::Missing { dataset })
-                if dataset == "train_session_v3"
+                if dataset == "train_session_v4"
         ),
         "{derived:?}"
     );

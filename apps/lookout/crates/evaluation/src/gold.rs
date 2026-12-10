@@ -2,7 +2,7 @@ use chrono::NaiveDate;
 use medallion::{Root, RunError, RunId, write_run};
 use medallion_model::{
     EvaluationEpisodeRowV1, EvaluationOutcomeRowV3, EvaluationSessionRowV3, EvaluationSkewRowV2,
-    EvaluationSummaryRowV3, TrainSessionRowV3,
+    EvaluationSummaryRowV3, TrainSessionRowV4,
 };
 
 use crate::PickError;
@@ -199,7 +199,7 @@ async fn begin(
     root: &Root,
     run: &EvaluationSettings,
     code: &CodeVersion,
-    picked: &[TrainSessionRowV3],
+    picked: &[TrainSessionRowV4],
 ) -> Result<RecordResults, GoldError> {
     let recorded = record(root, run, code, picked).await?;
     tracing::info!(run_id = %recorded.run_id, sessions = picked.len(), "picked");

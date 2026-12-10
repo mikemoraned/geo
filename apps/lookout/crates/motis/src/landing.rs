@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use chrono::{DateTime, Utc};
 use medallion::Root;
-use medallion_model::{MotisPollRowV2, MotisSourceId, NotAnEncodedPolyline, Polyline, TripId};
+use medallion_model::{MotisPollRowV3, MotisSourceId, NotAnEncodedPolyline, Polyline, TripId};
 
 use crate::client::TripDetails;
 use crate::segment::SingleTripSegment;
@@ -17,20 +17,36 @@ pub enum SegmentLogError {
     Polyline(#[from] NotAnEncodedPolyline),
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CaptureInstants {
+    pub captured_at: DateTime<Utc>,
+    pub as_of: DateTime<Utc>,
+}
+
+impl CaptureInstants {
+    pub fn polled(at: DateTime<Utc>) -> Self {
+        Self {
+            captured_at: at,
+            as_of: at,
+        }
+    }
+}
+
 pub(crate) fn poll_row(
     source_id: MotisSourceId,
-    captured_at: DateTime<Utc>,
+    instants: CaptureInstants,
     kept: &SingleTripSegment,
     details: &HashMap<TripId, TripDetails>,
-) -> Result<MotisPollRowV2, NotAnEncodedPolyline> {
+) -> Result<MotisPollRowV3, NotAnEncodedPolyline> {
     let trip = kept.trip();
     let segment = kept.segment();
     let details = details.get(kept.trip_id());
     let agency = details.map(|d| &d.agency);
 
-    Ok(MotisPollRowV2 {
+    Ok(MotisPollRowV3 {
         source_id,
-        captured_at,
+        captured_at: instants.captured_at,
+        as_of: instants.as_of,
         trip_id: kept.trip_id().to_string(),
         route_name: trip
             .display_name
@@ -73,7 +89,7 @@ impl SegmentLog {
     ) -> Result<medallion::Dataset<medallion::layers::Landing>, SegmentLogError> {
         Ok(self
             .root
-            .rows_of::<MotisPollRowV2>()
+            .rows_of::<MotisPollRowV3>()
             .on_date(captured_at.date_naive())?)
     }
 
@@ -86,18 +102,18 @@ impl SegmentLog {
 
     pub async fn append(
         &self,
-        captured_at: DateTime<Utc>,
+        instants: CaptureInstants,
         segments: &[SingleTripSegment],
         details: &HashMap<TripId, TripDetails>,
     ) -> Result<usize, SegmentLogError> {
         let rows = segments
             .iter()
-            .map(|segment| poll_row(self.source_id, captured_at, segment, details))
+            .map(|segment| poll_row(self.source_id, instants, segment, details))
             .collect::<Result<Vec<_>, _>>()?;
 
         Ok(self
-            .partition(captured_at)?
-            .append_rows(captured_at, &rows)
+            .partition(instants.captured_at)?
+            .append_rows(instants.captured_at, &rows)
             .await?)
     }
 }
@@ -110,10 +126,10 @@ mod tests {
     use medallion_model::Feed;
 
     use super::*;
-    use crate::testing::{source, trips};
+    use crate::testing::{source_id, trips};
 
     fn log_under(path: &std::path::Path) -> SegmentLog {
-        SegmentLog::new(Root::new(path), source(Feed::Local).id())
+        SegmentLog::new(Root::new(path), source_id(Feed::Local))
     }
 
     fn fixture_segments() -> Vec<SingleTripSegment> {
@@ -139,7 +155,11 @@ mod tests {
         let captured_at = Utc.with_ymd_and_hms(2026, 7, 26, 14, 5, 30).unwrap();
 
         let written = log
-            .append(captured_at, &fixture_segments(), &HashMap::new())
+            .append(
+                CaptureInstants::polled(captured_at),
+                &fixture_segments(),
+                &HashMap::new(),
+            )
             .await
             .expect("append");
 
@@ -147,7 +167,7 @@ mod tests {
         let path = log.poll_file(captured_at).expect("path");
         assert!(
             path.ends_with(
-                "landing/motis_poll_v2/polled_date=2026-07-26/20260726T140530000Z.parquet"
+                "landing/motis_poll_v3/polled_date=2026-07-26/20260726T140530000Z.parquet"
             )
         );
         assert_eq!(read_back(&path).num_rows(), fixture_segments().len());
@@ -160,12 +180,16 @@ mod tests {
         let captured_at = Utc.with_ymd_and_hms(2026, 7, 26, 14, 5, 30).unwrap();
         let segments = fixture_segments();
 
-        log.append(captured_at, &segments, &HashMap::new())
-            .await
-            .expect("append");
+        log.append(
+            CaptureInstants::polled(captured_at),
+            &segments,
+            &HashMap::new(),
+        )
+        .await
+        .expect("append");
 
         let batch = read_back(&log.poll_file(captured_at).expect("path"));
-        let rows: Vec<MotisPollRowV2> = serde_arrow::from_record_batch(&batch).expect("read rows");
+        let rows: Vec<MotisPollRowV3> = serde_arrow::from_record_batch(&batch).expect("read rows");
         assert_eq!(
             rows.iter()
                 .map(|r| r.polyline.to_string())
@@ -183,18 +207,58 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_row_keeps_the_instant_it_ran_and_the_instant_it_asked_about() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let log = log_under(tmp.path());
+        let instants = CaptureInstants {
+            captured_at: Utc.with_ymd_and_hms(2026, 7, 26, 14, 5, 30).unwrap(),
+            as_of: Utc.with_ymd_and_hms(2026, 7, 27, 9, 0, 0).unwrap(),
+        };
+
+        log.append(instants, &fixture_segments(), &HashMap::new())
+            .await
+            .expect("append");
+
+        let batch = read_back(
+            &log.poll_file(Utc.with_ymd_and_hms(2026, 7, 26, 14, 5, 30).unwrap())
+                .expect("path"),
+        );
+        let rows: Vec<MotisPollRowV3> = serde_arrow::from_record_batch(&batch).expect("read rows");
+        assert!(rows.iter().all(|row| row.captured_at
+            == Utc.with_ymd_and_hms(2026, 7, 26, 14, 5, 30).unwrap()
+            && row.as_of == Utc.with_ymd_and_hms(2026, 7, 27, 9, 0, 0).unwrap()));
+    }
+
+    #[test]
+    fn a_poll_asks_about_the_instant_it_runs() {
+        let at = Utc.with_ymd_and_hms(2026, 7, 26, 14, 5, 30).unwrap();
+
+        assert_eq!(
+            CaptureInstants::polled(at),
+            CaptureInstants {
+                captured_at: Utc.with_ymd_and_hms(2026, 7, 26, 14, 5, 30).unwrap(),
+                as_of: Utc.with_ymd_and_hms(2026, 7, 26, 14, 5, 30).unwrap(),
+            }
+        );
+    }
+
+    #[tokio::test]
     async fn every_row_names_the_source_that_captured_it() {
         let tmp = tempfile::tempdir().expect("tempdir");
         let log = log_under(tmp.path());
         let captured_at = Utc.with_ymd_and_hms(2026, 7, 26, 14, 5, 30).unwrap();
 
-        log.append(captured_at, &fixture_segments(), &HashMap::new())
-            .await
-            .expect("append");
+        log.append(
+            CaptureInstants::polled(captured_at),
+            &fixture_segments(),
+            &HashMap::new(),
+        )
+        .await
+        .expect("append");
 
         let batch = read_back(&log.poll_file(captured_at).expect("path"));
-        let rows: Vec<MotisPollRowV2> = serde_arrow::from_record_batch(&batch).expect("read rows");
-        let id = source(Feed::Local).id();
+        let rows: Vec<MotisPollRowV3> = serde_arrow::from_record_batch(&batch).expect("read rows");
+        let id = source_id(Feed::Local);
         assert!(rows.iter().all(|row| row.source_id == id));
     }
 
@@ -205,12 +269,20 @@ mod tests {
         let first = Utc.with_ymd_and_hms(2026, 7, 26, 14, 5, 30).unwrap();
         let second = Utc.with_ymd_and_hms(2026, 7, 26, 14, 6, 0).unwrap();
 
-        log.append(first, &fixture_segments(), &HashMap::new())
-            .await
-            .expect("first");
-        log.append(second, &fixture_segments(), &HashMap::new())
-            .await
-            .expect("second");
+        log.append(
+            CaptureInstants::polled(first),
+            &fixture_segments(),
+            &HashMap::new(),
+        )
+        .await
+        .expect("first");
+        log.append(
+            CaptureInstants::polled(second),
+            &fixture_segments(),
+            &HashMap::new(),
+        )
+        .await
+        .expect("second");
 
         let dir = log.poll_file(first).expect("path");
         let files = std::fs::read_dir(dir.parent().expect("partition dir"))
@@ -229,7 +301,11 @@ mod tests {
         let segments = [SingleTripSegment::new(segment).expect("a segment with one trip")];
 
         let err = log
-            .append(captured_at, &segments, &HashMap::new())
+            .append(
+                CaptureInstants::polled(captured_at),
+                &segments,
+                &HashMap::new(),
+            )
             .await
             .unwrap_err();
 
@@ -244,7 +320,7 @@ mod tests {
         let captured_at = Utc::now();
 
         let written = log
-            .append(captured_at, &[], &HashMap::new())
+            .append(CaptureInstants::polled(captured_at), &[], &HashMap::new())
             .await
             .expect("append");
 

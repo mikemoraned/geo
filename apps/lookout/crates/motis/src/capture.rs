@@ -1,7 +1,6 @@
 use std::collections::HashSet;
 use std::time::Duration;
 
-use chrono::{DateTime, Utc};
 use countries::Outline;
 use domain::Span;
 use geo::{BoundingRect, PreparedGeometry, Relate, unary_union};
@@ -12,7 +11,8 @@ use tokio::time::Instant;
 use crate::api::types::{Mode, TripSegment};
 use crate::client::{MotisClient, MotisError};
 use crate::details::TripDetailsCache;
-use crate::landing::{SegmentLog, SegmentLogError};
+use crate::landing::{CaptureInstants, SegmentLog, SegmentLogError};
+use crate::realtime::RealtimeShare;
 use crate::segment::SingleTripSegment;
 use crate::tally::Tally;
 use crate::zoom::Zoom;
@@ -23,7 +23,7 @@ pub struct Capture {
     details: TripDetailsCache,
     log: SegmentLog,
     zoom: Zoom,
-    poll_interval: Span,
+    interval: Span,
 }
 
 #[derive(Debug, Clone)]
@@ -76,6 +76,7 @@ fn polygonal(shape: Geometry<f64>) -> Option<MultiPolygon<f64>> {
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Captured {
     pub segments: usize,
+    pub realtime: usize,
     pub outside: usize,
     pub no_polyline: usize,
     pub invalid_polylines: Vec<String>,
@@ -83,6 +84,12 @@ pub struct Captured {
     pub requests: Requests,
     pub filter_took: Duration,
     pub log_took: Duration,
+}
+
+impl Captured {
+    pub fn realtime_share(&self) -> Option<RealtimeShare> {
+        RealtimeShare::of(self.realtime, self.segments)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -106,23 +113,23 @@ pub enum CaptureError {
 }
 
 impl Capture {
-    pub fn new(client: MotisClient, log: SegmentLog, zoom: Zoom, poll_interval: Span) -> Self {
+    pub fn new(client: MotisClient, log: SegmentLog, zoom: Zoom, interval: Span) -> Self {
         Self {
             client,
             details: TripDetailsCache::default(),
             log,
             zoom,
-            poll_interval,
+            interval,
         }
     }
 
     pub async fn capture(
         &mut self,
-        now: DateTime<Utc>,
+        instants: CaptureInstants,
         coverage: &Coverage,
     ) -> Result<Captured, CaptureError> {
-        let half = self.poll_interval.time_delta() / 2;
-        let window = now - half..now + half;
+        let half = self.interval.time_delta() / 2;
+        let window = instants.as_of - half..instants.as_of + half;
         let mut captured = Captured::default();
         let mut kept_segments: Vec<SingleTripSegment> = Vec::new();
         let mut trip_ids: HashSet<TripId> = HashSet::new();
@@ -150,6 +157,10 @@ impl Capture {
             }
         }
         captured.filter_took = filtering.elapsed();
+        captured.realtime = kept_segments
+            .iter()
+            .filter(|kept| kept.segment().real_time)
+            .count();
 
         let resolution = self.details.resolve(&self.client, &trip_ids).await;
         captured.requests.trip = resolution.lookups;
@@ -167,7 +178,7 @@ impl Capture {
         let writing = Instant::now();
         captured.segments = self
             .log
-            .append(now, &kept_segments, &resolution.details)
+            .append(instants, &kept_segments, &resolution.details)
             .await?;
         captured.log_took = writing.elapsed();
 
@@ -203,7 +214,7 @@ fn is_rail(mode: &Mode) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use chrono::TimeDelta;
+    use chrono::{DateTime, TimeDelta, Utc};
     use geo_types::{Coord, polygon};
     use medallion::{Country, Root};
     use medallion_model::{Feed, MotisSource};
@@ -239,7 +250,10 @@ mod tests {
         };
         Capture::new(
             MotisClient::new(&source.base_url),
-            SegmentLog::new(Root::new(store), source.id()),
+            SegmentLog::new(
+                Root::new(store),
+                source.v1_id().expect("a polled source has a v1 id"),
+            ),
             Zoom::default(),
             "10m".parse().expect("a span"),
         )
@@ -268,7 +282,7 @@ mod tests {
         let server = motis().await;
         let store = tempfile::tempdir().expect("tempdir");
         let captured = capture(&server, store.path())
-            .capture(chrono::Utc::now(), coverage)
+            .capture(CaptureInstants::polled(chrono::Utc::now()), coverage)
             .await
             .expect("capture");
         (captured.segments, captured.outside)
@@ -318,11 +332,35 @@ mod tests {
 
         capture(&server, store.path())
             .capture(
-                chrono::Utc::now(),
+                CaptureInstants::polled(chrono::Utc::now()),
                 &whole_country(vec![square(8.0, 49.5, 2.0)]),
             )
             .await
             .expect("capture")
+    }
+
+    #[tokio::test]
+    async fn the_legs_motis_marks_realtime_are_counted_and_give_the_share() {
+        let mut realtime = rail_leg();
+        realtime["realTime"] = serde_json::json!(true);
+        let mut scheduled = rail_leg();
+        scheduled["realTime"] = serde_json::json!(false);
+        let server = motis_serving(&serde_json::json!([realtime, scheduled]).to_string()).await;
+        let store = tempfile::tempdir().expect("tempdir");
+
+        let captured = capture(&server, store.path())
+            .capture(
+                CaptureInstants::polled(chrono::Utc::now()),
+                &whole_country(vec![square(8.0, 49.5, 2.0)]),
+            )
+            .await
+            .expect("capture");
+
+        assert_eq!((captured.segments, captured.realtime), (2, 1));
+        assert_eq!(
+            captured.realtime_share(),
+            Some(RealtimeShare::new(0.5).expect("a share"))
+        );
     }
 
     #[tokio::test]
@@ -366,7 +404,7 @@ mod tests {
 
         let captured = capture(&server, store.path())
             .capture(
-                chrono::Utc::now(),
+                CaptureInstants::polled(chrono::Utc::now()),
                 &whole_country(vec![square(8.0, 49.5, 2.0)]),
             )
             .await
@@ -427,7 +465,10 @@ mod tests {
         ));
 
         let captured = capture(&server, store.path())
-            .capture(chrono::Utc::now(), &around_frankfurt)
+            .capture(
+                CaptureInstants::polled(chrono::Utc::now()),
+                &around_frankfurt,
+            )
             .await
             .expect("capture");
 
@@ -442,11 +483,17 @@ mod tests {
         let mut capture = capture(&server, store.path());
 
         let first = capture
-            .capture(chrono::Utc::now(), &around_frankfurt)
+            .capture(
+                CaptureInstants::polled(chrono::Utc::now()),
+                &around_frankfurt,
+            )
             .await
             .expect("capture");
         let second = capture
-            .capture(chrono::Utc::now(), &around_frankfurt)
+            .capture(
+                CaptureInstants::polled(chrono::Utc::now()),
+                &around_frankfurt,
+            )
             .await
             .expect("capture");
 
@@ -468,7 +515,7 @@ mod tests {
         let now: DateTime<Utc> = "2026-10-17T12:00:00Z".parse().expect("an instant");
 
         capture(&server, store.path())
-            .capture(now, &around_frankfurt)
+            .capture(CaptureInstants::polled(now), &around_frankfurt)
             .await
             .expect("capture");
 
@@ -494,6 +541,48 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_prediction_asks_for_the_trips_within_its_interval_centred_on_its_instant() {
+        let server = motis().await;
+        let store = tempfile::tempdir().expect("tempdir");
+        let around_frankfurt = whole_country(vec![square(8.0, 49.5, 2.0)]);
+        let as_of: DateTime<Utc> = "2026-12-14T08:00:00Z".parse().expect("an instant");
+
+        capture(&server, store.path())
+            .capture(
+                CaptureInstants {
+                    captured_at: "2026-12-10T12:00:00Z".parse().expect("an instant"),
+                    as_of,
+                },
+                &around_frankfurt,
+            )
+            .await
+            .expect("capture");
+
+        let requests = server.received_requests().await.expect("recorded requests");
+        let map_trips = requests
+            .iter()
+            .find(|request| request.url.path() == "/api/v6/map/trips")
+            .expect("a map/trips request");
+        let instant = |name: &str| -> DateTime<Utc> {
+            let (_, value) = map_trips
+                .url
+                .query_pairs()
+                .find(|(key, _)| key == name)
+                .expect(name);
+            DateTime::parse_from_rfc3339(&value)
+                .expect("an RFC 3339 instant")
+                .to_utc()
+        };
+        assert_eq!(
+            (instant("startTime"), instant("endTime")),
+            (
+                "2026-12-14T07:55:00Z".parse().expect("an instant"),
+                "2026-12-14T08:05:00Z".parse().expect("an instant")
+            )
+        );
+    }
+
+    #[tokio::test]
     async fn a_leg_clear_of_the_bounding_box_is_outside() {
         let server = motis().await;
         let store = tempfile::tempdir().expect("tempdir");
@@ -503,7 +592,7 @@ mod tests {
         ));
 
         let captured = capture(&server, store.path())
-            .capture(chrono::Utc::now(), &elsewhere)
+            .capture(CaptureInstants::polled(chrono::Utc::now()), &elsewhere)
             .await
             .expect("capture");
 

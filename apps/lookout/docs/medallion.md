@@ -254,8 +254,8 @@ and a silver copy of them would repeat the selection. This covers upstream refer
 only. Observations in bronze reach gold through silver.
 
 Format: determined by the consumer. Specialised formats are expected at this layer, such as
-[PMTiles](https://docs.protomaps.com/pmtiles/) for live map serving. Polylines are also
-permitted again. Where no specialised format fits, use
+[PMTiles](https://docs.protomaps.com/pmtiles/) for live map serving, its tiles encoded as
+[MapLibre Tile](https://maplibre.org/maplibre-tile-spec/) v1. Polylines are also permitted again. Where no specialised format fits, use
 [GeoArrow 0.2](https://geoarrow.org) for fast export/import, **uncompressed**, since
 compressed GeoArrow is not universally supported by consuming viewers.
 
@@ -689,6 +689,14 @@ and a reader meets them all. A change then has to keep every earlier declaration
 not only the last one's. Not adopted: outside the two cases for a checked newtype, every change
 makes a new version, so the test needs no rules, and no such chain forms. Revisit when new versions for changes no reader can notice cost more
 than those rules would.
+
+**Mapbox Vector Tile for a PMTiles file's tiles.** tippecanoe writes MVT alone, and every vector
+tile reader reads it. MapLibre Tile v1 holds the same data, and costs a conversion of tippecanoe's
+output with `mlt convert`. Its smaller size and faster decoding count for little at the map's size.
+Not adopted, on a preference for MapLibre's community-governed formats over Mapbox's. MapLibre Tile
+v2 is experimental, and no MapLibre renderer reads it. Its per-vertex measure values would hold a
+journey as one line, with each vertex's time as a measure, in place of a layer of sample points.
+Revisit v2 once it is stable and MapLibre reads it.
 
 **A marker for a change of meaning**, a string in the declaration that a person sets to force a new
 version. SQLMesh's `stamp`, Dagster's `code_version`, and Confluent Schema Registry's

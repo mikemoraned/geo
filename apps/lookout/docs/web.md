@@ -119,6 +119,12 @@ there. A sample's values travel as the point's attributes, since a tile rounds a
 to its grid. The tile buffer repeats a sample near a tile's edge in the next tile, so the page
 keeps one sample per position in the journey.
 
+The file's tiles are [MapLibre Tile](https://maplibre.org/maplibre-tile-spec/) v1, a vector tile
+format that stores each geometry and attribute as its own column. The page decodes the tiles it
+reads with [`@maplibre/mlt`](https://github.com/maplibre/maplibre-tile-spec), and MapLibre draws the
+map from the same file, its source declaring `"encoding": "mlt"`. MapLibre GL JS reads that encoding
+from 5.12.0.
+
 On a screen at least 768 CSS px wide, the page also draws the map: the rail and water the
 crossings name, the journey's route, and a dot at the sample last sent, with the element over the
 map's top right. Each journey fits the map to its bounding box. The map can be zoomed and panned,

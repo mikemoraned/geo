@@ -136,7 +136,7 @@ def _(lookout_medallion, pa, pl):
     sessions = pl.DataFrame(
         pa.table(
             lookout_medallion.query_silver(
-                "SELECT session_id, start_date, realtime_percentage FROM train_session_v3",
+                "SELECT session_id, start_date, realtime_percentage FROM train_session_v4",
                 country="DE",
             )
         )
@@ -386,7 +386,7 @@ def _(crossings, lookout_medallion, mo, pa, pl, session_choice):
     mo.stop(session_choice.value is None, mo.md("Choose a session."))
     session_route = pa.table(
         lookout_medallion.query_silver(
-            "SELECT session_id, started_at, ended_at, geometry FROM train_session_v3 "
+            "SELECT session_id, started_at, ended_at, geometry FROM train_session_v4 "
             "WHERE session_id = $session",
             country="DE",
             params={"session": session_choice.value},

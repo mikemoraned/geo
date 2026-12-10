@@ -1,9 +1,10 @@
 # motis
 
 Trains near where a device has been, or across one country or region: poll a Motis server for the
-trips there, keep every answer, and derive from them one row per scheduled leg and one train
-session per trip. `motis_follow_gps` polls around recent GPS fixes, and `motis_track_area` polls
-one country or region, named by its ISO 3166 code, such as `DE` or `DE-TH`.
+trips there, or predict them from its timetable, keep every answer, and derive from them one row
+per scheduled leg and one train session per trip. `motis_follow_gps` polls around recent GPS fixes.
+`motis_poll_area` polls one country or region, named by its ISO 3166 code, such as `DE` or `DE-TH`,
+and `motis_predict_area` predicts one.
 
 [motis.md](../../docs/motis.md) covers what the server and the feed behind it can answer;
 [medallion.md](../../docs/medallion.md) covers the layers the three stages write.
@@ -69,7 +70,9 @@ many it dropped for each reason:
 A train session is named by a UUID v5 of its source and its trip, and carries both ids where a
 recorded session carries its device. It also carries its source's label, such as
 `delfi-2026-10-10.route-shapes`, so a query can keep or leave out the captures of one server
-setup. A source registered without a label, such as Transitous, leaves it null. It leaves out
+setup. A source registered without a label, such as Transitous, leaves it null. Its source's
+method, `polled` or `predicted`, lets a query tell captures of the present from captures the
+timetable answered for another instant. It leaves out
 what only a device reports: altitude, accuracy, speed, heading, and how the recorder opened the
 session.
 
@@ -86,24 +89,39 @@ still captured without those two fields, and is asked about again at the next po
 without exactly one trip is not captured. Each poll reports both kinds of failure, and the poller
 logs them as errors.
 
+## A fall in realtime warns
+
+Each poll logs its realtime share: the share of the legs it captured that Motis marks realtime.
+If a poll's share falls below `--min-realtime-share`, the poller logs a warning. A poll that
+captures no legs has no share, and never warns. Nor does a poll of fewer legs than
+`--min-realtime-legs`, since at night a few trains without realtime decide its share. The poller
+carries on either way, since a server that loses its realtime feed still answers from the timetable.
+
 ## How long a run lasts
 
-A run polls at its start and then every `--poll-interval`, and stops once `--poll-duration` has
-passed. On macOS and Linux, the poller measures both on a clock that stops while the machine
-sleeps. A run therefore counts only time the machine is awake, and lasts its duration plus however
+A poller polls at its start and then every `--sample-interval`, and stops once `--sample-duration`
+has passed. A poll due at the moment the run ends does not run. On macOS and Linux, the poller
+measures both on a clock that stops while the machine sleeps. A run therefore counts only time the machine is awake, and lasts its duration plus however
 long the machine slept. Each sleep also delays every later poll by the sleep's length.
 
 A poll that fails, on a full disk or an unreachable server, moves neither the end of the run nor
 any later poll. The poller logs the error and writes no file for that poll.
 
+A predictor asks about one window every `--sample-interval` from `--from`, back to back, until the
+windows cover `--sample-duration`. A duration ending partway through a window takes that whole
+window. It asks for each window as soon as the one before is written, and stops after the last. A
+prediction that fails is logged, and the predictor carries on with the next window. It checks no
+realtime floor, since a prediction asks the timetable.
+
 ## The client
 
 The client is generated at build time from `openapi.json`, the API spec of the Motis version
-[`tools/motis-server`](../../../../tools/motis-server/Justfile) pins. After a Motis upgrade,
+[`tools/motis-server`](../../../../tools/motis-server/motis.just) pins. After a Motis upgrade,
 `just motis-openapi` fetches the matching spec, and the next build regenerates the client from it.
 
 ## Testing against a server
 
 One test drives a poll against a live Motis server at the default base URL, and one against a
 mock; their names decide which profile runs which, as `.config/nextest.toml` sets out.
-[`tools/motis-server`](../../../../tools/motis-server/Justfile) brings a server up.
+[`tools/motis-server/de`](../../../../tools/motis-server/de/Justfile) brings a German server up,
+which the live test needs.

@@ -31,12 +31,13 @@ it. The row type beside the dataset's spec gives its columns, and
 
 ### Landing
 
-#### `motis_poll_v2`
+#### `motis_poll_v3`
 
-What one poll of a Motis server saw: each leg, with its polyline as the server sent it. A poll
-lands here first, and a drain moves it into [`motis_segment_v3`](#motis_segment_v3) and
-[`motis_polyline_v2`](#motis_polyline_v2). [motis.md](../../docs/motis.md#a-capture-names-the-server-that-answered-it)
-describes the drain.
+What one capture of a Motis server saw, polled or predicted: each leg, with its polyline as the
+server sent it, the instant the capture ran, and the instant it asked about. A capture lands here
+first, and a drain moves it into
+[`motis_segment_v4`](#motis_segment_v4) and [`motis_polyline_v2`](#motis_polyline_v2).
+[motis.md](../../docs/motis.md#a-capture-names-the-server-that-answered-it) describes the drain.
 
 ### Bronze
 
@@ -64,17 +65,18 @@ What a device said about itself as recording began: its type, its platform, and 
 system. The report also starts a session, as
 [recorder](../recorder/README.md#what-starts-a-session) describes.
 
-#### `motis_source_v4`
+#### `motis_source_v5`
 
-Each Motis server setup a capture came from: the server, its version, its feed, its area, and a
-label. A capture names its source, so every train says which server answered for it.
-[motis.md](../../docs/motis.md#a-capture-names-the-server-that-answered-it) describes what makes
-one setup a new source.
+Each Motis server setup a capture came from: the server, its version, its feed, its area, a label,
+and its method, polled or predicted. A capture names its source, so every train says which server
+answered for it. [motis.md](../../docs/motis.md#a-capture-names-the-server-that-answered-it)
+describes what makes one setup a new source, and the two versions of a source's id.
 
-#### `motis_segment_v3`
+#### `motis_segment_v4`
 
-Every leg each poll saw, repeats included, with its path as a polyline id. Polls overlap, so one
-leg appears many times here. [`train_segment_v4`](#train_segment_v4) collapses the repeats.
+Every leg each poll saw, repeats included, with its path as a polyline id, and both the instant the
+poll ran and the instant it asked about. Polls overlap, so one leg appears many times here.
+[`train_segment_v4`](#train_segment_v4) collapses the repeats.
 
 #### `motis_polyline_v2`
 
@@ -128,14 +130,20 @@ sets out what makes two captures one leg.
 
 #### `train_session_v3`
 
+A train's trip, shaped as a [recorded session](#session_v3) is, as derived before a session
+carried its source's method. [`train_session_v4`](#train_session_v4) takes its place.
+
+#### `train_session_v4`
+
 A train's trip, shaped as a [recorded session](#session_v3) is, so whatever replays a recorded
 session replays a train too. One trip from one source is one session. Its realtime percentage says
-how much of it places the train where it was, rather than where it was planned to be.
-[motis](../motis/README.md#a-train-as-a-session) describes the derivation.
+how much of it places the train where it was, rather than where it was planned to be. Its source's
+label and method say which server setup captured it, and whether the captures were polled or
+predicted. [motis](../motis/README.md#a-train-as-a-session) describes the derivation.
 
 #### `train_session_sample_v3`
 
-The positions of a [train session](#train_session_v3), as a device on board would have recorded
+The positions of a [train session](#train_session_v4), as a device on board would have recorded
 them. They stand in for the vehicle positions that
 [no German open feed provides](../../docs/motis.md#there-is-no-vehicle-position-from-any-german-open-feed).
 Each says whether it was placed at a stop or along the leg's shape, and whether its time is
@@ -157,7 +165,7 @@ states the rule that decides a pass, and its known failure.
 
 #### `train_session_crossing_v1`
 
-The ground truth for [train sessions](#train_session_v3), which an evaluation scores a predictor
+The ground truth for [train sessions](#train_session_v4), which an evaluation scores a predictor
 against. [session_crossings](../session_crossings/README.md#train-sessions) describes how it
 differs from a recorded session's.
 

@@ -68,9 +68,9 @@ def test_a_run_written_again_is_refused(store):
 
 
 def test_a_dataset_gold_does_not_hold_is_refused(store):
-    with pytest.raises(ValueError, match="no gold dataset named `train_session_v3`"):
+    with pytest.raises(ValueError, match="no gold dataset named `train_session_v4`"):
         lookout_medallion.write_gold(
-            "train_session_v3",
+            "train_session_v4",
             transition_table(["session-a"]),
             run_date="2026-11-06",
             run_id="00000000-0000-0000-0000-000000000001",

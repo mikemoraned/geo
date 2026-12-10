@@ -12,7 +12,7 @@ use domain::Span;
 use medallion::Root;
 use motis::capture::{Capture, Captured, Coverage};
 use motis::client::MotisClient;
-use motis::landing::SegmentLog;
+use motis::landing::{CaptureInstants, SegmentLog};
 use motis::near_gps::NearGps;
 use motis::zoom::Zoom;
 use shared::{Accel, AccelReading, Message, V1Message};
@@ -94,7 +94,12 @@ async fn recent_gps_names_the_area_whose_motis_segments_are_logged_docker() {
     );
     let mut capture = Capture::new(
         MotisClient::new(&Url::parse(&motis.uri()).expect("a URL")),
-        SegmentLog::new(Root::new(store.path()), common::local_source().id()),
+        SegmentLog::new(
+            Root::new(store.path()),
+            common::local_source()
+                .v1_id()
+                .expect("a polled source has a v1 id"),
+        ),
         Zoom::default(),
         "10m".parse().expect("a span"),
     );
@@ -103,7 +108,7 @@ async fn recent_gps_names_the_area_whose_motis_segments_are_logged_docker() {
     assert_eq!((seen.ingested, seen.positions), (3, 3));
     let area = seen.area.expect("an area around recent GPS");
     let captured = capture
-        .capture(now, &Coverage::bbox(area))
+        .capture(CaptureInstants::polled(now), &Coverage::bbox(area))
         .await
         .expect("capture");
 

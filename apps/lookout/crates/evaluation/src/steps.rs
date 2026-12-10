@@ -5,7 +5,7 @@ use domain::{CoordinateError, Precision, SessionId};
 use medallion::{Country, QueryError, Root};
 use medallion_model::{
     EvaluationOutcomeRowV2, EvaluationSessionRowV3, EvaluationSkewRowV2, EvaluationSplitRowV1,
-    EvaluationSummaryRowV3, EvaluationTransitionRowV1, FloatType, TrainSessionRowV3,
+    EvaluationSummaryRowV3, EvaluationTransitionRowV1, FloatType, TrainSessionRowV4,
 };
 use predictor::{
     Alerting, AlertingBeyondWatching, CrowFlies, LastMove, LightCone, OnlineDetector, Radii,
@@ -73,7 +73,7 @@ pub struct ReplayResults {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct EvaluationResults {
-    pub picked: Vec<TrainSessionRowV3>,
+    pub picked: Vec<TrainSessionRowV4>,
     pub transitions: Vec<EvaluationTransitionRowV1>,
     pub skew: Option<EvaluationSkewRowV2>,
     pub outcomes: Vec<EvaluationOutcomeRowV2>,

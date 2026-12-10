@@ -19,7 +19,7 @@ use geo_types::Point;
 use medallion::Country;
 use medallion_model::{
     EvaluationEpisodeRowV1, EvaluationOutcomeRowV2, EvaluationOutcomeRowV3, EvaluationSessionRowV3,
-    EvaluationTransitionRowV1, FloatType, TrainSessionRowV3,
+    EvaluationTransitionRowV1, FloatType, TrainSessionRowV4,
 };
 use py_common::{
     query_error, root_or_default, rows_of, run_error, runtime, runtime_error, table_of, value_error,
@@ -335,7 +335,7 @@ impl ScoredSplit {
 /// Pick `sessions` train sessions of `country` at random under `seed`, as an Arrow table.
 ///
 /// The pick keeps the sessions whose `realtime_percentage` is at least `realtime_at_least`, and
-/// returns them in order of `session_id`, with the columns of silver `train_session_v3` other than
+/// returns them in order of `session_id`, with the columns of silver `train_session_v4` other than
 /// its geometry. One seed picks the same sessions from the same store on every run. `root`
 /// defaults to the store in the repo the caller is working in.
 ///
@@ -377,7 +377,7 @@ fn session_rows(
     root: Option<PathBuf>,
 ) -> PyResult<PyTable> {
     let country = country.parse::<Country>().map_err(value_error)?;
-    let picked = rows_of::<TrainSessionRowV3>(picked)?;
+    let picked = rows_of::<TrainSessionRowV4>(picked)?;
     let split = split.map(|split| split.split.clone());
     let root = root_or_default(root)?;
 
@@ -685,7 +685,7 @@ fn record<'py>(
         bootstrap: bootstrap.bootstrap,
         split: split.map(|split| split.split.clone()),
     };
-    let picked = rows_of::<TrainSessionRowV3>(picked)?;
+    let picked = rows_of::<TrainSessionRowV4>(picked)?;
     let code = CodeVersion::new(BUILD_CODE_VERSION).map_err(value_error)?;
     let root = root_or_default(root)?;
 

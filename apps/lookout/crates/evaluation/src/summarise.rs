@@ -248,7 +248,7 @@ mod tests {
     use domain::{CrossingCompact, CrossingCompactId, CrossingId, Sample, Span};
     use itertools::Itertools;
     use medallion::Row;
-    use medallion_model::{TrainSessionCrossingRowV1, TrainSessionRowV3};
+    use medallion_model::{TrainSessionCrossingRowV1, TrainSessionRowV4};
     use proptest::prelude::*;
 
     use super::*;
@@ -266,11 +266,11 @@ mod tests {
 
     fn lasting(name: &str, seconds: i64) -> EvaluationSessionRowV3 {
         session_rows(
-            &[TrainSessionRowV3 {
+            &[TrainSessionRowV4 {
                 session_id: session(name),
                 started_at: instant(0),
                 ended_at: instant(seconds),
-                ..TrainSessionRowV3::example()
+                ..TrainSessionRowV4::example()
             }],
             &[],
         )

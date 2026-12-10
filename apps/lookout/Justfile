@@ -213,19 +213,39 @@ bronze-record *args:
 
 # Poll Motis for trips near recent GPS into landing for a duration such as 1h, redis URL from 1Password.
 landing-poll-motis duration *args:
-    op run --env-file=deploy/lookout.env -- cargo run --release -p motis --bin motis_follow_gps -- --feed local --poll-duration {{duration}} {{args}}
+    op run --env-file=deploy/lookout.env -- cargo run --release -p motis --bin motis_follow_gps -- --feed local --sample-duration {{duration}} {{args}}
 
 # Capture every train in Thuringia from Transitous into landing, every 10 minutes for a duration such as 1h.
 landing-poll-transitous duration *args:
-    cargo run --release -p motis --bin motis_track_area -- --motis-url https://api.transitous.org --feed transitous --country DE --region DE-TH --poll-interval 10m --poll-duration {{duration}} {{args}}
+    cargo run --release -p motis --bin motis_poll_area -- --motis-url https://api.transitous.org --feed transitous --country DE --region DE-TH --sample-interval 10m --sample-duration {{duration}} {{args}}
 
 # Capture every train in Thuringia from the local Motis server into landing, every 10 minutes for a duration such as 2h. The label names the DELFI build and the setup, such as delfi-2026-10-12.plain.
 landing-poll-local-area label duration *args:
-    cargo run --release -p motis --bin motis_track_area -- --feed local --label {{label}} --country DE --region DE-TH --poll-interval 10m --poll-duration {{duration}} {{args}}
+    cargo run --release -p motis --bin motis_poll_area -- --feed local --label {{label}} --country DE --region DE-TH --sample-interval 10m --sample-duration {{duration}} {{args}}
 
 # Capture every train in Germany from the local Motis server into landing, every 10 minutes for a duration such as 1d. The label names the DELFI build and the setup, such as delfi-2026-10-10.route-shapes.within.
 landing-poll-local-de label duration *args:
-    cargo run --release -p motis --bin motis_track_area -- --feed local --label {{label}} --country DE --poll-interval 10m --poll-duration {{duration}} {{args}}
+    cargo run --release -p motis --bin motis_poll_area -- --feed local --label {{label}} --country DE --sample-interval 10m --sample-duration {{duration}} {{args}}
+
+# Capture every train in Scotland from the local UK Motis server into landing, every 10 minutes for a duration such as 4h. The label names the gb-transit build and the setup, such as gb-transit-2026-12-08.route-shapes.
+landing-poll-local-gb-sct label duration *args:
+    BUILD_GIT_HASH={{git_hash}} cargo run --release -p motis --bin motis_poll_area -- --motis-url http://127.0.0.1:10001 --feed local --label {{label}} --country GB --region GB-SCT --sample-interval 10m --sample-duration {{duration}} {{args}}
+
+# Capture every train in Scotland from Transitous into landing, every 10 minutes for a duration such as 4h.
+landing-poll-transitous-gb-sct duration *args:
+    BUILD_GIT_HASH={{git_hash}} cargo run --release -p motis --bin motis_poll_area -- --motis-url https://api.transitous.org --feed transitous --country GB --region GB-SCT --sample-interval 10m --sample-duration {{duration}} {{args}}
+
+# Capture every train in Scotland from the local UK Motis server and from Transitous at once, for a duration such as 2h, to compare the two. The label names the local server's gb-transit build and setup.
+[parallel]
+landing-poll-side-by-side-gb-sct label duration: (landing-poll-local-gb-sct label duration) (landing-poll-transitous-gb-sct duration)
+
+# Capture every train in Great Britain from the local UK Motis server into landing, every 10 minutes for a duration such as 1d. The label names the gb-transit build and the setup, such as gb-transit-2026-12-08.route-shapes.
+landing-poll-local-gb label duration *args:
+    BUILD_GIT_HASH={{git_hash}} cargo run --release -p motis --bin motis_poll_area -- --motis-url http://127.0.0.1:10001 --feed local --label {{label}} --country GB --sample-interval 10m --sample-duration {{duration}} {{args}}
+
+# Predict every train in Great Britain from the local UK Motis server's timetable into landing, in 10-minute windows from an instant such as 2026-12-14T00:00:00Z for a duration such as 1d. The label names the gb-transit build and the setup, such as gb-transit-2026-12-08.route-shapes.
+landing-predict-local-gb label from duration *args:
+    BUILD_GIT_HASH={{git_hash}} cargo run --release -p motis --bin motis_predict_area -- --motis-url http://127.0.0.1:10001 --feed local --label {{label}} --country GB --from {{from}} --sample-interval 10m --sample-duration {{duration}} {{args}}
 
 # Move Motis polls from landing into bronze.
 bronze-promote-motis-landing *args:
@@ -245,7 +265,7 @@ silver-init *args:
     just silver-motis-ingest {{args}}
     just silver-crossings {{args}}
 
-# Derive silver `train_segment_v4`, `train_session_v3`, and `train_session_sample_v3` from the bronze motis capture log.
+# Derive silver `train_segment_v4`, `train_session_v4`, and `train_session_sample_v3` from the bronze motis capture log.
 silver-motis-ingest *args:
     cargo run --release -p motis --bin motis_ingest -- {{args}}
 

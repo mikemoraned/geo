@@ -5,6 +5,7 @@ mod episode;
 mod evaluation;
 mod gers;
 mod gold;
+mod landing;
 mod motis;
 mod motis_source;
 mod overture;
@@ -34,15 +35,17 @@ pub use evaluation::{
 };
 pub use gers::{GersId, NotAGersId};
 pub use gold::{GoldTargetError, gold_target};
+pub use landing::{NoSuchLandingDataset, landing_dataset};
 pub use motis::{
-    AgencyId, EmptyAgencyId, EmptyStopId, EmptyTripId, MOTIS_POLL_V2, MOTIS_POLYLINE_V2,
-    MOTIS_SEGMENT_V3, MotisPollRowV2, MotisPolylineRowV2, MotisSegmentRowV3, NotAPolylineId,
+    AgencyId, EmptyAgencyId, EmptyStopId, EmptyTripId, MOTIS_POLL_V3, MOTIS_POLYLINE_V2,
+    MOTIS_SEGMENT_V4, MotisPollRowV3, MotisPolylineRowV2, MotisSegmentRowV4, NotAPolylineId,
     NotAnEncodedPolyline, Polyline, PolylineId, RailMode, StopId, TRAIN_SEGMENT_V4,
     TrainSegmentRowV4, TripId, UnencodablePoints,
 };
 pub use motis_source::{
-    Area, Feed, Label, MOTIS_SOURCE_V4, MotisBaseUrl, MotisSource, MotisSourceId, MotisSourceRowV4,
-    MotisVersion, NotALabel, NotAMotisBaseUrl, NotAMotisVersion, UnknownFeed,
+    Area, CaptureMethod, Feed, Label, MOTIS_SOURCE_V5, MotisBaseUrl, MotisSource, MotisSourceId,
+    MotisSourceRowV5, MotisVersion, NotALabel, NotAMotisBaseUrl, NotAMotisVersion, NotAV1Source,
+    UnknownFeed,
 };
 pub use overture::{
     DIVISION_ID, EXTRACT_MANIFEST_V3, ExtractId, ExtractManifestRowV3, OVERTURE_EXTRACT,
@@ -56,23 +59,24 @@ pub use telemetry::{
     GpsReadingRowV2, RAW_SAMPLE, RawSampleRow,
 };
 pub use train_session::{
-    GeometrySource, TRAIN_SESSION_SAMPLE_V3, TRAIN_SESSION_V3, TrainSessionRowV3,
-    TrainSessionSamplePositionV3, TrainSessionSampleRowV3, train_session_id,
+    GeometrySource, TRAIN_SESSION_SAMPLE_V3, TRAIN_SESSION_V3, TRAIN_SESSION_V4, TrainSessionRowV3,
+    TrainSessionRowV4, TrainSessionSamplePositionV3, TrainSessionSampleRowV3, train_session_id,
 };
 
-pub const ALL: [DatasetInfo; 27] = [
+pub const ALL: [DatasetInfo; 28] = [
     RAW_SAMPLE.info(),
     GPS_READING_V2.info(),
     ACCEL_READING_V2.info(),
     DEVICE_SESSION_V2.info(),
-    MOTIS_POLL_V2.info(),
-    MOTIS_SEGMENT_V3.info(),
+    MOTIS_POLL_V3.info(),
+    MOTIS_SEGMENT_V4.info(),
     MOTIS_POLYLINE_V2.info(),
-    MOTIS_SOURCE_V4.info(),
+    MOTIS_SOURCE_V5.info(),
     TRAIN_SEGMENT_V4.info(),
     SESSION_V3.info(),
     SESSION_SAMPLE_V3.info(),
     TRAIN_SESSION_V3.info(),
+    TRAIN_SESSION_V4.info(),
     TRAIN_SESSION_SAMPLE_V3.info(),
     WATER_CROSSING_V2.info(),
     SESSION_CROSSING_V3.info(),
@@ -140,6 +144,7 @@ mod tests {
                 "train_session_crossing_v1",
                 "train_session_sample_v3",
                 "train_session_v3",
+                "train_session_v4",
                 "water_crossing_v2"
             ]
         );
@@ -213,14 +218,15 @@ mod tests {
         check_rows_of::<GpsReadingRowV2>();
         check_rows_of::<AccelReadingRowV2>();
         check_rows_of::<DeviceSessionRowV2>();
-        check_rows_of::<MotisSegmentRowV3>();
-        check_rows_of::<MotisPollRowV2>();
+        check_rows_of::<MotisSegmentRowV4>();
+        check_rows_of::<MotisPollRowV3>();
         check_rows_of::<MotisPolylineRowV2>();
-        check_rows_of::<MotisSourceRowV4>();
+        check_rows_of::<MotisSourceRowV5>();
         check_rows_of::<TrainSegmentRowV4>();
         check_rows_of::<SessionRowV3>();
         check_rows_of::<SessionSampleRowV3>();
         check_rows_of::<TrainSessionRowV3>();
+        check_rows_of::<TrainSessionRowV4>();
         check_rows_of::<TrainSessionSampleRowV3>();
         check_rows_of::<WaterCrossingRowV2>();
         check_rows_of::<SessionCrossingRowV3>();

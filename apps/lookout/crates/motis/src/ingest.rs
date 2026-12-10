@@ -4,7 +4,7 @@ use medallion::{
     ZonedGeometry,
 };
 use medallion_model::{
-    MOTIS_POLYLINE_V2, MOTIS_SEGMENT_V3, MotisPolylineRowV2, MotisSourceId, PolylineId, RailMode,
+    MOTIS_POLYLINE_V2, MOTIS_SEGMENT_V4, MotisPolylineRowV2, MotisSourceId, PolylineId, RailMode,
     TrainSegmentRowV4, TripId,
 };
 use serde::{Deserialize, Serialize};
@@ -154,13 +154,13 @@ async fn ingest_in_writes_of(
 pub(crate) async fn captured(root: &Root) -> Result<Captured, IngestError> {
     let query = Query::new(root.clone());
     if !query
-        .register_if_present(MOTIS_SEGMENT_V3, MOTIS_SEGMENT_V3.name)
+        .register_if_present(MOTIS_SEGMENT_V4, MOTIS_SEGMENT_V4.name)
         .await?
     {
         return Ok(Captured::default());
     }
     query.register_by_name(MOTIS_POLYLINE_V2).await?;
-    let table = MOTIS_SEGMENT_V3.name;
+    let table = MOTIS_SEGMENT_V4.name;
     let read = query
         .count(&format!("SELECT COUNT(*) AS count FROM {table}"))
         .await? as usize;
@@ -323,17 +323,17 @@ mod tests {
     use arrow::array::RecordBatch;
     use chrono::{DateTime, TimeZone, Utc};
     use medallion::{GEOMETRY, PROJECTED_GEOMETRY, Projector, Row};
-    use medallion_model::{Feed, MotisPollRowV2, MotisSegmentRowV3, Polyline};
+    use medallion_model::{Feed, MotisPollRowV3, MotisSegmentRowV4, Polyline};
 
     use super::*;
-    use crate::landing::SegmentLog;
+    use crate::landing::{CaptureInstants, SegmentLog};
     use crate::landing_to_bronze_promotion::{promote, write_polls};
     use crate::testing::{
-        CaptureLog, Nowhere, PretendEastOfGreenwichIsGermany, germany, regional_trips, source,
+        CaptureLog, Nowhere, PretendEastOfGreenwichIsGermany, germany, regional_trips, source_id,
     };
 
     fn log(root: &Root) -> CaptureLog {
-        CaptureLog::new(root.clone(), source(Feed::Local).id())
+        CaptureLog::new(root.clone(), source_id(Feed::Local))
     }
 
     async fn sources_derived(root: &Root) -> Vec<String> {
@@ -399,11 +399,15 @@ mod tests {
     }
 
     async fn promote_polls(root: &Root, polls: &[DateTime<Utc>], segments: Vec<TripSegment>) {
-        let log = SegmentLog::new(root.clone(), source(Feed::Local).id());
+        let log = SegmentLog::new(root.clone(), source_id(Feed::Local));
         for captured_at in polls {
-            log.append(*captured_at, &one_trip_each(segments.clone()), &Map::new())
-                .await
-                .expect("land a poll");
+            log.append(
+                CaptureInstants::polled(*captured_at),
+                &one_trip_each(segments.clone()),
+                &Map::new(),
+            )
+            .await
+            .expect("land a poll");
         }
         promote(root, Utc.with_ymd_and_hms(2026, 7, 27, 0, 0, 0).unwrap())
             .await
@@ -416,8 +420,12 @@ mod tests {
         let root = Root::new(tmp.path());
         let captured_at = Utc.with_ymd_and_hms(2026, 7, 26, 14, 0, 0).unwrap();
         promote_polls(&root, &[captured_at], regional_trips()).await;
-        SegmentLog::new(root.clone(), source(Feed::Local).id())
-            .append(captured_at, &one_trip_each(regional_trips()), &Map::new())
+        SegmentLog::new(root.clone(), source_id(Feed::Local))
+            .append(
+                CaptureInstants::polled(captured_at),
+                &one_trip_each(regional_trips()),
+                &Map::new(),
+            )
             .await
             .expect("land the poll again");
         promote(&root, Utc.with_ymd_and_hms(2026, 7, 28, 0, 0, 0).unwrap())
@@ -461,8 +469,8 @@ mod tests {
     async fn a_segment_whose_polyline_bronze_lacks_is_refused() {
         let tmp = tempfile::tempdir().expect("tempdir");
         let root = Root::new(tmp.path());
-        let segment = MotisSegmentRowV3::example();
-        root.rows_of::<MotisSegmentRowV3>()
+        let segment = MotisSegmentRowV4::example();
+        root.rows_of::<MotisSegmentRowV4>()
             .on_date(segment.captured_at.date_naive())
             .expect("partition")
             .append_rows(segment.captured_at, std::slice::from_ref(&segment))
@@ -736,11 +744,11 @@ mod tests {
             )
             .await
             .expect("append poll");
-        let lacking_its_polyline = MotisSegmentRowV3 {
+        let lacking_its_polyline = MotisSegmentRowV4 {
             departure: leg_on(23).departure,
-            ..MotisSegmentRowV3::example()
+            ..MotisSegmentRowV4::example()
         };
-        root.rows_of::<MotisSegmentRowV3>()
+        root.rows_of::<MotisSegmentRowV4>()
             .on_date(captured_at.date_naive())
             .expect("partition")
             .append_rows(captured_at, &[lacking_its_polyline])
@@ -883,13 +891,13 @@ mod tests {
         assert_eq!(ferries, 0);
     }
 
-    async fn refusal_of(blank: impl FnOnce(&mut MotisPollRowV2)) -> String {
+    async fn refusal_of(blank: impl FnOnce(&mut MotisPollRowV3)) -> String {
         let tmp = tempfile::tempdir().expect("tempdir");
         let root = Root::new(tmp.path());
         let captured_at = Utc.with_ymd_and_hms(2026, 7, 26, 14, 0, 0).unwrap();
         let mut row = poll_row(
-            source(Feed::Local).id(),
-            captured_at,
+            source_id(Feed::Local),
+            CaptureInstants::polled(captured_at),
             &one_trip(regional_trips().remove(0)),
             &Map::new(),
         )
@@ -984,7 +992,7 @@ mod tests {
     fn leg_naming(polyline: &Polyline) -> Leg {
         Leg {
             segment: TrainSegmentRowV4 {
-                source_id: source(Feed::Local).id(),
+                source_id: source_id(Feed::Local),
                 trip_id: TripId::new("a trip").expect("a trip id"),
                 route_name: None,
                 train_number: None,
@@ -1059,7 +1067,7 @@ mod tests {
 
         assert_eq!(
             sources_derived(&root).await,
-            [source(Feed::Local).id().to_string()]
+            [source_id(Feed::Local).to_string()]
         );
     }
 
@@ -1072,7 +1080,7 @@ mod tests {
             .append(at, &one_trip_each(regional_trips()), &Map::new())
             .await
             .expect("append poll");
-        CaptureLog::new(root.clone(), source(Feed::Transitous).id())
+        CaptureLog::new(root.clone(), source_id(Feed::Transitous))
             .append(
                 at + chrono::Duration::seconds(1),
                 &one_trip_each(regional_trips()),

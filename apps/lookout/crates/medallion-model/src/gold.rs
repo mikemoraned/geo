@@ -94,7 +94,7 @@ mod tests {
     #[test]
     fn a_name_no_gold_dataset_has_is_refused() {
         assert!(matches!(
-            gold_target("train_session_v3"),
+            gold_target("train_session_v4"),
             Err(GoldTargetError::NoSuchDataset { .. })
         ));
     }

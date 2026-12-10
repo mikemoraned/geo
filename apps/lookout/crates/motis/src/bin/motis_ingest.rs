@@ -9,7 +9,7 @@ use motis::train_sessions::derive_train_sessions;
 
 #[derive(Parser)]
 #[command(
-    about = "Derive the silver train_segment_v4, train_session_v3 and train_session_sample_v3 datasets from the bronze motis capture log"
+    about = "Derive the silver train_segment_v4, train_session_v4 and train_session_sample_v3 datasets from the bronze motis capture log"
 )]
 struct Args {
     #[command(flatten)]

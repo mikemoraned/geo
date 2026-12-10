@@ -18,9 +18,12 @@ telemetry datasets — the verbatim payload alongside the readings interpreted f
 draining is destructive, so what has not been drained is the only copy.
 
 The other two bronze writers pull rather than receive. A Motis poller queries a Motis server,
-either for trains near recently logged positions or for every train in one country or region. It
-appends each poll to a capture log; see [motis.md](motis.md). Polls overlap, so the same scheduled leg is captured many times over — a
-capture is what one poll saw, and collapsing those into one row per leg is silver's work.
+either for trains near recently logged positions or for every train in one country or region. A
+Motis predictor asks the server's timetable about every train in one country or region over a span
+of time, one window after another. Each appends every capture to a capture log; see
+[motis.md](motis.md). A train runs through many captures, so the same scheduled leg is captured
+many times over. A capture is what one poll or prediction saw, and collapsing those into one row
+per leg is silver's work.
 `extract` takes point-in-time Overture extracts of a country's rail, water, and administrative
 divisions; see [overture.md](overture.md). A store commonly holds the manifest rather than the
 rows, so filling bronze in takes every extract the manifest records, each from the release its own
@@ -34,18 +37,18 @@ produces, so any of them can be re-run over unchanged input to the same result.
 
 ```
 bronze telemetry       ──sessionise──────▶ session_v3, session_sample_v3
-bronze motis log       ──motis_ingest────▶ train_segment_v4, train_session_v3,
+bronze motis log       ──motis_ingest────▶ train_segment_v4, train_session_v4,
                                            train_session_sample_v3
 bronze overture        ──notebook────────▶ water_crossing_v2
 session_v3 + crossings ──match_crossings─▶ session_crossing_v3
-train_session_v3 +
+train_session_v4 +
   crossings            ──match_crossings─▶ train_session_crossing_v1
 water_crossing_v2      ──pack_crossings──▶ gold crossings.pointset, crossings.json
 session_crossing_v3 +
   session_sample_v3 +
   water_crossing_v2 +
   bronze overture      ──pack_map────────▶ gold map.pmtiles
-train_session_v3 +
+train_session_v4 +
   train_session_sample_v3 +
   train_session_crossing_v1 +
   water_crossing_v2 +

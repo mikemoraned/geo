@@ -2,7 +2,7 @@
 
 What the Motis server and the feed behind it can and cannot answer: the properties of the
 external system, rather than of whatever asks it. Two servers answer here: Transitous, a public
-service, and the local server, which [`tools/motis-server`](../../../tools/motis-server/Justfile)
+service, and the local server, which [`tools/motis-server/de`](../../../tools/motis-server/de/Justfile)
 sets up and runs.
 
 ## There is no vehicle position, from any German open feed
@@ -57,7 +57,7 @@ DELFI's GTFS-RT, which Mobilithek publishes under CC-BY-SA. One snapshot holds 4
 [Transitous](https://transitous.org) runs Motis as a public service, at
 `https://api.transitous.org`, on volunteers' servers. For Germany it answers from DELFI, with
 DELFI's realtime feed, as the local server in
-[`tools/motis-server`](../../../tools/motis-server/Justfile) does. Both servers compute rail shapes
+[`tools/motis-server/de`](../../../tools/motis-server/de/Justfile) does. Both servers compute rail shapes
 and load the same train-name script. Transitous differs from the local server in two ways:
 
 - **Realtime adds forecasts.** It adds DELFI's SIRI ET forecasts to the trip updates. Motis accepts
@@ -124,6 +124,23 @@ One import of Germany, reusing its street graph, geocoding, and tiles, measures:
 
 Over Thuringia, a regional leg then holds a median of 140 points and a high-speed leg 1,812.
 
+An import of Great Britain, from gb-transit's National Rail timetable with rail alone, measures:
+
+| Measure | Value |
+| --- | --- |
+| Timetable, street graph, matching, and `route_shapes` steps | 1 minute 24 seconds, peak resident set 9.3 GB, peak memory footprint 4.2 GB |
+| Geocoding and tiles steps | 2 minutes 10 seconds, peak resident set 8.2 GB, peak memory footprint 5.8 GB |
+| Timetable step | 2.6 seconds |
+| Street graph step | 46 seconds |
+| Matching and `route_shapes` steps | 35 seconds |
+| Geocoding steps | 50 seconds |
+| Tiles step | 1 minute 19 seconds |
+| Data directory | 7.9 GiB: tiles 3.5 GiB, street graph 2.4 GiB, geocoding 971 MB, computed shapes 933 MB, timetable 75 MB, way matches 33 MB |
+| Trips | 230,302 |
+| Routes matched | 20,491 |
+| Segments routed | 235,833 |
+| Segments beelined | 1 |
+
 A computed shape is a model of the track, built from stop positions and OSM, rather than a record of
 where the train ran. Two of its errors change which crossings a leg passes:
 
@@ -162,11 +179,22 @@ One `map/trips` request over Germany's bounding box, at zoom 8 and a ten-minute 
 7.1 MB in 0.23 s from the local server. Measured once, at 09:00 on a weekday: 7,146 legs from 2,939
 trips, 3,594 of the legs rail. A poll covering the country therefore needs no tiling.
 
-## A poll asks for its own interval
+## A capture asks for its own interval
 
 `map/trips` takes a time window beside the bounding box, and returns the legs running within it.
-Each poll asks for a window as wide as the interval between polls, centred on the poll's instant.
-Consecutive polls therefore cover time with no gap and no overlap.
+The window can lie in the past or the future, and the server's timetable answers it. A capture asks
+for a window as wide as the interval between captures, centred on its instant, so consecutive
+captures cover time with no gap and no overlap.
+
+A capture is polled or predicted:
+
+- **A poll** asks about the instant it runs, and runs once every interval.
+- **A prediction** asks about a series of instants from a given start, one interval apart, one
+  after another without waiting. Without a realtime feed, a server answers a prediction as it would
+  have answered a poll at that instant, so a day of predictions takes minutes rather than a day.
+
+A captured leg records two instants: `captured_at`, when its request ran, and `as_of`, the centre
+of the window it asked about. For a poll the two are the same.
 
 ## `map/trips` answers a bounding box, not an area
 
@@ -237,6 +265,16 @@ fills that array with exactly one trip: v2.11.3 builds each segment in `src/rail
 single `TripInfo`. Of 2,432 rail segments in one country-wide response, every one carried one
 trip. A segment carrying none, or several, is therefore an error rather than a choice.
 
+## A leg's realtime flag narrowed in v2.11.4
+
+Up to v2.11.3, a leg's `realTime` states that realtime data exists about the leg. From v2.11.4, it
+states that its departure or its arrival has a realtime time. A time counts only if Motis gives it
+neither the reason `NO_RT_DATA` nor `INCONSISTENT_RT`. The second covers a time Motis changed
+itself, such as an update it could not match to one trip. Each stop of a leg now carries
+`departureTimestampReason` and `arrivalTimestampReason` as well. A capture under v2.11.4 can
+therefore mark fewer legs realtime than one under v2.11.3 from the same feed.
+([motis#1616](https://github.com/motis-project/motis/pull/1616))
+
 ## A leg's identity is its source, trip, departure stop, and scheduled departure
 
 A leg is identified by the source that captured it, its trip id, the stop it departs, and its
@@ -264,6 +302,8 @@ fields describe a source:
 - the area captured, if any: a country, an optional region, and the Overture release the area's
   outline came from
 - an optional label
+- its method: `polled`, when each capture asks the server about the instant it runs, or
+  `predicted`, when a capture asks about another instant, which the server's timetable answers
 
 A country is recorded as its ISO 3166-1 alpha-2 code, such as `DE`. The code is not checked against
 the countries the store defines, so a source naming a country the store has no zone for still reads.
@@ -272,20 +312,30 @@ Overture division id, which joins to the extract, and its name, for a reader. Th
 two setups of one server that the other fields cannot, such as two DELFI builds. It holds lowercase
 letters and digits, with a single `-` or `.` between words, such as `gtfs.de` or `delfi-2026-10-12`.
 
-The id is a UUID v5 of those fields, so one source always gets the same id. A change to any field,
-such as a Motis upgrade or a new Overture release, makes a new source. A label adds to the hash
-only when present.
+A source's id is a hash of those fields, in one of two versions:
 
-Bronze [`motis_source_v4`](../crates/medallion-model/README.md#motis_source_v4) holds the sources, and recording a source already
+- **A V1 id** is a UUID v5 of the fields joined line by line, with the release and the label
+  joining only when present. It is written as a bare UUID. Only a polled source can have a V1 id,
+  and no new source receives one.
+- **A V2 id** is a UUID v5 of the fields serialised as JSON, each under its own name, with an
+  absent field written as `null`. It is written as `v2:` followed by the UUID. Each value keeps its
+  name, so no value can stand in for another.
+
+Recording a source looks for a recorded source whose fields all match. A match keeps the id it was
+recorded under, whatever its version. A source with no match is recorded under a new V2 id. A
+change to any field, such as a Motis upgrade or a new Overture release, therefore makes a new
+source.
+
+Bronze [`motis_source_v5`](../crates/medallion-model/README.md#motis_source_v5) holds the sources, and recording a source already
 present writes nothing.
 
-A poll lands in [`motis_poll_v2`](../crates/medallion-model/README.md#motis_poll_v2), with one file per poll.
+A poll lands in [`motis_poll_v3`](../crates/medallion-model/README.md#motis_poll_v3), with one file per poll.
 
 `just bronze-promote-motis-landing` drains landing into two bronze datasets:
 
 - [`motis_polyline_v2`](../crates/medallion-model/README.md#motis_polyline_v2), under a UUID v5 of each polyline's text. A drain
   adds one file holding the polylines bronze lacks.
-- [`motis_segment_v3`](../crates/medallion-model/README.md#motis_segment_v3). A drain adds one zstd file per date. Rows sort by
+- [`motis_segment_v4`](../crates/medallion-model/README.md#motis_segment_v4). A drain adds one zstd file per date. Rows sort by
   stop pair, polyline id, trip, and capture time.
 
 A drain interrupted before it deletes its landing files writes those polls again on the next run,
@@ -323,6 +373,52 @@ column takes 0.09–0.14 MB. Sorted by trip, each takes 0.73–0.75 MB.
 Storing only a leg's changes gains little. Over the same days, 35% of rows repeat another capture of
 the same leg, and a sorted file already stores those cheaply. A row would also change meaning, from
 one leg in one poll to one leg over a span of polls.
+
+## National Rail publishes neither GTFS nor GTFS-RT
+
+National Rail runs the railways of England, Scotland, and Wales. Its timetable comes as CIF, the
+industry's own schedule format, or a JSON form of it. Its realtime data comes from Darwin, National
+Rail Enquiries' system that forecasts and records each train's times at each stop. Motis reads
+realtime data as GTFS-RT, SIRI, SIRI as JSON, or VDV AUS, and Darwin's messages fit none of them. A
+local server therefore takes a timetable someone has converted from National Rail's data, and a
+realtime feed only where someone converts Darwin's messages against that timetable's trip ids.
+[2026-12-08-great-britain-sources.md](2026-12-08-great-britain-sources.md) sets out the sources.
+
+## gb-transit's timetable for Great Britain runs three months ahead
+
+gb-transit's build of 8 December 2026 declares 8 December 2026 to 8 March 2027 in its
+`feed_info.txt`, the window it is complete for. Its calendar runs further: Motis loaded service days
+from 7 December 2026 to 15 May 2027. A capture inside the declared window therefore needs one
+import. gb-transit publishes a new build each night. The zip takes 24.6 MB and unpacks to 231 MB, of
+which `stop_times.txt` takes 201 MB and `shapes.txt` 6.2 MB.
+
+Of its 59 routes, 37 are rail, with route type 2, and 22 are rail replacement buses, with route type
+714. A rail route is one operator, keyed by its two-letter code, such as `GW` for Great Western
+Railway or `SR` for ScotRail. An operator running several brands takes a route per brand, such as
+`LN` and `WM` for West Midlands Trains. The London Overground's six lines and Merseyrail's two take
+a route each, such as `WIN` for the Windrush line. A replacement bus route takes its operator's
+code with `_RRB`.
+
+The local server's script sets a route type for 35 of the 37 rail routes. It drops the replacement
+buses, with every other route that is not rail. It gives route type 109, suburban rail, to
+Thameslink, the six Overground lines, the Elizabeth line, and Merseyrail's two lines. ScotRail and
+Lumo's Stirling service (`LF`) keep route type 2.
+
+`map/trips` reports route type 109 as mode `METRO`, and route type 2 as `REGIONAL_RAIL`. A capture
+that keeps rail modes alone therefore leaves the suburban routes out.
+
+`motis config` names each dataset after its file, without `_` or `.`, so `great_britain_gtfs.zip`
+becomes the dataset `greatbritaingtfs`. Every trip id and stop id the local server returns starts
+with it.
+
+Trains in Great Britain carry no public number. The railway knows a train by a four-character
+headcode, such as `1A23`, and ticket retailers by a retail service id. gb-transit's
+`trip_short_name` holds the retail service id, such as `CS900100`, which does not parse as a train
+number. None of the 2,090,755 legs predicted for 14 to 20 December 2026 carries one.
+
+Country code GB covers Northern Ireland, whose railway, NI Railways, is not part of National Rail.
+gb-transit's National Rail timetable leaves it out, so a capture of `--country GB` finds no train
+there.
 
 ## Two server quirks a caller has to absorb
 

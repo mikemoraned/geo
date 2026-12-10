@@ -10,7 +10,7 @@ use medallion::{
     write_rows,
 };
 use medallion_model::{
-    FloatType, TrainSessionCrossingRowV1, TrainSessionRowV3, TrainSessionSampleRowV3,
+    FloatType, TrainSessionCrossingRowV1, TrainSessionRowV4, TrainSessionSampleRowV3,
     WaterCrossingRowV2,
 };
 use test_countries::{division_area, record_extract};
@@ -56,14 +56,14 @@ pub async fn store(dir: &Path, sessions: usize) -> Root {
     let root = Root::new(dir);
     let (lon, lat) = DRESDEN_HBF.x_y();
     let line = LineString::from(vec![(lon, lat), (lon, lat + 0.01)]);
-    let session_rows: Vec<GeographyRow<TrainSessionRowV3, LineString<f64>>> =
+    let session_rows: Vec<GeographyRow<TrainSessionRowV4, LineString<f64>>> =
         Vec::from_fn(sessions, |n| GeographyRow {
-            row: TrainSessionRowV3 {
+            row: TrainSessionRowV4 {
                 session_id: session(n),
                 started_at: instant(0),
                 ended_at: instant(600),
                 realtime_percentage: Percentage::new(100.0).expect("a percentage"),
-                ..TrainSessionRowV3::example()
+                ..TrainSessionRowV4::example()
             },
             geography: line.clone(),
             country: Country::Germany,

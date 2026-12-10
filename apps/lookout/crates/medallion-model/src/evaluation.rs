@@ -6,7 +6,7 @@ use medallion::{DatasetSpec, RUN_DATE, RUN_ID, Row, layers};
 use serde::{Deserialize, Serialize};
 use strum::{AsRefStr, EnumIter, EnumString};
 
-use crate::TrainSessionRowV3;
+use crate::TrainSessionRowV4;
 
 pub const EVALUATION_RUN_V6: DatasetSpec<layers::Gold> =
     DatasetSpec::partitioned_within("evaluation_run_v6", RUN_DATE, &[RUN_ID]);
@@ -49,7 +49,7 @@ impl Row for EvaluationTransitionRowV1 {
 
     fn example() -> Self {
         Self {
-            session_id: TrainSessionRowV3::example().session_id,
+            session_id: TrainSessionRowV4::example().session_id,
             crossing_compact_id: CrossingCompactId::new(1),
             at: DateTime::UNIX_EPOCH,
             from: StateKind::OutOfReach,
@@ -99,7 +99,7 @@ impl Row for EvaluationOutcomeRowV2 {
 
     fn example() -> Self {
         Self {
-            session_id: TrainSessionRowV3::example().session_id,
+            session_id: TrainSessionRowV4::example().session_id,
             crossing_compact_id: CrossingCompactId::new(1),
             outcome: OutcomeKind::Credited,
             notified_at: Some(DateTime::UNIX_EPOCH),
@@ -391,7 +391,7 @@ impl Row for EvaluationSessionRowV3 {
     fn example() -> Self {
         Self {
             session_index: 0,
-            session_id: TrainSessionRowV3::example().session_id,
+            session_id: TrainSessionRowV4::example().session_id,
             started_at: DateTime::UNIX_EPOCH,
             ended_at: DateTime::UNIX_EPOCH,
             duration: TimeDelta::zero(),

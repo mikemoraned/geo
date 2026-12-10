@@ -3,8 +3,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use chrono::{DateTime, NaiveDate, Utc};
 use medallion::{AppendError, LandingError, PathError, Query, QueryError, Root};
 use medallion_model::{
-    MOTIS_POLL_V2, MOTIS_POLYLINE_V2, MOTIS_SEGMENT_V3, MotisPollRowV2, MotisPolylineRowV2,
-    MotisSegmentRowV3, MotisSourceId, PolylineId,
+    MOTIS_POLL_V3, MOTIS_POLYLINE_V2, MOTIS_SEGMENT_V4, MotisPollRowV3, MotisPolylineRowV2,
+    MotisSegmentRowV4, MotisSourceId, PolylineId,
 };
 use serde::Deserialize;
 
@@ -46,12 +46,12 @@ pub(crate) struct PollsWritten {
 
 type Poll = (MotisSourceId, DateTime<Utc>);
 
-fn poll_of(row: &MotisPollRowV2) -> Poll {
+fn poll_of(row: &MotisPollRowV3) -> Poll {
     (row.source_id, row.captured_at)
 }
 
 pub async fn promote(root: &Root, at: DateTime<Utc>) -> Result<Promoted, PromotionError> {
-    let files = root.rows_of::<MotisPollRowV2>().landed_files().await?;
+    let files = root.rows_of::<MotisPollRowV3>().landed_files().await?;
     if files.is_empty() {
         return Ok(Promoted::default());
     }
@@ -73,7 +73,7 @@ pub async fn promote(root: &Root, at: DateTime<Utc>) -> Result<Promoted, Promoti
 pub(crate) async fn write_polls(
     root: &Root,
     at: DateTime<Utc>,
-    polls: &[MotisPollRowV2],
+    polls: &[MotisPollRowV3],
 ) -> Result<PollsWritten, PromotionError> {
     let polylines = append_polylines(root, at, polls).await?;
     let segments = append_segments(root, at, polls).await?;
@@ -84,11 +84,11 @@ pub(crate) async fn write_polls(
     })
 }
 
-async fn landed_rows(root: &Root) -> Result<Vec<MotisPollRowV2>, QueryError> {
+async fn landed_rows(root: &Root) -> Result<Vec<MotisPollRowV3>, QueryError> {
     let query = Query::new(root.clone());
-    query.register_by_name(MOTIS_POLL_V2).await?;
+    query.register_by_name(MOTIS_POLL_V3).await?;
     query
-        .rows(&format!("SELECT * FROM {}", MOTIS_POLL_V2.name))
+        .rows(&format!("SELECT * FROM {}", MOTIS_POLL_V3.name))
         .await
 }
 
@@ -103,7 +103,7 @@ async fn polls_held(root: &Root) -> Result<HashMap<Poll, u64>, QueryError> {
 
     let query = Query::new(root.clone());
     if !query
-        .register_if_present(MOTIS_SEGMENT_V3, MOTIS_SEGMENT_V3.name)
+        .register_if_present(MOTIS_SEGMENT_V4, MOTIS_SEGMENT_V4.name)
         .await?
     {
         return Ok(HashMap::new());
@@ -112,7 +112,7 @@ async fn polls_held(root: &Root) -> Result<HashMap<Poll, u64>, QueryError> {
         .rows(&format!(
             "SELECT source_id, captured_at, COUNT(*) AS row_count FROM {} \
              GROUP BY source_id, captured_at",
-            MOTIS_SEGMENT_V3.name
+            MOTIS_SEGMENT_V4.name
         ))
         .await?;
     Ok(held
@@ -146,7 +146,7 @@ async fn polylines_held(root: &Root) -> Result<BTreeSet<PolylineId>, QueryError>
 async fn append_polylines(
     root: &Root,
     at: DateTime<Utc>,
-    landed: &[MotisPollRowV2],
+    landed: &[MotisPollRowV3],
 ) -> Result<usize, PromotionError> {
     let held = polylines_held(root).await?;
     let lacking: BTreeMap<PolylineId, MotisPolylineRowV2> = landed
@@ -165,21 +165,37 @@ async fn append_polylines(
 async fn append_segments(
     root: &Root,
     at: DateTime<Utc>,
-    landed: &[MotisPollRowV2],
+    landed: &[MotisPollRowV3],
 ) -> Result<usize, PromotionError> {
-    let mut by_date: BTreeMap<NaiveDate, Vec<MotisSegmentRowV3>> = BTreeMap::new();
-    for row in landed {
+    write_segments(
+        root,
+        at,
+        landed
+            .iter()
+            .map(|row| MotisSegmentRowV4::of(row.clone()))
+            .collect(),
+    )
+    .await
+}
+
+pub async fn write_segments(
+    root: &Root,
+    at: DateTime<Utc>,
+    segments: Vec<MotisSegmentRowV4>,
+) -> Result<usize, PromotionError> {
+    let mut by_date: BTreeMap<NaiveDate, Vec<MotisSegmentRowV4>> = BTreeMap::new();
+    for row in segments {
         by_date
             .entry(row.captured_at.date_naive())
             .or_default()
-            .push(MotisSegmentRowV3::of(row.clone()));
+            .push(row);
     }
 
     let mut written = 0;
     for (date, mut rows) in by_date {
         rows.sort_by(|a, b| storage_order(a).cmp(&storage_order(b)));
         written += root
-            .rows_of::<MotisSegmentRowV3>()
+            .rows_of::<MotisSegmentRowV4>()
             .on_date(date)?
             .append_rows(at, &rows)
             .await?;
@@ -188,7 +204,7 @@ async fn append_segments(
 }
 
 fn storage_order(
-    row: &MotisSegmentRowV3,
+    row: &MotisSegmentRowV4,
 ) -> (
     &Option<String>,
     &Option<String>,
@@ -205,7 +221,7 @@ fn storage_order(
     )
 }
 
-async fn check_bronze_holds(root: &Root, landed: &[MotisPollRowV2]) -> Result<(), PromotionError> {
+async fn check_bronze_holds(root: &Root, landed: &[MotisPollRowV3]) -> Result<(), PromotionError> {
     let held = polls_held(root).await?;
     let mut landed_counts: HashMap<Poll, u64> = HashMap::new();
     for row in landed {
@@ -243,9 +259,9 @@ mod tests {
 
     use super::*;
     use crate::api::types::TripSegment;
-    use crate::landing::SegmentLog;
+    use crate::landing::{CaptureInstants, SegmentLog};
     use crate::segment::SingleTripSegment;
-    use crate::testing::{regional_trips, source};
+    use crate::testing::{regional_trips, source_id};
 
     fn at(hour: u32) -> DateTime<Utc> {
         Utc.with_ymd_and_hms(2026, 10, 1, hour, 0, 0).unwrap()
@@ -259,23 +275,27 @@ mod tests {
     }
 
     async fn land(root: &Root, feed: Feed, captured_at: DateTime<Utc>) -> usize {
-        SegmentLog::new(root.clone(), source(feed).id())
-            .append(captured_at, &one_trip_each(regional_trips()), &Map::new())
+        SegmentLog::new(root.clone(), source_id(feed))
+            .append(
+                CaptureInstants::polled(captured_at),
+                &one_trip_each(regional_trips()),
+                &Map::new(),
+            )
             .await
             .expect("land a poll")
     }
 
-    async fn segments(root: &Root) -> Vec<MotisSegmentRowV3> {
+    async fn segments(root: &Root) -> Vec<MotisSegmentRowV4> {
         let query = Query::new(root.clone());
         if !query
-            .register_if_present(MOTIS_SEGMENT_V3, MOTIS_SEGMENT_V3.name)
+            .register_if_present(MOTIS_SEGMENT_V4, MOTIS_SEGMENT_V4.name)
             .await
             .expect("register")
         {
             return Vec::new();
         }
         query
-            .rows("SELECT * FROM motis_segment_v3")
+            .rows("SELECT * FROM motis_segment_v4")
             .await
             .expect("read the segments")
     }
@@ -293,7 +313,7 @@ mod tests {
     }
 
     async fn landed_files(root: &Root) -> usize {
-        root.rows_of::<MotisPollRowV2>()
+        root.rows_of::<MotisPollRowV3>()
             .landed_files()
             .await
             .expect("list landing")
@@ -383,14 +403,14 @@ mod tests {
         promote(&root, at(23)).await.expect("promote");
 
         let day = root
-            .rows_of::<MotisSegmentRowV3>()
+            .rows_of::<MotisSegmentRowV4>()
             .on_date(at(8).date_naive())
             .unwrap();
         let files = std::fs::read_dir(day.dir()).unwrap().count();
         assert_eq!(files, 1);
         let query = Query::new(root.clone());
         query.register_at(&day, "day").await.expect("register");
-        let rows: Vec<MotisSegmentRowV3> =
+        let rows: Vec<MotisSegmentRowV4> =
             query.rows("SELECT * FROM day").await.expect("read the day");
         assert!(
             rows.windows(2)

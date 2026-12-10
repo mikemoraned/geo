@@ -4,7 +4,7 @@ use std::str::FromStr;
 use datafusion::prelude::{Expr, col, concat, lit, sha256};
 use domain::Percentage;
 use medallion::{Country, Query, QueryError, Read, Root};
-use medallion_model::TrainSessionRowV3;
+use medallion_model::TrainSessionRowV4;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Seed(pub u64);
@@ -83,14 +83,14 @@ async fn eligible(
     root: &Root,
     country: Country,
     realtime_at_least: Percentage,
-) -> Result<Read<TrainSessionRowV3>, PickError> {
+) -> Result<Read<TrainSessionRowV4>, PickError> {
     Ok(Query::new(root.clone())
-        .read_of_country::<TrainSessionRowV3>(country)
+        .read_of_country::<TrainSessionRowV4>(country)
         .await?
         .filter(col("realtime_percentage").gt_eq(lit(f64::from(realtime_at_least))))?)
 }
 
-pub async fn pick(root: &Root, asked: &Pick) -> Result<Vec<TrainSessionRowV3>, PickError> {
+pub async fn pick(root: &Root, asked: &Pick) -> Result<Vec<TrainSessionRowV4>, PickError> {
     let wanted = asked.sessions.get();
     let picked = eligible(root, asked.country, asked.realtime_at_least)
         .await?
@@ -132,23 +132,23 @@ mod tests {
             + TimeDelta::days(day)
     }
 
-    fn session(n: usize, realtime: f64, day: i64) -> TrainSessionRowV3 {
-        TrainSessionRowV3 {
+    fn session(n: usize, realtime: f64, day: i64) -> TrainSessionRowV4 {
+        TrainSessionRowV4 {
             session_id: SessionId::new(format!("session-{n:05}")).expect("a session id"),
             started_at: started(day),
             ended_at: started(day),
             realtime_percentage: Percentage::new(realtime).expect("a percentage"),
-            ..TrainSessionRowV3::example()
+            ..TrainSessionRowV4::example()
         }
     }
 
-    fn sessions(count: usize) -> Vec<TrainSessionRowV3> {
+    fn sessions(count: usize) -> Vec<TrainSessionRowV4> {
         Vec::from_fn(count, |n| session(n, 100.0, 0))
     }
 
-    async fn stored(dir: &Path, sessions: Vec<TrainSessionRowV3>) -> Root {
+    async fn stored(dir: &Path, sessions: Vec<TrainSessionRowV4>) -> Root {
         let root = Root::new(dir);
-        let rows: Vec<GeographyRow<TrainSessionRowV3, LineString<f64>>> = sessions
+        let rows: Vec<GeographyRow<TrainSessionRowV4, LineString<f64>>> = sessions
             .into_iter()
             .map(|row| GeographyRow {
                 row,
@@ -174,7 +174,7 @@ mod tests {
         }
     }
 
-    fn ids(sessions: &[TrainSessionRowV3]) -> Vec<String> {
+    fn ids(sessions: &[TrainSessionRowV4]) -> Vec<String> {
         sessions
             .iter()
             .map(|session| String::from(session.session_id.clone()))

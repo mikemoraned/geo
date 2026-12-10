@@ -13,7 +13,7 @@ SESSION_IDS = [f"session-{n:05}" for n in range(100)]
 @pytest.fixture
 def written(store):
     lookout_medallion.write_silver(
-        "train_session_v3",
+        "train_session_v4",
         train_session_table(SESSION_IDS, [100.0 if n % 2 == 0 else 50.0 for n in range(100)]),
         root=str(store),
     )
