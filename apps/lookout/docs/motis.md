@@ -374,6 +374,16 @@ Storing only a leg's changes gains little. Over the same days, 35% of rows repea
 the same leg, and a sorted file already stores those cheaply. A row would also change meaning, from
 one leg in one poll to one leg over a span of polls.
 
+## National Rail publishes neither GTFS nor GTFS-RT
+
+National Rail runs the railways of England, Scotland, and Wales. Its timetable comes as CIF, the
+industry's own schedule format, or a JSON form of it. Its realtime data comes from Darwin, National
+Rail Enquiries' system that forecasts and records each train's times at each stop. Motis reads
+realtime data as GTFS-RT, SIRI, SIRI as JSON, or VDV AUS, and Darwin's messages fit none of them. A
+local server therefore takes a timetable someone has converted from National Rail's data, and a
+realtime feed only where someone converts Darwin's messages against that timetable's trip ids.
+[2026-12-08-great-britain-sources.md](2026-12-08-great-britain-sources.md) sets out the sources.
+
 ## gb-transit's timetable for Great Britain runs three months ahead
 
 gb-transit's build of 8 December 2026 declares 8 December 2026 to 8 March 2027 in its
@@ -396,6 +406,19 @@ Lumo's Stirling service (`LF`) keep route type 2.
 
 `map/trips` reports route type 109 as mode `METRO`, and route type 2 as `REGIONAL_RAIL`. A capture
 that keeps rail modes alone therefore leaves the suburban routes out.
+
+`motis config` names each dataset after its file, without `_` or `.`, so `great_britain_gtfs.zip`
+becomes the dataset `greatbritaingtfs`. Every trip id and stop id the local server returns starts
+with it.
+
+Trains in Great Britain carry no public number. The railway knows a train by a four-character
+headcode, such as `1A23`, and ticket retailers by a retail service id. gb-transit's
+`trip_short_name` holds the retail service id, such as `CS900100`, which does not parse as a train
+number. None of the 2,090,755 legs predicted for 14 to 20 December 2026 carries one.
+
+Country code GB covers Northern Ireland, whose railway, NI Railways, is not part of National Rail.
+gb-transit's National Rail timetable leaves it out, so a capture of `--country GB` finds no train
+there.
 
 ## Two server quirks a caller has to absorb
 

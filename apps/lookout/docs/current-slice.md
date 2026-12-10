@@ -8,7 +8,7 @@ At minimum this means a day-long capture of the whole country from MOTIS. Ideall
 
 ### Straw Man
 
-Take [2026-10-23-great-britain-capture.md](2026-10-23-great-britain-capture.md) as the straw man, enriched with further knowledge from [2026-12-08-great-britain-sources.md](2026-12-08-great-britain-sources.md).
+Take [2026-10-23-great-britain-capture.md](https://github.com/mikemoraned/geo/blob/1e7244f6e4b74e2bf5532dec079362ca5a2c95a5/apps/lookout/docs/2026-10-23-great-britain-capture.md) as the straw man, enriched with further knowledge from [2026-12-08-great-britain-sources.md](2026-12-08-great-britain-sources.md).
 
 ### Refactor
 
@@ -413,7 +413,7 @@ A check that the import serves Scotland as Transitous does, before a day of Grea
 
 - [x] Move the section of `docs/2026-10-23-great-britain-capture.md` on a bridge from Darwin into
       `docs/2026-12-08-great-britain-sources.md`, which the realtime slice builds on.
-- [ ] Fold what else holds of `docs/2026-10-23-great-britain-capture.md` into `docs/motis.md`, and
+- [x] Fold what else holds of `docs/2026-10-23-great-britain-capture.md` into `docs/motis.md`, and
       delete it.
 - [ ] Decide whether `notebooks/realtime_share/side_by_side.py` stays, and delete it if the new
       notebook covers what it shows.
