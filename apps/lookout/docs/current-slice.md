@@ -382,13 +382,18 @@ A check that the import serves Scotland as Transitous does, before a day of Grea
 
 #### The capture
 
-- [ ] Predict 24 hours of Great Britain through landing, with `just landing-predict-local-gb`,
+- [x] Predict 24 hours of Great Britain through landing, with `just landing-predict-local-gb`,
       inside the timetable's declared window. Only after the gb-transit side-by-side.
+  - Extended to a week, Monday 14 to Sunday 20 December, at the user's choice on 2026-12-10: one
+    run of a day, then one of six days under the same source.
 - [-] If the warning fires during a capture, investigate the cause before the capture ends. Compare
       the realtime feed's trip ids with the imported timetable's.
   - Moot: the capture polls no realtime feed.
-- [ ] Drain landing into bronze with `just bronze-promote-motis-landing`, and commit it.
-- [ ] Derive the train segments and train sessions with `just silver-motis-ingest`.
+- [x] Drain landing into bronze with `just bronze-promote-motis-landing`, and commit it.
+  - The week's 2,090,755 legs, over 1,008 windows, sit under `polled_date=2026-12-10`, the date the
+    requests ran.
+- [x] Derive the train segments and train sessions with `just silver-motis-ingest`.
+  - Great Britain holds 123,101 predicted sessions beside 4,099 polled ones.
 - [ ] Count the capture's trains and legs by mode and by hour, against the trips gb-transit's
       timetable runs that day.
 - [-] Report the realtime share by hour and mode, as the German caveat's table does.
