@@ -51,8 +51,10 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 
 #### Passes
 
-- [ ] Derive GB's `train_session_crossing_v1` with `just silver-session-crossings`, and record its
-      time, peak memory, and the passes it found.
+- [x] Derive GB's `train_session_crossing_v1` with `just silver-session-crossings`, and record its
+      time, peak memory, and the passes it found. The recipe derives DE and GB together: 289,456
+      train sessions, 264,793 of them passing a crossing, for 7,336,092 passes. It took 36 s, with
+      a peak resident set of 4.8 GB.
 
 #### The movie
 
