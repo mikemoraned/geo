@@ -7,3 +7,80 @@ We need to:
 2. Test `LightCone` against this new GB data:
   1. Extend evaluation framework as needed to GB e.g. ensuring we have A5 regions etc
   2. Re-test `LightCone` with exactly same params as current best config, but against GB (note that we should not require realtime at all as we don't have that yet)
+
+### Decisions
+
+Decisions taken before starting, as each changes what gets built. Confirmed 2026-12-10.
+
+- **The run picks GB's predicted sessions alone.** A new `--source-method` setting on `pick` keeps
+  the sessions whose `source_method` matches. GB's 4,099 polled sessions include the side-by-sides,
+  which capture each train from two servers, so the same train would score twice. Picking every GB
+  session with `--realtime-at-least 0` is the alternative.
+- **The run records the method it picked, so `evaluation_run_v6` becomes v7.** A run's id hashes
+  its settings, and a setting the row leaves out could not be read back. A new column makes a new
+  version, under `docs/medallion.md`. A base name keeps one live version, so v6's runs migrate into
+  v7 with no method, meaning they picked from every method, and v6 goes. Keeping both versions live
+  is the alternative.
+- **The run scores every crossing, with no split.** No tuning has seen GB, so all of it is held-out
+  data. Running with the DE split's flags is the alternative, which would score only GB's test
+  cells.
+- **The run replays the whole week.** `--sessions all` over 123,101 sessions, against 34,521 in the
+  best DE run. A sample of a fixed size is the alternative.
+- **Every other setting is the apps' LightCone's**, as in `crates/evaluation/README.md`: 1 km, 45°,
+  `LastMove` at 20 m, and the same scoring and bootstrap settings, with `--realtime-at-least 0`.
+- **A5 needs no work for GB.** The splitter assigns cells from coordinates alone, and the GB run uses
+  no split.
+- **The week plays in a new notebook**, after `notebooks/evaluation/two_days_of_trains.py`: a
+  lonboard `TripsLayer` stepped by a marimo timer, recorded from the screen. Parametrising the DE
+  notebook is the alternative.
+
+#### Consequences elsewhere
+
+- Every reader of `evaluation_run_v6` moves to v7: `crates/evaluation`, `crates/evaluation-py`,
+  the evaluation notebooks, and the `medallion-model` and `medallion-py` READMEs.
+
+#### Open questions
+
+- **How long the week's replay takes**, and its peak memory. The answer decides whether one run
+  fits a sitting.
+- **How many positions a week of GB holds** at one a minute. DE's two days held 2.4 million, and a
+  browser has to hold the week. The answer decides whether the movie plays a week or a day at a
+  time.
+
+### Tasks
+
+#### Passes
+
+- [ ] Derive GB's `train_session_crossing_v1` with `just silver-session-crossings`, and record its
+      time, peak memory, and the passes it found.
+
+#### The movie
+
+- [ ] Count the week's positions at one a minute, through `lookout_medallion`.
+- [ ] Build the GB notebook in a live session, after `two_days_of_trains.py`.
+- [ ] The user records the movie from the screen.
+
+#### Picking by method
+
+- [ ] Add `evaluation_run_v7` in `crates/medallion-model`, with an optional `source_method` beside
+      `realtime_at_least`.
+- [ ] Migrate gold's `evaluation_run_v6` into v7 with no method, through a one-off binary, and commit
+      the binary with the runs it wrote.
+- [ ] Add `--source-method` to `pick` in `crates/evaluation`, filtering on `train_session_v4`'s
+      `source_method`, and record it in the run. Test that a pick of predicted leaves polled out.
+- [ ] Move the readers of `evaluation_run_v6` to v7, as Consequences elsewhere lists.
+- [ ] Delete v6's files, its row type, and the migration binary, once the user has inspected the
+      migration.
+
+#### The GB run
+
+- [ ] Time a run of 5,000 predicted GB sessions, and record its time and peak memory.
+- [ ] Run LightCone over the whole week with `just evaluate run --country GB --source-method
+      predicted --realtime-at-least 0 --sessions all`, and the apps' other settings.
+- [ ] Run CrowFlies at 1 km over the same sessions, as the comparison the DE report makes.
+- [ ] Report both runs with `choose-predictor`, against the DE runs `882111f4` and `545e271e`.
+
+#### Wrap-up
+
+- [ ] Record the GB results in `docs/evaluation.md`, beside DE's.
+- [ ] Run `just test-no-docker` before every commit. The user runs `just test`.
