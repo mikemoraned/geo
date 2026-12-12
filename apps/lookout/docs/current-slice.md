@@ -65,6 +65,8 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
       fraction. A quarter keeps about 2.3 million positions.
 - [ ] Build the GB notebook in a live session, after `two_days_of_trains.py`.
 - [ ] The user records the movie from the screen.
+- [ ] Rename `a_week_of_gb_trains.py` to `a_week_of_trains.py`, since it now shows any country, once
+      no session has it open.
 
 #### Picking by method
 
