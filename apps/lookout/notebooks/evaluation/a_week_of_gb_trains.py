@@ -3,6 +3,7 @@
 #     "lonboard==0.17.0",
 #     "lookout-medallion",
 #     "marimo>=0.26.1",
+#     "palettable==3.3.3",
 #     "polars==2.1.0",
 #     "pyarrow==25.0.0",
 # ]
@@ -24,10 +25,11 @@ def _():
     import lonboard
     import lookout_medallion
     import marimo as mo
+    import palettable
     import polars as pl
     import pyarrow as pa
 
-    return lonboard, lookout_medallion, mo, pa, pl, timedelta
+    return lonboard, lookout_medallion, mo, pa, palettable, pl, timedelta
 
 
 @app.cell
@@ -49,6 +51,13 @@ def _(mo):
     )
     sample_share
     return (sample_share,)
+
+
+@app.cell
+def _(mo):
+    colour_by_session = mo.ui.switch(label="Colour each train by its session")
+    colour_by_session
+    return (colour_by_session,)
 
 
 @app.cell
@@ -140,6 +149,20 @@ def _(lonboard, mo, movie_positions, timedelta, trips):
         f"a day plays in {timedelta(days=1) / STEP * TICK.total_seconds():.0f} s"
     )
     return FRAMES, MOVIE_START, STEP, TICK, trips_layer
+
+
+@app.cell
+def _(colour_by_session, lonboard, palettable, pl, trips, trips_layer):
+    _palette = palettable.cartocolors.qualitative.Bold_10.colors
+    trips_layer.get_color = (
+        lonboard.colormap.apply_categorical_cmap(
+            pl.from_arrow(trips["session_id"]).hash() % len(_palette),
+            dict(enumerate(_palette)),
+        )
+        if colour_by_session.value
+        else [220, 30, 30]
+    )
+    return
 
 
 @app.cell
