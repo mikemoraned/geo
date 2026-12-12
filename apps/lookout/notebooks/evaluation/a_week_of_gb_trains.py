@@ -1,9 +1,10 @@
 # /// script
 # dependencies = [
+#     "colorcet==3.1.0",
+#     "h3==4.4.2",
 #     "lonboard==0.17.0",
 #     "lookout-medallion",
 #     "marimo>=0.26.1",
-#     "palettable==3.3.3",
 #     "polars==2.1.0",
 #     "pyarrow==25.0.0",
 # ]
@@ -22,14 +23,15 @@ app = marimo.App(width="medium")
 def _():
     from datetime import timedelta
 
+    import colorcet
+    import h3
     import lonboard
     import lookout_medallion
     import marimo as mo
-    import palettable
     import polars as pl
     import pyarrow as pa
 
-    return lonboard, lookout_medallion, mo, pa, palettable, pl, timedelta
+    return colorcet, h3, lonboard, lookout_medallion, mo, pa, pl, timedelta
 
 
 @app.cell
@@ -55,10 +57,34 @@ def _(mo):
 
 @app.cell
 def _(mo):
-    colour_by_session = mo.ui.switch(label="Colour each train by its session")
+    colour_by = mo.ui.dropdown(
+        ["one colour", "session", "destination"],
+        value="one colour",
+        label="Colour each train by",
+    )
+    destination_resolution = mo.ui.dropdown(
+        [str(_resolution) for _resolution in range(8)],
+        value="4",
+        label="Destination H3 resolution",
+    )
+    show_destination_cells = mo.ui.switch(label="Show destination cells")
     show_place_names = mo.ui.switch(value=True, label="Show place names")
-    mo.hstack([colour_by_session, show_place_names], justify="start", gap=2)
-    return colour_by_session, show_place_names
+    mo.hstack(
+        [
+            colour_by,
+            destination_resolution,
+            show_destination_cells,
+            show_place_names,
+        ],
+        justify="start",
+        gap=2,
+    )
+    return (
+        colour_by,
+        destination_resolution,
+        show_destination_cells,
+        show_place_names,
+    )
 
 
 @app.cell
@@ -132,6 +158,38 @@ def _(mo, movie_positions, pa, pl):
 
 
 @app.cell
+def _(destination_resolution, h3, movie_positions, pl, trips):
+    destinations = (
+        pl.from_arrow(trips["session_id"])
+        .to_frame()
+        .join(
+            movie_positions.sort("t").group_by("session_id").last(),
+            on="session_id",
+            how="left",
+            validate="1:1",
+            maintain_order="left",
+        )
+        .with_columns(
+            cell=pl.struct("lat", "lon").map_elements(
+                lambda _end: h3.latlng_to_cell(
+                    _end["lat"], _end["lon"], int(destination_resolution.value)
+                ),
+                return_dtype=pl.String,
+            )
+        )
+    )
+    destinations.select(
+        trains=pl.len(),
+        cells=pl.col("cell").n_unique(),
+        busiest_cell_trains=pl.col("cell")
+        .value_counts(sort=True)
+        .first()
+        .struct.field("count"),
+    )
+    return (destinations,)
+
+
+@app.cell
 def _(lonboard, mo, movie_positions, timedelta, trips):
     TRAIL = timedelta(minutes=10)
     TICK = timedelta(milliseconds=100)
@@ -153,17 +211,43 @@ def _(lonboard, mo, movie_positions, timedelta, trips):
 
 
 @app.cell
-def _(colour_by_session, lonboard, palettable, pl, trips, trips_layer):
-    _palette = palettable.cartocolors.qualitative.Bold_10.colors
+def _(colorcet, colour_by, destinations, lonboard, pl, trips, trips_layer):
+    PALETTE = [
+        tuple(bytes.fromhex(_hex.removeprefix("#")))
+        for _hex in colorcet.glasbey_light
+    ]
+    _keys = {
+        "session": pl.from_arrow(trips["session_id"]),
+        "destination": destinations["cell"],
+    }.get(colour_by.value)
     trips_layer.get_color = (
-        lonboard.colormap.apply_categorical_cmap(
-            pl.from_arrow(trips["session_id"]).hash() % len(_palette),
-            dict(enumerate(_palette)),
+        [220, 30, 30]
+        if _keys is None
+        else lonboard.colormap.apply_categorical_cmap(
+            _keys.hash() % len(PALETTE), dict(enumerate(PALETTE))
         )
-        if colour_by_session.value
-        else [220, 30, 30]
     )
-    return
+    return (PALETTE,)
+
+
+@app.cell
+def _(PALETTE, destinations, h3, lonboard, mo, pl):
+    _cells = destinations.group_by("cell").agg(trains=pl.len())
+    destination_cells_layer = lonboard.H3HexagonLayer(
+        table=_cells.to_arrow(),
+        get_hexagon=_cells["cell"]
+        .map_elements(h3.str_to_int, return_dtype=pl.UInt64)
+        .to_arrow(),
+        get_fill_color=lonboard.colormap.apply_categorical_cmap(
+            _cells["cell"].hash() % len(PALETTE),
+            dict(enumerate(PALETTE)),
+            alpha=90,
+        ),
+        get_line_color=[255, 255, 255, 60],
+        line_width_min_pixels=1,
+    )
+    mo.md(f"{_cells.height} destination cells")
+    return (destination_cells_layer,)
 
 
 @app.cell
@@ -290,6 +374,25 @@ def _(graph_backdrop, graph_trace, lonboard, trips_layer):
     )
     trains_map
     return (trains_map,)
+
+
+@app.cell
+def _(
+    destination_cells_layer,
+    graph_backdrop,
+    graph_trace,
+    show_destination_cells,
+    trains_map,
+    trips_layer,
+):
+    destination_cells_layer.visible = show_destination_cells.value
+    trains_map.layers = [
+        destination_cells_layer,
+        trips_layer,
+        graph_backdrop,
+        graph_trace,
+    ]
+    return
 
 
 @app.cell
