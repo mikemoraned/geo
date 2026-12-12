@@ -71,12 +71,16 @@ def _(mo):
     )
     show_destination_cells = mo.ui.switch(label="Show destination cells")
     show_place_names = mo.ui.switch(value=True, label="Show place names")
+    lengthen_long_trails = mo.ui.switch(
+        label="Lengthen the trails of long trips"
+    )
     mo.hstack(
         [
             colour_by,
             destination_resolution,
             show_destination_cells,
             show_place_names,
+            lengthen_long_trails,
         ],
         justify="start",
         gap=2,
@@ -84,6 +88,7 @@ def _(mo):
     return (
         colour_by,
         destination_resolution,
+        lengthen_long_trails,
         show_destination_cells,
         show_place_names,
     )
@@ -217,55 +222,85 @@ def _(destinations, h3, nx, pl):
 
 
 @app.cell
-def _(lonboard, mo, movie_positions, timedelta, trips):
-    TRAIL = timedelta(minutes=10)
-    TICK = timedelta(milliseconds=100)
-    STEP = timedelta(seconds=288)
-    MOVIE_START = movie_positions["t"].min()
-    FRAMES = (movie_positions["t"].max() - MOVIE_START) // STEP + 1
-    trips_layer = lonboard.TripsLayer(
-        table=trips,
-        get_timestamps=trips["timestamps"],
-        trail_length=TRAIL.total_seconds(),
-        get_color=[220, 30, 30],
-        width_min_pixels=2,
-    )
-    mo.md(
-        f"{FRAMES} frames, a tick every {TICK.total_seconds()} s stepping {STEP}: "
-        f"a day plays in {timedelta(days=1) / STEP * TICK.total_seconds():.0f} s"
-    )
-    return FRAMES, MOVIE_START, STEP, TICK, trips_layer
-
-
-@app.cell
-def _(
-    colorcet,
-    colour_by,
-    destination_colours,
-    destinations,
-    lonboard,
-    pl,
-    trips,
-    trips_layer,
-):
+def _(colorcet, colour_by, destination_colours, destinations, pl, trips):
     PALETTE = [
         tuple(bytes.fromhex(_hex.removeprefix("#")))
         for _hex in colorcet.glasbey_light
     ]
-    _colours = {
+    trip_colours = {
         "session": pl.from_arrow(trips["session_id"]).hash() % len(PALETTE),
         "destination": destinations.join(
             destination_colours, on="cell", how="left", maintain_order="left"
         )["colour"],
     }.get(colour_by.value)
-    trips_layer.get_color = (
-        [220, 30, 30]
-        if _colours is None
-        else lonboard.colormap.apply_categorical_cmap(
-            _colours, dict(enumerate(PALETTE))
+    return PALETTE, trip_colours
+
+
+@app.cell
+def _(
+    PALETTE,
+    lengthen_long_trails,
+    lonboard,
+    mo,
+    movie_positions,
+    pl,
+    timedelta,
+    trip_colours,
+    trips,
+):
+    TRAIL = timedelta(minutes=10)
+    TRAIL_BANDS = 6
+    TICK = timedelta(milliseconds=100)
+    STEP = timedelta(seconds=288)
+    MOVIE_START = movie_positions["t"].min()
+    FRAMES = (movie_positions["t"].max() - MOVIE_START) // STEP + 1
+    _positions = pl.from_arrow(trips["timestamps"]).list.len()
+    trip_bands = (
+        (
+            (_positions - _positions.min())
+            / (_positions.max() - _positions.min())
+            * (TRAIL_BANDS - 1)
         )
+        .round()
+        .cast(pl.UInt32)
+        .alias("band")
+        if lengthen_long_trails.value
+        else pl.zeros(len(_positions), pl.UInt32, eager=True).alias("band")
     )
-    return (PALETTE,)
+
+    def _trips_layer(band):
+        _in_band = (trip_bands == band).to_arrow()
+        _trips = trips.filter(_in_band)
+        return lonboard.TripsLayer(
+            table=_trips,
+            get_timestamps=_trips["timestamps"],
+            trail_length=(
+                TRAIL * (1 + band / (TRAIL_BANDS - 1))
+            ).total_seconds(),
+            get_color=[220, 30, 30]
+            if trip_colours is None
+            else lonboard.colormap.apply_categorical_cmap(
+                trip_colours.filter(trip_bands == band),
+                dict(enumerate(PALETTE)),
+            ),
+            width_min_pixels=2,
+        )
+
+    trips_layers = [
+        _trips_layer(_band) for _band in trip_bands.unique().sort()
+    ]
+    mo.vstack(
+        [
+            mo.md(
+                f"{FRAMES} frames, a tick every {TICK.total_seconds()} s stepping {STEP}: "
+                f"a day plays in {timedelta(days=1) / STEP * TICK.total_seconds():.0f} s"
+            ),
+            trip_bands.value_counts(sort=False)
+            .sort("band")
+            .rename({"count": "trains"}),
+        ]
+    )
+    return FRAMES, MOVIE_START, STEP, TICK, trips_layers
 
 
 @app.cell
@@ -386,21 +421,23 @@ def _(
     graph_trace,
     mo,
     trains_running,
-    trips_layer,
+    trips_layers,
 ):
-    trips_layer.current_time = MOVIE_START + get_frame() * STEP
-    graph_trace.current_time = trips_layer.current_time
+    movie_now = MOVIE_START + get_frame() * STEP
+    for _layer in trips_layers:
+        _layer.current_time = movie_now
+    graph_trace.current_time = movie_now
     mo.md(
-        f"&emsp;**{trips_layer.current_time:%A %d %B, %H:%M} UTC**, "
+        f"&emsp;**{movie_now:%A %d %B, %H:%M} UTC**, "
         f"{trains_running['trains'][get_frame()]:,} sampled trains running"
     )
     return
 
 
 @app.cell
-def _(graph_backdrop, graph_trace, lonboard, trips_layer):
+def _(graph_backdrop, graph_trace, lonboard):
     trains_map = lonboard.Map(
-        [trips_layer, graph_backdrop, graph_trace],
+        [graph_backdrop, graph_trace],
         controls=(),
         basemap=lonboard.basemap.MaplibreBasemap(
             mode="interleaved", style=lonboard.basemap.CartoStyle.DarkMatter
@@ -418,12 +455,12 @@ def _(
     graph_trace,
     show_destination_cells,
     trains_map,
-    trips_layer,
+    trips_layers,
 ):
     destination_cells_layer.visible = show_destination_cells.value
     trains_map.layers = [
         destination_cells_layer,
-        trips_layer,
+        *trips_layers,
         graph_backdrop,
         graph_trace,
     ]
