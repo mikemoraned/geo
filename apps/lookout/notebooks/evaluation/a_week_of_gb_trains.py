@@ -266,17 +266,15 @@ def _(
     get_frame,
     graph_trace,
     mo,
-    trains_map,
     trains_running,
     trips_layer,
 ):
     trips_layer.current_time = MOVIE_START + get_frame() * STEP
     graph_trace.current_time = trips_layer.current_time
-    trains_map.custom_attribution = (
-        f"{trips_layer.current_time:%a %d %b %H:%M} UTC, "
+    mo.md(
+        f"&emsp;**{trips_layer.current_time:%A %d %B, %H:%M} UTC**, "
         f"{trains_running['trains'][get_frame()]:,} sampled trains running"
     )
-    mo.md(f"&emsp;**{trips_layer.current_time:%A %d %B, %H:%M} UTC**")
     return
 
 
