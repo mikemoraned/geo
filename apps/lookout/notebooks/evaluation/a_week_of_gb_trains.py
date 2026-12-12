@@ -28,24 +28,99 @@ def _():
     import h3
     import lonboard
     import lookout_medallion
+    import math
     import marimo as mo
     import networkx as nx
     import polars as pl
     import pyarrow as pa
 
-    return colorcet, h3, lonboard, lookout_medallion, mo, nx, pa, pl, timedelta
+    return (
+        colorcet,
+        h3,
+        lonboard,
+        lookout_medallion,
+        math,
+        mo,
+        nx,
+        pa,
+        pl,
+        timedelta,
+    )
 
 
 @app.cell
 def _(mo):
     mo.md(r"""
-    # A week of GB trains
+    # A week of trains
 
-    A sample of the trains the timetable predicted for 14 to 20 December, one position a minute, as a
-    dot with a ten-minute trail. The sample keeps a session where its id's md5 falls below the chosen
-    share of all md5 values, so a larger share keeps every session a smaller one kept.
+    A sample of the trains one country's captures hold over a range of days, one position a minute, as
+    a dot with a ten-minute trail. Each country the store holds train sessions for can be chosen, with
+    any method its sessions were captured by. The sample keeps a session where its id's md5 falls below
+    the chosen share of all md5 values, so a larger share keeps every session a smaller one kept.
     """)
     return
+
+
+@app.cell
+def _(lookout_medallion, mo):
+    _countries = lookout_medallion.countries_of("train_session_v4")
+    country = mo.ui.dropdown(
+        _countries,
+        value="GB" if "GB" in _countries else _countries[0],
+        label="Country",
+    )
+    country
+    return (country,)
+
+
+@app.cell
+def _(country, lookout_medallion, mo, pa, pl):
+    session_days = pl.DataFrame(
+        pa.table(
+            lookout_medallion.query_silver(
+                """
+                SELECT CAST(source_method AS VARCHAR) AS source_method,
+                       CAST(started_at AS DATE) AS day,
+                       count(*) AS sessions
+                FROM train_session_v4
+                GROUP BY 1, 2
+                """,
+                country=country.value,
+            )
+        )
+    ).sort("source_method", "day")
+    _methods = session_days["source_method"].unique().sort().to_list()
+    source_method = mo.ui.dropdown(
+        _methods,
+        value="predicted" if "predicted" in _methods else _methods[0],
+        label="Captured by",
+    )
+    mo.vstack(
+        [
+            source_method,
+            session_days.group_by("source_method").agg(
+                sessions=pl.col("sessions").sum(),
+                first=pl.col("day").min(),
+                last=pl.col("day").max(),
+            ),
+        ]
+    )
+    return session_days, source_method
+
+
+@app.cell
+def _(mo, pl, session_days, source_method, timedelta):
+    _days = session_days.filter(
+        pl.col("source_method") == source_method.value
+    )["day"]
+    movie_days = mo.ui.date_range(
+        start=_days.min(),
+        stop=_days.max(),
+        value=(max(_days.min(), _days.max() - timedelta(days=6)), _days.max()),
+        label="Days the trains started on",
+    )
+    movie_days
+    return (movie_days,)
 
 
 @app.cell
@@ -95,8 +170,17 @@ def _(mo):
 
 
 @app.cell
-def _(lookout_medallion, pa, pl, sample_share):
+def _(
+    country,
+    lookout_medallion,
+    movie_days,
+    pa,
+    pl,
+    sample_share,
+    source_method,
+):
     _threshold = f"{round(sample_share.value * 256):02x}"
+    _first_day, _last_day = movie_days.value
     movie_positions = pl.DataFrame(
         pa.table(
             lookout_medallion.query_silver(
@@ -108,21 +192,28 @@ def _(lookout_medallion, pa, pl, sample_share):
                            ) AS nth
                     FROM train_session_sample_v3 s
                     JOIN train_session_v4 t ON s.session_id = t.session_id
-                    WHERE t.source_method = 'predicted'
+                    WHERE t.source_method = '{source_method.value}'
+                      AND CAST(t.started_at AS DATE) BETWEEN DATE '{_first_day}' AND DATE '{_last_day}'
                       AND (md5(CAST(s.session_id AS VARCHAR)) < '{_threshold}' OR '{_threshold}' = '100')
                 ) WHERE nth = 1
                 """,
-                country="GB",
+                country=country.value,
             )
         )
     )
+    movie_bounds = movie_positions.select(
+        west=pl.col("lon").min(),
+        east=pl.col("lon").max(),
+        south=pl.col("lat").min(),
+        north=pl.col("lat").max(),
+    ).row(0, named=True)
     movie_positions.select(
         trains=pl.col("session_id").n_unique(),
         positions=pl.len(),
         first=pl.col("t").min(),
         last=pl.col("t").max(),
     )
-    return (movie_positions,)
+    return movie_bounds, movie_positions
 
 
 @app.cell
@@ -360,8 +451,20 @@ def _(FRAMES, MOVIE_START, STEP, movie_positions, pl):
 
 
 @app.cell
-def _(MOVIE_START, TRIP_SCHEMA, lonboard, mo, pl, trains_running):
-    GRAPH_WEST, GRAPH_SOUTH, GRAPH_WIDTH, GRAPH_HEIGHT = 0.5, 54.3, 7.0, 2.0
+def _(
+    MOVIE_START,
+    TRIP_SCHEMA,
+    lonboard,
+    mo,
+    movie_bounds,
+    pl,
+    trains_running,
+):
+    _width = movie_bounds["east"] - movie_bounds["west"]
+    _height = movie_bounds["north"] - movie_bounds["south"]
+    GRAPH_WEST = movie_bounds["east"] - 0.15 * _width
+    GRAPH_SOUTH = movie_bounds["south"] + 0.5 * _height
+    GRAPH_WIDTH, GRAPH_HEIGHT = 0.85 * _width, 0.23 * _height
     _curve = trains_running.with_columns(
         x=GRAPH_WEST
         + (pl.col("t") - MOVIE_START)
@@ -392,7 +495,7 @@ def _(MOVIE_START, TRIP_SCHEMA, lonboard, mo, pl, trains_running):
         width_min_pixels=2,
         cap_rounded=True,
     )
-    mo.md(f"Graph of {trains_running.height} frames, over the North Sea")
+    mo.md(f"Graph of {trains_running.height} frames, east of the trains")
     return graph_backdrop, graph_trace
 
 
@@ -435,14 +538,24 @@ def _(
 
 
 @app.cell
-def _(graph_backdrop, graph_trace, lonboard):
+def _(graph_backdrop, graph_trace, lonboard, math, movie_bounds):
     trains_map = lonboard.Map(
         [graph_backdrop, graph_trace],
         controls=(),
         basemap=lonboard.basemap.MaplibreBasemap(
             mode="interleaved", style=lonboard.basemap.CartoStyle.DarkMatter
         ),
-        view_state={"longitude": -2.5, "latitude": 54.3, "zoom": 5.0},
+        view_state={
+            "longitude": (movie_bounds["west"] + movie_bounds["east"]) / 2,
+            "latitude": (movie_bounds["south"] + movie_bounds["north"]) / 2,
+            "zoom": math.log2(
+                360
+                / max(
+                    movie_bounds["east"] - movie_bounds["west"],
+                    1.5 * (movie_bounds["north"] - movie_bounds["south"]),
+                )
+            ),
+        },
     )
     trains_map
     return (trains_map,)
