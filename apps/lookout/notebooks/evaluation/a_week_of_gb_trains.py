@@ -252,7 +252,7 @@ def _(
         f"{trips_layer.current_time:%a %d %b %H:%M} UTC, "
         f"{trains_running['trains'][get_frame()]:,} sampled trains running"
     )
-    mo.md(f"**{trips_layer.current_time:%A %d %B, %H:%M} UTC**")
+    mo.md(f"&emsp;**{trips_layer.current_time:%A %d %B, %H:%M} UTC**")
     return
 
 
