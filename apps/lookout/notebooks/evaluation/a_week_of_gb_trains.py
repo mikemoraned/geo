@@ -5,6 +5,7 @@
 #     "lonboard==0.17.0",
 #     "lookout-medallion",
 #     "marimo>=0.26.1",
+#     "networkx==3.6.1",
 #     "polars==2.1.0",
 #     "pyarrow==25.0.0",
 # ]
@@ -28,10 +29,11 @@ def _():
     import lonboard
     import lookout_medallion
     import marimo as mo
+    import networkx as nx
     import polars as pl
     import pyarrow as pa
 
-    return colorcet, h3, lonboard, lookout_medallion, mo, pa, pl, timedelta
+    return colorcet, h3, lonboard, lookout_medallion, mo, nx, pa, pl, timedelta
 
 
 @app.cell
@@ -190,6 +192,31 @@ def _(destination_resolution, h3, movie_positions, pl, trips):
 
 
 @app.cell
+def _(destinations, h3, nx, pl):
+    NEARBY_RINGS = 3
+    _cells = destinations["cell"].unique().to_list()
+    _nearby = nx.Graph()
+    _nearby.add_nodes_from(_cells)
+    _nearby.add_edges_from(
+        (_cell, _other)
+        for _cell in _cells
+        for _other in h3.grid_disk(_cell, NEARBY_RINGS)
+        if _other != _cell and _other in _nearby
+    )
+    destination_colours = pl.DataFrame(
+        list(nx.greedy_color(_nearby, strategy="largest_first").items()),
+        schema={"cell": pl.String, "colour": pl.UInt32},
+        orient="row",
+    )
+    destination_colours.select(
+        cells=pl.len(),
+        colours=pl.col("colour").n_unique(),
+        nearby_pairs=pl.lit(_nearby.number_of_edges()),
+    )
+    return (destination_colours,)
+
+
+@app.cell
 def _(lonboard, mo, movie_positions, timedelta, trips):
     TRAIL = timedelta(minutes=10)
     TICK = timedelta(milliseconds=100)
@@ -211,42 +238,50 @@ def _(lonboard, mo, movie_positions, timedelta, trips):
 
 
 @app.cell
-def _(colorcet, colour_by, destinations, lonboard, pl, trips, trips_layer):
+def _(
+    colorcet,
+    colour_by,
+    destination_colours,
+    destinations,
+    lonboard,
+    pl,
+    trips,
+    trips_layer,
+):
     PALETTE = [
         tuple(bytes.fromhex(_hex.removeprefix("#")))
         for _hex in colorcet.glasbey_light
     ]
-    _keys = {
-        "session": pl.from_arrow(trips["session_id"]),
-        "destination": destinations["cell"],
+    _colours = {
+        "session": pl.from_arrow(trips["session_id"]).hash() % len(PALETTE),
+        "destination": destinations.join(
+            destination_colours, on="cell", how="left", maintain_order="left"
+        )["colour"],
     }.get(colour_by.value)
     trips_layer.get_color = (
         [220, 30, 30]
-        if _keys is None
+        if _colours is None
         else lonboard.colormap.apply_categorical_cmap(
-            _keys.hash() % len(PALETTE), dict(enumerate(PALETTE))
+            _colours, dict(enumerate(PALETTE))
         )
     )
     return (PALETTE,)
 
 
 @app.cell
-def _(PALETTE, destinations, h3, lonboard, mo, pl):
-    _cells = destinations.group_by("cell").agg(trains=pl.len())
+def _(PALETTE, destination_colours, h3, lonboard, mo, pl):
     destination_cells_layer = lonboard.H3HexagonLayer(
-        table=_cells.to_arrow(),
-        get_hexagon=_cells["cell"]
+        table=destination_colours.to_arrow(),
+        get_hexagon=destination_colours["cell"]
         .map_elements(h3.str_to_int, return_dtype=pl.UInt64)
         .to_arrow(),
         get_fill_color=lonboard.colormap.apply_categorical_cmap(
-            _cells["cell"].hash() % len(PALETTE),
-            dict(enumerate(PALETTE)),
-            alpha=90,
+            destination_colours["colour"], dict(enumerate(PALETTE)), alpha=90
         ),
         get_line_color=[255, 255, 255, 60],
         line_width_min_pixels=1,
     )
-    mo.md(f"{_cells.height} destination cells")
+    mo.md(f"{destination_colours.height} destination cells")
     return (destination_cells_layer,)
 
 
