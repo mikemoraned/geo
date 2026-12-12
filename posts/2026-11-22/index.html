@@ -1,0 +1,281 @@
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="google-site-verification" content="YRjOOgx7Ce_fWD31MoNmYMSEECG5_I0n7tdL-zGpsQw" />
+
+    <!-- HTML Meta Tags -->
+    <title>Catch-up to Lookout 1.0.0: running on real devices</title>
+    
+
+
+
+
+
+
+
+
+<meta name="description" content="Recording real GPS from trains in Germany on a phone and on M5 devices, and the medallion pipeline that turns recordings into data a device can carry." />
+<link rel="canonical" href="https://geo.houseofmoran.io/posts/2026-11-22/" />
+
+<meta property="og:url" content="https://geo.houseofmoran.io/posts/2026-11-22/" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Catch-up to Lookout 1.0.0: running on real devices" />
+<meta property="og:description" content="Recording real GPS from trains in Germany on a phone and on M5 devices, and the medallion pipeline that turns recordings into data a device can carry." />
+
+<meta property="og:image" content="https://geo.houseofmoran.io/processed_images/ipad-on-train.24131a05dcffa1b7.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="900" />
+
+
+<meta name="twitter:card" content="summary_large_image" />
+<meta property="twitter:domain" content="geo.houseofmoran.io" />
+<meta property="twitter:url" content="https://geo.houseofmoran.io/posts/2026-11-22/" />
+<meta name="twitter:title" content="Catch-up to Lookout 1.0.0: running on real devices" />
+<meta name="twitter:description" content="Recording real GPS from trains in Germany on a phone and on M5 devices, and the medallion pipeline that turns recordings into data a device can carry." />
+
+<meta name="twitter:image" content="https://geo.houseofmoran.io/processed_images/ipad-on-train.24131a05dcffa1b7.jpg" />
+
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Catch-up to Lookout 1.0.0: running on real devices",
+  "description": "Recording real GPS from trains in Germany on a phone and on M5 devices, and the medallion pipeline that turns recordings into data a device can carry.",
+  "author": {
+    "@type": "Person",
+    "name": "Mike Moran",
+    "url": "https://www.houseofmoran.com"
+  },
+  "datePublished": "2026-11-22",
+  "dateModified": "2026-12-06",
+  "image": "https://geo.houseofmoran.io/processed_images/ipad-on-train.24131a05dcffa1b7.jpg",
+  "mainEntityOfPage": "https://geo.houseofmoran.io/posts/2026-11-22/"
+}
+</script>
+
+
+    
+      <link rel="alternate" type="application/atom+xml" title="Atom" href="https://geo.houseofmoran.io/atom.xml">
+    
+
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bulma@1.0.4/css/bulma.min.css"
+    >
+    <script src="https://kit.fontawesome.com/d6b9545e6b.js" crossorigin="anonymous"></script>
+    <script defer data-domain="geo.houseofmoran.io" src="https://plausible.io/js/script.file-downloads.hash.outbound-links.js"></script>
+    <style>
+      aside {
+        font-size: smaller;
+        border: 1px solid lightgray;
+        border-radius: 5px;
+        padding: 0.5em;
+      }
+      .zola-anchor {
+        margin-left: 0.4em;
+        font-size: 0.7em;
+        color: gray;
+        vertical-align: middle;
+      }
+      @media (hover: hover) {
+        .zola-anchor {
+          opacity: 0;
+        }
+        :is(h1, h2, h3, h4, h5, h6):hover .zola-anchor,
+        .zola-anchor:focus {
+          opacity: 1;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="columns">
+        <div class="column">
+          
+<nav class="navbar is-info" role="navigation" aria-label="main navigation">
+    <div class="navbar-brand">
+        <a class="navbar-item" href="/">
+            <i class="fa-solid fa-globe"></i> Geo Projects
+        </a>
+
+        <a class="navbar-item" href="https://www.houseofmoran.com">
+            by Mike Moran
+        </a>
+    </div>
+</nav>
+
+<section class="section">
+    <article>
+    
+<div class="block">
+  <div class="card">
+    <header class="card-header">
+      <a href="&#x2F;posts&#x2F;2026-11-22&#x2F;">
+        <p class="card-header-title">Catch-up to Lookout 1.0.0: running on real devices</p>
+      </a>
+    </header>
+    
+    
+    
+    
+    
+    <div class="card-image">
+      <figure class="image">
+        <a href="&#x2F;posts&#x2F;2026-11-22&#x2F;">
+          <img src="https:&#x2F;&#x2F;geo.houseofmoran.io&#x2F;processed_images&#x2F;ipad-on-train.24131a05dcffa1b7.jpg" width="1200" height="900" alt="Recording real GPS data from an iPad on a train" />
+        </a>
+      </figure>
+    </div>
+    
+    <div class="card-content">
+      <div class="content">
+        
+        <p>Today we'll focus on how I got real GPS samples from a train.</p>
+<aside class="notification">
+<p>See the <a href="/posts/2026-11-21/">announcement</a> for context, but TLDR: this is a devblog post catching up to where I am with <a href="https://lookout.houseofmoran.io/">Lookout</a>, which is designed to notify you of interesting things coming up a few minutes ahead on a train journey.</p>
+
+</aside>
+<p>I go to Germany every year, and had been planning to visit a few places in the area around Mannheim, so this was a good opportunity to get a sense of what real experience on a train would look like. <a href="https://github.com/mikemoraned/geo/blob/main/apps/lookout/docs/completed-slices.md#mike-is-on-a-train-getting-data">One of the very first things</a> I did was to start recording GPS traces.</p>
+<span id="continue-reading"></span>
+<p>I put together a minimal website that could run on an iPad/iPhone picking up local sensor data → save the sensor to an online Redis queue (<code>landing</code>) → drain it into <code>bronze</code> for later analysis; see further below for <code>landing</code>/<code>bronze</code> explanation.</p>
+
+
+
+<figure class="image mb-5">
+    <img src="https:&#x2F;&#x2F;geo.houseofmoran.io&#x2F;processed_images&#x2F;laptop-ipad-on-train.c5a913796d205971.jpg" width="1200" height="900" alt="initial version of Lookout being developed on train, and recording GPS data" />
+</figure>
+<p>The GPS data from my phone wasn't too surprising: I know from using other Apps that it can vary a lot in accuracy. However, I know an iPhone does some fairly clever stuff behind the scenes, so what would it be like on other types of devices?</p>
+<p>I'd already <a href="https://github.com/mikemoraned/blescan/tree/m5/m5">been playing around</a> with some <a href="https://m5stack.com">M5 devices</a>, and so had some to develop on. As a way to keep this real, and not coupled to Apple devices, I adopted a requirement that anything I build must be able to run on an <a href="https://shop.m5stack.com/products/m5stickc-plus2-esp32-mini-iot-development-kit?variant=44269818216705">M5 device</a> with an <a href="https://shop.m5stack.com/products/gps-bds-unit-v1-1-at6668?variant=45727253692673">attached GPS sensor</a>, as well as on a website on an iPhone.</p>
+
+
+
+<figure class="image mb-5">
+    <img src="https:&#x2F;&#x2F;geo.houseofmoran.io&#x2F;processed_images&#x2F;m5-gps-on-bag.9b8170f8c0f99bb5.jpg" width="1200" height="1600" alt="M5 and GPS device sitting on bag" />
+</figure>
+<p>The <code>1.0.0</code> App should still be able to do "opportunistic enrichment", if extra capabilities are available, but the core features should always work on an M5 device where the only connectivity it has is passive GPS.</p>
+<p>It is totally ok, however, to do a bunch of processing offline ahead of time. This is where the <a href="https://github.com/mikemoraned/geo/blob/main/apps/lookout/docs/medallion.md">"Medallion Pattern"</a>, instantiated here roughly as:</p>
+<ul>
+<li><code>landing</code>: device recordings, and other raw data:
+<ul>
+<li>typically in a non-parquet native format, focussed on being easy to capture and not kept long-term,</li>
+</ul>
+</li>
+<li>→ <code>bronze</code>: similar data as landing, but in parquet format and persisted + also contains snapshots/subsets of external datasets,</li>
+<li>→ <code>silver</code>: normalised and processed derived data, based on what's in bronze,</li>
+<li>→ <code>gold</code>: distilled and minimised versions of <code>silver</code> data, targeted for deployment on the devices themselves.</li>
+</ul>
+<p>(We'll return to examples of using this processing pipeline in future posts.)</p>
+<p>Getting things working on the M5 wasn't simple, as there is a lot to discover about device setup. This was actually where using Claude was super-useful as I am <em>far</em> less of an expert in ESP32 device stuff than in everything else I've mentioned so far. The user-friendliness of the M5 stack also came in handy: it was super-easy to get it powered-up and talking serial over the USB cable. So, this made for quite a fruitful and tight dev loop, particularly when I could test the GPS whilst on a live train.</p>
+<p>Hoever, having to test outside in my garden was somewhat colder and less comfortable.</p>
+
+
+
+<figure class="image mb-5">
+    <img src="https:&#x2F;&#x2F;geo.houseofmoran.io&#x2F;processed_images&#x2F;testing-in-garden-in-ed.8dbfa77c0a9ea394.jpg" width="1200" height="900" alt="Testing in Garden, outside in Edinburgh" />
+</figure>
+<aside class="notification">
+<p>For the rest of this devblog, I will refer to Claude in the same way as above: when it made a significant difference, I'll mention it. I have used Claude for the vast majority of the work here, but I've made a point of only committing things I personally understand or at least have driven very deliberately.</p>
+<p>I know that, given my personal time constraints, this project wouldn't be where it is without using it, but that's more of a credit to the many billions of lines of text that went into Claude's training datasets. Similarly, I would still be grovelling around for clean data if I hadn't started using <a href="/posts/2025-06-17/">Overture Maps last year</a>!</p>
+<p>I don't wanna hide that I've used it extensively, but I also don't wanna start treating this as a "we did this" project; "I" did this on the shoulders of many other <em>people</em>.</p>
+
+</aside>
+<p>Where does this get us? It gets us to a dataset which I've subsequently used repeatedly to ground various decisions in actual recorded data, and provide proof that the GPS data can be used on multiple device types.</p>
+<p>Next up: <a href="/posts/2026-11-28/"><em>Water Crossings</em></a></p>
+<p>Related development detail:</p>
+<ul>
+<li><a href="https://github.com/mikemoraned/geo/blob/main/apps/lookout/docs/completed-slices.md#mike-is-on-a-train-getting-data">mike is on a train getting data</a></li>
+<li><a href="https://github.com/mikemoraned/geo/blob/main/apps/lookout/docs/completed-slices.md#improve-train-based-recording-accuracy--reliability.">improve train-based recording accuracy / reliability</a></li>
+<li><a href="https://github.com/mikemoraned/geo/blob/main/apps/lookout/docs/completed-slices.md#spikes-on-device-support">Spikes on Device Support</a></li>
+<li><a href="https://github.com/mikemoraned/geo/blob/main/apps/lookout/docs/device.md">Device</a></li>
+<li><a href="https://github.com/mikemoraned/geo/blob/main/apps/lookout/docs/telemetry.md">Telemetry</a></li>
+<li><a href="https://github.com/mikemoraned/geo/blob/main/apps/lookout/docs/medallion.md">Medallion</a></li>
+</ul>
+
+        
+        <a href="&#x2F;posts&#x2F;2026-11-22&#x2F;">
+          <time datetime="2026-11-22">
+            <i class="fa-solid fa-calendar-day"></i> 22 November 2026
+          </time>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+
+<div class="block">
+  <div class="card">
+    <div class="card-content">
+      <div class="content">
+        <h3>More on lookout</h3>
+        <ul>
+          
+          
+          <li>
+            <a href="&#x2F;posts&#x2F;2026-12-05&#x2F;">Catch-up to Lookout 1.0.0: building and evaluating a simple predictor</a>,
+            <time datetime="2026-12-05"> 5 December 2026</time>
+          </li>
+          
+          
+          
+          <li>
+            <a href="&#x2F;posts&#x2F;2026-11-28&#x2F;">Catch-up to Lookout 1.0.0: points of interest</a>,
+            <time datetime="2026-11-28">28 November 2026</time>
+          </li>
+          
+          
+          
+          
+          
+          <li>
+            <a href="&#x2F;posts&#x2F;2026-11-21&#x2F;">Announcing: Lookout</a>,
+            <time datetime="2026-11-21">21 November 2026</time>
+          </li>
+          
+          
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+    </article>
+</section>
+
+        </div>
+      </div>
+    </div>
+    <footer class="footer">
+      <div class="content has-text-centered">
+        <p>
+          Last updated on 12 December 2026 at 12:14am
+        </p>
+      </div>
+    </footer>
+    <script type="module">
+      import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/+esm';
+      mermaid.initialize({ startOnLoad: true });
+    </script>
+    <script defer>
+      const youtube_iframes = Array.from(
+        document.getElementsByClassName("youtube")
+      );
+      youtube_iframes.forEach((youtube_iframe) => {
+        const data_src = youtube_iframe.getAttribute("data-src");
+        if (data_src) {
+          youtube_iframe.setAttribute("src", data_src);
+        }
+      });
+    </script>
+  </body>
+</html>

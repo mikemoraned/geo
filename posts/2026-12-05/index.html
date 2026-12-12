@@ -1,0 +1,313 @@
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="google-site-verification" content="YRjOOgx7Ce_fWD31MoNmYMSEECG5_I0n7tdL-zGpsQw" />
+
+    <!-- HTML Meta Tags -->
+    <title>Catch-up to Lookout 1.0.0: building and evaluating a simple predictor</title>
+    
+
+
+
+
+
+
+
+
+<meta name="description" content="Evaluating Lookout&#x27;s predictors against two days of German train positions from MOTIS: scoring, an Oracle, and how far the simplest predictor, CrowFlies, falls short." />
+<link rel="canonical" href="https://geo.houseofmoran.io/posts/2026-12-05/" />
+
+<meta property="og:url" content="https://geo.houseofmoran.io/posts/2026-12-05/" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Catch-up to Lookout 1.0.0: building and evaluating a simple predictor" />
+<meta property="og:description" content="Evaluating Lookout&#x27;s predictors against two days of German train positions from MOTIS: scoring, an Oracle, and how far the simplest predictor, CrowFlies, falls short." />
+
+<meta property="og:image" content="https://geo.houseofmoran.io/processed_images/crowflies.fde58af4e22df58d.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="784" />
+
+
+<meta name="twitter:card" content="summary_large_image" />
+<meta property="twitter:domain" content="geo.houseofmoran.io" />
+<meta property="twitter:url" content="https://geo.houseofmoran.io/posts/2026-12-05/" />
+<meta name="twitter:title" content="Catch-up to Lookout 1.0.0: building and evaluating a simple predictor" />
+<meta name="twitter:description" content="Evaluating Lookout&#x27;s predictors against two days of German train positions from MOTIS: scoring, an Oracle, and how far the simplest predictor, CrowFlies, falls short." />
+
+<meta name="twitter:image" content="https://geo.houseofmoran.io/processed_images/crowflies.fde58af4e22df58d.jpg" />
+
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Catch-up to Lookout 1.0.0: building and evaluating a simple predictor",
+  "description": "Evaluating Lookout's predictors against two days of German train positions from MOTIS: scoring, an Oracle, and how far the simplest predictor, CrowFlies, falls short.",
+  "author": {
+    "@type": "Person",
+    "name": "Mike Moran",
+    "url": "https://www.houseofmoran.com"
+  },
+  "datePublished": "2026-12-05",
+  "dateModified": "2026-12-07",
+  "image": "https://geo.houseofmoran.io/processed_images/crowflies.fde58af4e22df58d.jpg",
+  "mainEntityOfPage": "https://geo.houseofmoran.io/posts/2026-12-05/"
+}
+</script>
+
+
+    
+      <link rel="alternate" type="application/atom+xml" title="Atom" href="https://geo.houseofmoran.io/atom.xml">
+    
+
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bulma@1.0.4/css/bulma.min.css"
+    >
+    <script src="https://kit.fontawesome.com/d6b9545e6b.js" crossorigin="anonymous"></script>
+    <script defer data-domain="geo.houseofmoran.io" src="https://plausible.io/js/script.file-downloads.hash.outbound-links.js"></script>
+    <style>
+      aside {
+        font-size: smaller;
+        border: 1px solid lightgray;
+        border-radius: 5px;
+        padding: 0.5em;
+      }
+      .zola-anchor {
+        margin-left: 0.4em;
+        font-size: 0.7em;
+        color: gray;
+        vertical-align: middle;
+      }
+      @media (hover: hover) {
+        .zola-anchor {
+          opacity: 0;
+        }
+        :is(h1, h2, h3, h4, h5, h6):hover .zola-anchor,
+        .zola-anchor:focus {
+          opacity: 1;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="columns">
+        <div class="column">
+          
+<nav class="navbar is-info" role="navigation" aria-label="main navigation">
+    <div class="navbar-brand">
+        <a class="navbar-item" href="/">
+            <i class="fa-solid fa-globe"></i> Geo Projects
+        </a>
+
+        <a class="navbar-item" href="https://www.houseofmoran.com">
+            by Mike Moran
+        </a>
+    </div>
+</nav>
+
+<section class="section">
+    <article>
+    
+<div class="block">
+  <div class="card">
+    <header class="card-header">
+      <a href="&#x2F;posts&#x2F;2026-12-05&#x2F;">
+        <p class="card-header-title">Catch-up to Lookout 1.0.0: building and evaluating a simple predictor</p>
+      </a>
+    </header>
+    
+    
+    
+    
+    
+    <div class="card-image">
+      <figure class="image">
+        <a href="&#x2F;posts&#x2F;2026-12-05&#x2F;">
+          <img src="https:&#x2F;&#x2F;geo.houseofmoran.io&#x2F;processed_images&#x2F;crowflies.fde58af4e22df58d.jpg" width="1200" height="784" alt="CrowFlies Predictor getting many things wrong" />
+        </a>
+      </figure>
+    </div>
+    
+    <div class="card-content">
+      <div class="content">
+        
+        <p>Today we'll focus on building and evaluating a simple Predictor.</p>
+<aside class="notification">
+<p>See the <a href="/posts/2026-11-21/">announcement</a> for context, but TLDR: this is a devblog post catching up to where I am with <a href="https://lookout.houseofmoran.io/">Lookout</a>, which is designed to notify you of interesting things coming up a few minutes ahead on a train journey.</p>
+
+</aside>
+<p>There is a great way to think about this sort of problem that I <em>think</em> can be attributed to <a href="https://www.taylorfrancis.com/chapters/edit/10.4324/9781351001885-7/autonomous-robots-question-design-john-hallam">Dr John Hallam</a>, who was a lecturer on my AI course in the '90s, which went something like:</p>
+<span id="continue-reading"></span>
+<blockquote>
+<p>To stop a robot getting stuck in a corner, you can try to make a clever robot that can get itself out of any jam, or you can make a dumb cylindrical robot that can never get stuck (as it can just turn on the spot).</p>
+</blockquote>
+<p>This then leads to the idea that the 'intelligence' of a system should be thought of as always including the 'designer' who anticipated problems ahead of time and produced a simpler run-time solution.</p>
+<p>Applied to our context, we'd like our Predictor to have as few dependencies as possible, whilst still being proven to be robust and usable. This latter part is where Evaluation becomes super-important, and is actually where the bulk of my time has been spent.</p>
+<h3 id="the-plan-of-attack">The plan of attack<a class="zola-anchor" href="#the-plan-of-attack" aria-label="Anchor link for: the-plan-of-attack">#</a>
+</h3>
+<p>The plan of attack for Evaluation roughly broke down as:</p>
+<ol>
+<li>Gather ground-truth real train positions in bulk</li>
+<li>Establish a measurement framework that fits our problem</li>
+<li>Define a perfect Oracle to measure any Predictor against</li>
+<li>Put together the simplest Predictor that can run for real, and compare against the Oracle</li>
+<li>Repeat 4 for incrementally more complex Predictors, until we reach acceptable performance; this is the "progressive enhancement" loop</li>
+</ol>
+<h3 id="ground-truth">Ground truth<a class="zola-anchor" href="#ground-truth" aria-label="Anchor link for: ground-truth">#</a>
+</h3>
+<p>I'd already been gathering GPS data on my personal devices, which is great for sampling the real environment, but not so great for getting the scale of data we need for measuring things like Precision/Recall.</p>
+<p>Thankfully I'd <a href="/posts/2025-12-26/">previously</a> discovered <a href="https://github.com/motis-project/motis">MOTIS</a> as a great way to get access to transport data at scale. This is something I may consider using live in the future as part of the App, but here I used it to record real train positions over multiple days in Germany.</p>
+<figure class="image mb-5">
+    <video src="&#x2F;images&#x2F;lookout&#x2F;germany_fireflies.mp4" autoplay muted loop playsinline controls preload="metadata"></video>
+</figure>
+<p>I could easily watch this for hours (they look like little fireflies to me). Anyway, this shows rail traffic over a couple of days in Germany, from trains that really ran.</p>
+<p>These aren't real measured positions, in the sense that MOTIS interpolates them live from timetable data and delay updates, rather than reading them from a GPS sensor on the train. So, these won't include things like GPS error, but that's ok as that can be modelled separately (one for a later post).</p>
+<p>I didn't like needing to leave a process sampling from MOTIS for days at a time, and there may be other per-country ways I could have attempted to get bulk immediate access to train positions. I'd still like to consider something like that in the future, but I liked this way as I could treat MOTIS as an abstraction layer over the bespoke ways in which each country manifests this data. I could also build upon existing config from things like <a href="https://transitous.org/sources/">https://transitous.org/sources/</a> to set up my local instance.</p>
+<h3 id="what-does-good-look-like">What does good look like?<a class="zola-anchor" href="#what-does-good-look-like" aria-label="Anchor link for: what-does-good-look-like">#</a>
+</h3>
+<p>This problem relates to trains, so it was initially tempting to use a scoring profile inspired by train arrival, but this has the problem that a late notification would still get a positive score, in the same way that a train a few minutes late still counts as on time.</p>
+<p>Instead it was more appropriate to use a scoring profile like this, which is closer to what you'd expect from a weather forecasting context:</p>
+
+
+
+<figure class="image mb-5">
+    <img src="https:&#x2F;&#x2F;geo.houseofmoran.io&#x2F;processed_images&#x2F;scoring.72fdb93c22e93897.jpg" width="1200" height="611" alt="Profile of scoring different lead times" />
+</figure>
+<p>To measure the performance of a Predictor over a particular train session we calculate these measures:</p>
+<ul>
+<li>total score / the number of notifications raised (Precision)</li>
+<li>total score / the number of real passes (Recall)</li>
+</ul>
+<p>We measure both of these so that a Predictor can't cheat, e.g. by always predicting an upcoming pass as that would hurt Precision even if it got perfect Recall.</p>
+<p>To illustrate the scoring, imagine one session that passes four crossings, A to D. The Predictor raises five notifications, one of them for a fifth crossing, E, which the session never passes. A second notification for a pass that has already been credited is a Repeat, which earns nothing:</p>
+<table><thead><tr><th>Notification or pass</th><th>Class</th><th>Verdict</th><th>Credit</th></tr></thead><tbody>
+<tr><td>A, notified 2 minutes before its pass</td><td>Hit</td><td>Credited</td><td>1</td></tr>
+<tr><td>A, notified again 1 minute before its pass</td><td>Hit</td><td>Repeat</td><td>0</td></tr>
+<tr><td>B, notified 10 seconds before its pass</td><td>Last moment</td><td>Credited</td><td>0.25</td></tr>
+<tr><td>C, notified 5 minutes 30 seconds before its pass</td><td>Too early</td><td>Credited</td><td>0.525</td></tr>
+<tr><td>D, passed with no notification</td><td>–</td><td>Miss</td><td>0</td></tr>
+<tr><td>E, notified, and never passed</td><td>–</td><td>False alarm</td><td>0</td></tr>
+</tbody></table>
+<p>The credit earned is 1 + 0.25 + 0.525 = 1.775. The measures then divide it by different counts:</p>
+<table><thead><tr><th>Measure</th><th>Calculation</th><th>Value</th></tr></thead><tbody>
+<tr><td>Precision</td><td>1.775 credit / 5 notifications</td><td>0.355</td></tr>
+<tr><td>Recall</td><td>1.775 credit / 4 passes</td><td>0.444</td></tr>
+</tbody></table>
+<h3 id="crowflies-vs-the-oracle"><code>CrowFlies</code> vs the Oracle<a class="zola-anchor" href="#crowflies-vs-the-oracle" aria-label="Anchor link for: crowflies-vs-the-oracle">#</a>
+</h3>
+<p>One of the things I was concerned about was defining a scoring method that somehow made a maximum score impossible, perhaps because there are some tracks that double back on themselves in weird ways.</p>
+<p>To form a true baseline for any session, I introduce an "Oracle" Predictor which is allowed to cheat and look at the answers, i.e. it knows everything about a pass.</p>
+
+
+
+<figure class="image mb-5">
+    <img src="https:&#x2F;&#x2F;geo.houseofmoran.io&#x2F;processed_images&#x2F;oracle.5118923519282413.jpg" width="1200" height="787" alt="Oracle perfect predictions" />
+</figure>
+<p>So far the Oracle has always scored perfectly, but it's there as a safety check if and when something weird comes up.</p>
+<p>At the other end of the scale we have the dumbest Predictor, <code>CrowFlies</code>, which looks to see if a known crossing is within some distance of the current position:</p>
+
+
+
+<figure class="image mb-5">
+    <img src="https:&#x2F;&#x2F;geo.houseofmoran.io&#x2F;processed_images&#x2F;crowflies.fde58af4e22df58d.jpg" width="1200" height="784" alt="CrowFlies getting many things wrong" />
+</figure>
+<p>On the <a href="https://github.com/mikemoraned/geo/blob/main/apps/lookout/docs/evaluations/2026-11-16-test-split.md">test set</a>, this produces a Precision of <code>0.37</code> and a Recall of <code>0.91</code>.</p>
+<p>So, have we got a "robot that can never get stuck"? Definitely not: it notifies about every pass, but for roughly one pass in ten it only does so at the last moment, and most of its notifications are for crossings the train never reaches.</p>
+<p>However, that's enough for today. In our next post, we'll cover what <em>might</em> be a 'good-enough' Predictor, at least for an <code>alpha</code> release: <code>LightCone</code>.</p>
+<p>Related development detail:</p>
+<ul>
+<li><a href="https://github.com/mikemoraned/geo/blob/main/apps/lookout/docs/completed-slices.md#getting-a-second-source-of-position-data-from-motis">getting a second source of position data from MOTIS</a></li>
+<li><a href="https://github.com/mikemoraned/geo/blob/main/apps/lookout/docs/completed-slices.md#slice-motis-as-ground-truth">MOTIS as ground truth</a></li>
+<li><a href="https://github.com/mikemoraned/geo/blob/main/apps/lookout/docs/completed-slices.md#crow-flies-predictor-on-the-m5-device-and-in-rerun">Crow-flies predictor on the M5 device and in rerun</a></li>
+<li><a href="https://github.com/mikemoraned/geo/blob/main/apps/lookout/docs/completed-slices.md#slice-evaluation-framework-with-associated-crow-flies-predictor-improvement-lightcone">Evaluation framework with associated Crow Flies predictor improvement</a></li>
+<li><a href="https://github.com/mikemoraned/geo/blob/main/apps/lookout/docs/evaluation.md">Evaluation</a></li>
+<li><a href="https://github.com/mikemoraned/geo/blob/main/apps/lookout/docs/motis.md">MOTIS</a></li>
+</ul>
+
+        
+        <a href="&#x2F;posts&#x2F;2026-12-05&#x2F;">
+          <time datetime="2026-12-05">
+            <i class="fa-solid fa-calendar-day"></i>  5 December 2026
+          </time>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+
+<div class="block">
+  <div class="card">
+    <div class="card-content">
+      <div class="content">
+        <h3>More on lookout</h3>
+        <ul>
+          
+          
+          
+          
+          <li>
+            <a href="&#x2F;posts&#x2F;2026-11-28&#x2F;">Catch-up to Lookout 1.0.0: points of interest</a>,
+            <time datetime="2026-11-28">28 November 2026</time>
+          </li>
+          
+          
+          
+          <li>
+            <a href="&#x2F;posts&#x2F;2026-11-22&#x2F;">Catch-up to Lookout 1.0.0: running on real devices</a>,
+            <time datetime="2026-11-22">22 November 2026</time>
+          </li>
+          
+          
+          
+          <li>
+            <a href="&#x2F;posts&#x2F;2026-11-21&#x2F;">Announcing: Lookout</a>,
+            <time datetime="2026-11-21">21 November 2026</time>
+          </li>
+          
+          
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+    </article>
+</section>
+
+        </div>
+      </div>
+    </div>
+    <footer class="footer">
+      <div class="content has-text-centered">
+        <p>
+          Last updated on 12 December 2026 at 12:14am
+        </p>
+      </div>
+    </footer>
+    <script type="module">
+      import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/+esm';
+      mermaid.initialize({ startOnLoad: true });
+    </script>
+    <script defer>
+      const youtube_iframes = Array.from(
+        document.getElementsByClassName("youtube")
+      );
+      youtube_iframes.forEach((youtube_iframe) => {
+        const data_src = youtube_iframe.getAttribute("data-src");
+        if (data_src) {
+          youtube_iframe.setAttribute("src", data_src);
+        }
+      });
+    </script>
+  </body>
+</html>
