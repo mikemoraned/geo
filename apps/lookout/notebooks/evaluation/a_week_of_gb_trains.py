@@ -56,8 +56,9 @@ def _(mo):
 @app.cell
 def _(mo):
     colour_by_session = mo.ui.switch(label="Colour each train by its session")
-    colour_by_session
-    return (colour_by_session,)
+    show_place_names = mo.ui.switch(value=True, label="Show place names")
+    mo.hstack([colour_by_session, show_place_names], justify="start", gap=2)
+    return colour_by_session, show_place_names
 
 
 @app.cell
@@ -291,6 +292,17 @@ def _(graph_backdrop, graph_trace, lonboard, trips_layer):
     )
     trains_map
     return (trains_map,)
+
+
+@app.cell
+def _(lonboard, show_place_names, trains_map):
+    trains_map.basemap = lonboard.basemap.MaplibreBasemap(
+        mode="interleaved",
+        style=lonboard.basemap.CartoStyle.DarkMatter
+        if show_place_names.value
+        else lonboard.basemap.CartoStyle.DarkMatterNoLabels,
+    )
+    return
 
 
 if __name__ == "__main__":
