@@ -462,7 +462,7 @@ def _(
 ):
     _width = movie_bounds["east"] - movie_bounds["west"]
     _height = movie_bounds["north"] - movie_bounds["south"]
-    GRAPH_WEST = movie_bounds["east"] - 0.15 * _width
+    GRAPH_WEST = movie_bounds["east"] + 0.05 * _width
     GRAPH_SOUTH = movie_bounds["south"] + 0.5 * _height
     GRAPH_WIDTH, GRAPH_HEIGHT = 0.85 * _width, 0.23 * _height
     _curve = trains_running.with_columns(
@@ -496,7 +496,7 @@ def _(
         cap_rounded=True,
     )
     mo.md(f"Graph of {trains_running.height} frames, east of the trains")
-    return graph_backdrop, graph_trace
+    return GRAPH_WEST, GRAPH_WIDTH, graph_backdrop, graph_trace
 
 
 @app.cell
@@ -538,7 +538,15 @@ def _(
 
 
 @app.cell
-def _(graph_backdrop, graph_trace, lonboard, math, movie_bounds):
+def _(
+    GRAPH_WEST,
+    GRAPH_WIDTH,
+    graph_backdrop,
+    graph_trace,
+    lonboard,
+    math,
+    movie_bounds,
+):
     trains_map = lonboard.Map(
         [graph_backdrop, graph_trace],
         controls=(),
@@ -546,12 +554,12 @@ def _(graph_backdrop, graph_trace, lonboard, math, movie_bounds):
             mode="interleaved", style=lonboard.basemap.CartoStyle.DarkMatter
         ),
         view_state={
-            "longitude": (movie_bounds["west"] + movie_bounds["east"]) / 2,
+            "longitude": (movie_bounds["west"] + GRAPH_WEST + GRAPH_WIDTH) / 2,
             "latitude": (movie_bounds["south"] + movie_bounds["north"]) / 2,
             "zoom": math.log2(
                 360
                 / max(
-                    movie_bounds["east"] - movie_bounds["west"],
+                    GRAPH_WEST + GRAPH_WIDTH - movie_bounds["west"],
                     1.5 * (movie_bounds["north"] - movie_bounds["south"]),
                 )
             ),
