@@ -63,9 +63,9 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
       million on Sunday. DE's two days held 2.4 million. The movie therefore plays the whole week
       from a sample of its sessions, kept where a hash of the session id falls in a chosen
       fraction. A quarter keeps about 2.3 million positions.
-- [ ] Build the GB notebook in a live session, after `two_days_of_trains.py`.
-- [ ] The user records the movie from the screen.
-- [ ] Rename `a_week_of_gb_trains.py` to `a_week_of_trains.py`, since it now shows any country, once
+- [x] Build the GB notebook in a live session, after `two_days_of_trains.py`.
+- [x] The user records the movie from the screen.
+- [x] Rename `a_week_of_gb_trains.py` to `a_week_of_trains.py`, since it now shows any country, once
       no session has it open.
 
 #### Picking by method
