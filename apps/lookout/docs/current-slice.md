@@ -19,8 +19,10 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 - **The run records the method it picked, so `evaluation_run_v6` becomes v7.** A run's id hashes
   its settings, and a setting the row leaves out could not be read back. A new column makes a new
   version, under `docs/medallion.md`. A base name keeps one live version, so v6's runs migrate into
-  v7 with no method, meaning they picked from every method, and v6 goes. Keeping both versions live
-  is the alternative.
+  v7, and v6 goes. Keeping both versions live is the alternative.
+- **Every run names its method.** Each of v6's 33 runs picked DE sessions with at least 90%
+  realtime, and every DE session is polled, so each migrates as `polled`. A run with no method,
+  meaning it picked from every method, is the alternative.
 - **The run scores every crossing, with no split.** No tuning has seen GB, so all of it is held-out
   data. Running with the DE split's flags is the alternative, which would score only GB's test
   cells.
@@ -90,12 +92,13 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 
 #### Picking by method
 
-- [ ] Add `evaluation_run_v7` in `crates/medallion-model`, with an optional `source_method` beside
+- [x] Add `evaluation_run_v7` in `crates/medallion-model`, with a `source_method` beside
       `realtime_at_least`.
-- [ ] Migrate gold's `evaluation_run_v6` into v7 with no method, through a one-off binary, and commit
+- [ ] Migrate gold's `evaluation_run_v6` into v7 as `polled`, through a one-off binary, and commit
       the binary with the runs it wrote.
-- [ ] Add `--source-method` to `pick` in `crates/evaluation`, filtering on `train_session_v4`'s
-      `source_method`, and record it in the run. Test that a pick of predicted leaves polled out.
+- [ ] Add a required `--source-method` to `pick` in `crates/evaluation`, filtering on
+      `train_session_v4`'s `source_method`, and record it in the run. Test that a pick of predicted
+      leaves polled out.
 - [ ] Move the readers of `evaluation_run_v6` to v7, as Consequences elsewhere lists.
 - [ ] Delete v6's files, its row type, and the migration binary, once the user has inspected the
       migration.
