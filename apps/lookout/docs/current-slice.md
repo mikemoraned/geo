@@ -96,7 +96,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
       `realtime_at_least`.
 - [x] Migrate gold's `evaluation_run_v6` into v7 as `polled`, through a one-off binary, and commit
       the binary with the runs it wrote.
-- [ ] Add a required `--source-method` to `pick` in `crates/evaluation`, filtering on
+- [x] Add a required `--source-method` to `pick` in `crates/evaluation`, filtering on
       `train_session_v4`'s `source_method`, and record it in the run. Test that a pick of predicted
       leaves polled out.
 - [ ] Move the readers of `evaluation_run_v6` to v7, as Consequences elsewhere lists.

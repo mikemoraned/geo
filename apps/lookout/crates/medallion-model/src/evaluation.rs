@@ -504,4 +504,9 @@ mod tests {
     fn a_float_type_is_named_as_it_is_stored() {
         spelt_alike::<FloatType>();
     }
+
+    #[test]
+    fn a_capture_method_is_named_as_it_is_stored() {
+        spelt_alike::<CaptureMethod>();
+    }
 }

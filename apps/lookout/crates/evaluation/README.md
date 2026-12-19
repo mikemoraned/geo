@@ -16,7 +16,8 @@ feature, which brings in the argument parser and the async runtime, so a crate t
 library alone builds without them. `just evaluate` (from `apps/lookout`) builds and runs it:
 
 ```sh
-just evaluate run --country DE --realtime-at-least 90 --sessions all --seed 1 \
+just evaluate run --country DE --realtime-at-least 90 --source-method polled --sessions all \
+  --seed 1 \
   --predictor light_cone --predictor-horizon 5m --radius-metres 1000 --half-width-degrees 45 \
   --still-within-metres 20 --online-pass-radius-metres 250 --float-type f32 \
   --horizon 5m --last-moment 30s --ramp 1m --last-moment-score 0.25 --floor 0.05 --warm-up 1m \

@@ -10,6 +10,7 @@ use evaluation::{
     resolve,
 };
 use medallion::{Country, MedallionArgs};
+use medallion_model::CaptureMethod;
 use statrs::statistics::{Data, Max, OrderStatistics};
 
 #[derive(Parser)]
@@ -26,6 +27,9 @@ struct Args {
     /// The least share of a session's samples that come from realtime data, in percent.
     #[arg(long)]
     realtime_at_least: Percentage,
+    /// How the picked sessions' train positions were captured: `polled` or `predicted`.
+    #[arg(long)]
+    source_method: CaptureMethod,
     /// How many sessions to pick, or `all` for every session the filter keeps.
     #[arg(long)]
     sessions: Sessions,
@@ -62,12 +66,20 @@ enum Measured {
 async fn main() -> Result<(), Box<dyn Error>> {
     let args = Args::parse();
     let root = args.medallion.root()?;
-    let sessions = resolve(&root, args.country, args.realtime_at_least, args.sessions).await?;
+    let sessions = resolve(
+        &root,
+        args.country,
+        args.realtime_at_least,
+        args.source_method,
+        args.sessions,
+    )
+    .await?;
     let picked = pick(
         &root,
         &Pick {
             country: args.country,
             realtime_at_least: args.realtime_at_least,
+            source_method: args.source_method,
             sessions,
             seed: Seed(args.seed),
         },

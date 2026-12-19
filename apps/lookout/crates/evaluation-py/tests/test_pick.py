@@ -21,7 +21,14 @@ def written(store):
 
 
 def pick(written, **kwargs):
-    arguments = dict(country="DE", realtime_at_least=90.0, sessions=10, seed=1, root=str(written))
+    arguments = dict(
+        country="DE",
+        realtime_at_least=90.0,
+        source_method="polled",
+        sessions=10,
+        seed=1,
+        root=str(written),
+    )
     return pa.table(lookout_evaluation.pick(**(arguments | kwargs)))
 
 
@@ -63,6 +70,11 @@ def test_a_pick_larger_than_the_sessions_passing_the_filter_raises_a_value_error
         pick(written, sessions=51)
 
 
+def test_a_pick_of_predicted_sessions_leaves_the_polled_out(written):
+    with pytest.raises(ValueError, match="only 0 pass the filter"):
+        pick(written, realtime_at_least=0.0, source_method="predicted")
+
+
 def test_a_country_holding_no_train_sessions_raises_a_value_error(written):
     with pytest.raises(ValueError, match="does not exist"):
         pick(written, country="GB")
@@ -70,7 +82,7 @@ def test_a_country_holding_no_train_sessions_raises_a_value_error(written):
 
 @pytest.mark.parametrize(
     "argument",
-    [{"country": "XX"}, {"realtime_at_least": 100.5}, {"sessions": 0}],
+    [{"country": "XX"}, {"realtime_at_least": 100.5}, {"source_method": "observed"}, {"sessions": 0}],
 )
 def test_an_argument_out_of_range_raises_a_value_error(written, argument):
     with pytest.raises(ValueError):

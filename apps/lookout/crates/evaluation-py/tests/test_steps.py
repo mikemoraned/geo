@@ -66,6 +66,7 @@ def run(root, predictor, **settings):
     ran = lookout_evaluation.run(
         country="DE",
         realtime_at_least=90.0,
+        source_method="polled",
         sessions=len(SESSION_IDS),
         seed=1,
         predictor=predictor,
@@ -230,6 +231,7 @@ def recording(written, picked):
     return dict(
         country="DE",
         realtime_at_least=90.0,
+        source_method="polled",
         sessions=len(SESSION_IDS),
         seed=1,
         predictor=oracle(),
@@ -270,6 +272,7 @@ def evaluating(written):
     return dict(
         country="DE",
         realtime_at_least=90.0,
+        source_method="polled",
         sessions=len(SESSION_IDS),
         seed=1,
         predictor=oracle(),

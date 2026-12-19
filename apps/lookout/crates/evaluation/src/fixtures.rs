@@ -10,8 +10,8 @@ use medallion::{
     write_rows,
 };
 use medallion_model::{
-    FloatType, TrainSessionCrossingRowV1, TrainSessionRowV4, TrainSessionSampleRowV3,
-    WaterCrossingRowV2,
+    CaptureMethod, FloatType, TrainSessionCrossingRowV1, TrainSessionRowV4,
+    TrainSessionSampleRowV3, WaterCrossingRowV2,
 };
 use test_countries::{division_area, record_extract};
 
@@ -60,6 +60,7 @@ pub async fn store(dir: &Path, sessions: usize) -> Root {
         Vec::from_fn(sessions, |n| GeographyRow {
             row: TrainSessionRowV4 {
                 session_id: session(n),
+                source_method: CaptureMethod::Polled,
                 started_at: instant(0),
                 ended_at: instant(600),
                 realtime_percentage: Percentage::new(100.0).expect("a percentage"),
@@ -142,6 +143,7 @@ pub fn run_of(predictor: Predictor) -> EvaluationSettings {
         pick: Pick {
             country: Country::Germany,
             realtime_at_least: Percentage::new(90.0).expect("a percentage"),
+            source_method: CaptureMethod::Polled,
             sessions: NonZeroUsize::new(3).expect("not zero"),
             seed: Seed(1),
         },
