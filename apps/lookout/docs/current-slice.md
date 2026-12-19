@@ -73,6 +73,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
   - [ ] Download MOTIS's release archive once, into `tools/motis-server`, and unpack it into each
         country's `motis_server`.
   - [ ] Point each country's `motis config` at the shared `geo_data`.
+  - [ ] Have `just clean` in `tools/motis-server` delete the shared `geo_data` and release archive.
 - [ ] Draw the sea on MOTIS's map. Neither import gives MOTIS a coastline file, so the tiles hold
       no `coastline` layer. Land and sea then share the background colour, and below zoom 8 the
       map shows little beyond major roads. Zooming to a city shows streets and parks.
