@@ -39,8 +39,8 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
   tune buckets. No tuning saw GB, so all of GB is held out, but one split keeps every setting the
   same across the runs. The cost is the 70% of GB's crossings in tune cells. Scoring every GB
   crossing is the alternative.
-- **CrowFlies runs beside each LightCone run**, at 1 km under the same settings. It is the baseline
-  the DE report compares against.
+- **CrowFlies runs beside each LightCone run**, at 1 km under the same settings, for interest. The
+  baseline is LightCone's DE runs, since DE's geography tuned its settings.
 - **A5 needs no work for GB.** The splitter assigns cells from coordinates alone, and the split's
   checks build each country's cover from its own polygons.
 - **The week plays in a new notebook**, after `notebooks/evaluation/two_days_of_trains.py`: a
@@ -152,10 +152,19 @@ Each run takes the settings the decisions list, and scores the test split with `
       11.1 GB and a peak resident set of 8.7 GB, and never swapped.
 - [x] Run CrowFlies over the same GB sessions. Run `e7c9a9be` took 31.5 minutes, with a peak
       memory footprint of 11.2 GB.
-- [ ] Report the six runs with `choose-predictor`. The report compares LightCone's DE and GB samples,
+- [x] Report the six runs with `choose-predictor`. The report compares LightCone's DE and GB samples,
       to show whether the DE settings hold on GB, and GB's sample with its whole week.
 
 #### Wrap-up
 
 - [ ] Record the GB results in `docs/evaluation.md`, beside DE's.
 - [ ] Run `just test-no-docker` before every commit. The user runs `just test`.
+
+### Observations
+
+- **A sample of 5,000 sessions stands for a whole run** (2026-12-19). On GB's test split,
+  LightCone's 5,000 sessions (`ebc72607`) and its week of 123,101 (`cceb8c98`) overlap on every
+  measure's interval. The same holds for CrowFlies (`233dd47b` and `e7c9a9be`). On DE's test split,
+  5,000 sessions (`463046be`, `f49ae7a1`) match November's 34,521 (`92e6ba69`, `7ff72ea5`) within
+  their intervals. The sample takes about a minute, and GB's week about 32 minutes at a peak of
+  11 GB.
