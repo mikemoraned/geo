@@ -150,7 +150,8 @@ Each run takes the settings the decisions list, and scores the test split with `
       peak memory. The 5,000-session run suggests about 27 minutes, and up to 24 GB resident, all
       of this machine's memory. Run `cceb8c98` took 32.5 minutes, with a peak memory footprint of
       11.1 GB and a peak resident set of 8.7 GB, and never swapped.
-- [ ] Run CrowFlies over the same GB sessions.
+- [x] Run CrowFlies over the same GB sessions. Run `e7c9a9be` took 31.5 minutes, with a peak
+      memory footprint of 11.2 GB.
 - [ ] Report the six runs with `choose-predictor`. The report compares LightCone's DE and GB samples,
       to show whether the DE settings hold on GB, and GB's sample with its whole week.
 
