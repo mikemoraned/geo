@@ -23,15 +23,26 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 - **Every run names its method.** Each of v6's 33 runs picked DE sessions with at least 90%
   realtime, and every DE session is polled, so each migrates as `polled`. A run with no method,
   meaning it picked from every method, is the alternative.
-- **The run scores every crossing, with no split.** No tuning has seen GB, so all of it is held-out
-  data. Running with the DE split's flags is the alternative, which would score only GB's test
-  cells.
-- **The run replays the whole week.** `--sessions all` over 123,101 sessions, against 34,521 in the
-  best DE run. A sample of a fixed size is the alternative.
-- **Every other setting is the apps' LightCone's**, as in `crates/evaluation/README.md`: 1 km, 45°,
-  `LastMove` at 20 m, and the same scoring and bootstrap settings, with `--realtime-at-least 0`.
-- **A5 needs no work for GB.** The splitter assigns cells from coordinates alone, and the GB run uses
-  no split.
+- **The runs re-measure DE and GB under one set of settings.** The question is whether the settings
+  tuned and tested on DE score as well on GB. Each country gets a run over a sample of 5,000
+  sessions, and GB a run over every session. Comparing GB with the November DE runs is the
+  alternative, but those runs differ in their sample and their online pass radius. Decided
+  2026-12-19.
+- **The settings are the apps' defaults.** LightCone at 1 km, 45°, `LastMove` at 20 m, a horizon of
+  5 minutes, `f32`, and an online pass radius of 250 m. Scoring: horizon 5 min, last moment 30 s,
+  ramp 1 min, last-moment score 0.25, floor 0.05, warm-up 1 min. Bootstrap: 1,000 resamples under
+  seed 1. Pick seed 1.
+- **Each country picks as its data allows.** DE picks polled sessions with at least 90% realtime,
+  as the November runs did: 34,521 sessions, from 19 July to 24 October 2026. GB picks its
+  predicted sessions with `--realtime-at-least 0`, since a predicted session holds no realtime data.
+- **Every run scores the test split** of DE's splitter: A5 resolution 8, salt `tune-test-1`, and 70
+  tune buckets. No tuning saw GB, so all of GB is held out, but one split keeps every setting the
+  same across the runs. The cost is the 70% of GB's crossings in tune cells. Scoring every GB
+  crossing is the alternative.
+- **CrowFlies runs beside each LightCone run**, at 1 km under the same settings. It is the baseline
+  the DE report compares against.
+- **A5 needs no work for GB.** The splitter assigns cells from coordinates alone, and the split's
+  checks build each country's cover from its own polygons.
 - **The week plays in a new notebook**, after `notebooks/evaluation/two_days_of_trains.py`: a
   lonboard `TripsLayer` stepped by a marimo timer, recorded from the screen. Parametrising the DE
   notebook is the alternative.
@@ -111,10 +122,35 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
       `a7097c12` took 66 s, with a peak resident set of 0.97 GB and a peak memory footprint of
       0.48 GB. It used the apps' online pass radius of 250 m, where the DE runs used 100 m. The
       radius changes only the skew, not the scores.
-- [ ] Run LightCone over the whole week with `just evaluate run --country GB --source-method
-      predicted --realtime-at-least 0 --sessions all`, and the apps' other settings.
-- [ ] Run CrowFlies at 1 km over the same sessions, as the comparison the DE report makes.
-- [ ] Report both runs with `choose-predictor`, against the DE runs `882111f4` and `545e271e`.
+- [-] Run LightCone over the whole week with `just evaluate run --country GB --source-method
+      predicted --realtime-at-least 0 --sessions all`, and the apps' other settings. Superseded by
+      the runs under one set of settings, below.
+- [-] Run CrowFlies at 1 km over the same sessions, as the comparison the DE report makes.
+      Superseded by the runs below.
+- [-] Report both runs with `choose-predictor`, against the DE runs `882111f4` and `545e271e`.
+      Superseded by the report below.
+
+#### Runs under one set of settings
+
+Each run takes the settings the decisions list, and scores the test split with `--split test
+--split-resolution 8 --split-salt tune-test-1 --tune-buckets 70`.
+
+- [x] Read the apps' settings from the code. `platform-core` builds LightCone from
+      `predictor`'s defaults: an alerting radius of 1 km over 5 minutes, a half-width of 45°,
+      `LastMove` at 20 m, and an online pass radius of 250 m, all in `f32`.
+- [ ] Run LightCone over 5,000 DE sessions, with `--country DE --realtime-at-least 90
+      --source-method polled --sessions 5000 --seed 1`.
+- [ ] Run CrowFlies over the same DE sessions.
+- [ ] Run LightCone over 5,000 GB sessions, with `--country GB --realtime-at-least 0
+      --source-method predicted --sessions 5000 --seed 1`. If the split's checks refuse GB, stop
+      and report what they found.
+- [ ] Run CrowFlies over the same GB sessions.
+- [ ] Run LightCone over every predicted GB session, with `--sessions all`, and record its time and
+      peak memory. The 5,000-session run suggests about 27 minutes, and up to 24 GB resident, all
+      of this machine's memory.
+- [ ] Run CrowFlies over the same GB sessions.
+- [ ] Report the six runs with `choose-predictor`. The report compares LightCone's DE and GB samples,
+      to show whether the DE settings hold on GB, and GB's sample with its whole week.
 
 #### Wrap-up
 
