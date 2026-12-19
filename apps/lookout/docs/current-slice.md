@@ -121,7 +121,8 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 - [x] Time a run of 5,000 predicted GB sessions, and record its time and peak memory. Run
       `a7097c12` took 66 s, with a peak resident set of 0.97 GB and a peak memory footprint of
       0.48 GB. It used the apps' online pass radius of 250 m, where the DE runs used 100 m. The
-      radius changes only the skew, not the scores.
+      radius changes only the skew, not the scores. The run scored every crossing, so it was
+      deleted from gold, leaving only test-split runs.
 - [-] Run LightCone over the whole week with `just evaluate run --country GB --source-method
       predicted --realtime-at-least 0 --sessions all`, and the apps' other settings. Superseded by
       the runs under one set of settings, below.
@@ -141,10 +142,10 @@ Each run takes the settings the decisions list, and scores the test split with `
 - [x] Run LightCone over 5,000 DE sessions, with `--country DE --realtime-at-least 90
       --source-method polled --sessions 5000 --seed 1`. Run `463046be`.
 - [x] Run CrowFlies over the same DE sessions. Run `f49ae7a1`.
-- [ ] Run LightCone over 5,000 GB sessions, with `--country GB --realtime-at-least 0
+- [x] Run LightCone over 5,000 GB sessions, with `--country GB --realtime-at-least 0
       --source-method predicted --sessions 5000 --seed 1`. If the split's checks refuse GB, stop
-      and report what they found.
-- [ ] Run CrowFlies over the same GB sessions.
+      and report what they found. Run `ebc72607`. The checks passed.
+- [x] Run CrowFlies over the same GB sessions. Run `233dd47b`.
 - [ ] Run LightCone over every predicted GB session, with `--sessions all`, and record its time and
       peak memory. The 5,000-session run suggests about 27 minutes, and up to 24 GB resident, all
       of this machine's memory.
