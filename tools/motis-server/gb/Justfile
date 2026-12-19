@@ -33,5 +33,5 @@ motis_import:
 
 # Have the import keep only rail, with Transitous's route types.
 [working-directory: 'motis_server']
-rail_only: prerequisites
+rail_only:
     yq -i '.timetable.datasets.greatbritaingtfs.script = "../scripts/gb-rail.lua"' config.yml

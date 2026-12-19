@@ -34,10 +34,10 @@ motis_setup: download_delfi_script
 
 # Have the import name trains as Transitous does, such as `ICE 123`.
 [working-directory: 'motis_server']
-train_names: prerequisites
+train_names:
     yq -i '.timetable.datasets.germanygtfs.script = "scripts/de-DELFI.lua"' config.yml
 
 # Add DELFI's realtime feed to the imported config. Restart the server to pick it up.
 [working-directory: 'motis_server']
-enable_rt: prerequisites
+enable_rt:
     yq -i '.timetable.datasets.germanygtfs.rt = [{"url": "https://germany.motis-project.org/gtfsrt", "protocol": "gtfsrt"}]' data/config.yml
