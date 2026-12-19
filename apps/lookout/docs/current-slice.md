@@ -146,9 +146,10 @@ Each run takes the settings the decisions list, and scores the test split with `
       --source-method predicted --sessions 5000 --seed 1`. If the split's checks refuse GB, stop
       and report what they found. Run `ebc72607`. The checks passed.
 - [x] Run CrowFlies over the same GB sessions. Run `233dd47b`.
-- [ ] Run LightCone over every predicted GB session, with `--sessions all`, and record its time and
+- [x] Run LightCone over every predicted GB session, with `--sessions all`, and record its time and
       peak memory. The 5,000-session run suggests about 27 minutes, and up to 24 GB resident, all
-      of this machine's memory.
+      of this machine's memory. Run `cceb8c98` took 32.5 minutes, with a peak memory footprint of
+      11.1 GB and a peak resident set of 8.7 GB, and never swapped.
 - [ ] Run CrowFlies over the same GB sessions.
 - [ ] Report the six runs with `choose-predictor`. The report compares LightCone's DE and GB samples,
       to show whether the DE settings hold on GB, and GB's sample with its whole week.
