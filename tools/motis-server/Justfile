@@ -1,5 +1,11 @@
 import 'motis.just'
 
+# Download what the countries share: Motis's release and OSM's land polygons. Run before a country's setup.
+shared_motis_setup:
+    mkdir -p geo_data
+    time wget https://github.com/motis-project/motis/releases/download/{{ VERSION }}/motis-{{ TARGET }}.tar.bz2 -O {{ MOTIS_ARCHIVE }}
+    time wget https://osmdata.openstreetmap.de/download/{{ LAND_POLYGONS }} -O geo_data/{{ LAND_POLYGONS }}
+
 # Delete the downloads and each country's import. Stop the servers first.
 clean:
     rm -rf geo_data {{ MOTIS_ARCHIVE }}

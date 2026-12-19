@@ -12,13 +12,14 @@ download_geo_data: create_dirs
     mv {{ GEO_DATA_DIR }}/great_britain_gtfs.part.zip {{ GEO_DATA_DIR }}/great_britain_gtfs.zip
 
 # Download Motis and Great Britain's data, and import them.
-setup: download_motis download_geo_data motis_setup
+setup: unpack_motis download_geo_data motis_setup
 
 [working-directory: 'motis_server']
 motis_setup: prerequisites
     time ./motis config ../{{ GEO_DATA_DIR }}/great-britain.osm.pbf ../{{ GEO_DATA_DIR }}/great_britain_gtfs.zip
     just route_shapes
     just rail_only
+    just coastline
     just motis_import
     just server_port
 

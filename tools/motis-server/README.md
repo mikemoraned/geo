@@ -9,14 +9,17 @@ Run from this directory:
 
 ```sh
 just prerequisites
-just gb setup         # download and import
+just shared_motis_setup  # download what the countries share, once
+just gb setup            # download and import
 just gb motis_server  # serve http://localhost:10001
 just clean            # delete every download and import
 ```
 
 ## Layout
 
-- `geo_data/` holds every country's downloads.
+- `geo_data/` holds every country's downloads, and OSM's
+  [land polygons](https://osmdata.openstreetmap.de/data/land-polygons.html). MOTIS draws the sea
+  as what the land polygons leave uncovered.
 - The MOTIS release archive is downloaded once, here, and unpacked into each country's
   `motis_server/`. `motis.just` pins its version, from MOTIS's
   [releases](https://github.com/motis-project/motis/releases).

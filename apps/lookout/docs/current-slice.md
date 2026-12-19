@@ -77,13 +77,13 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 - [ ] Draw the sea on MOTIS's map. Neither import gives MOTIS a coastline file, so the tiles hold
       no `coastline` layer. Land and sea then share the background colour, and below zoom 8 the
       map shows little beyond major roads. Zooming to a city shows streets and parks.
-  - [ ] Add a recipe to `tools/motis-server` that downloads OSM's `land-polygons-complete-4326.zip`
+  - [x] Add a recipe to `tools/motis-server` that downloads OSM's `land-polygons-complete-4326.zip`
         from osmdata.openstreetmap.de once, into the shared `geo_data`. MOTIS draws the sea as
         each tile minus the land polygons, so OSM's water polygons would draw the land as sea.
   - [x] Find the config key that names the coastline file under `tiles`, in MOTIS's source. It is
         `tiles.coastline`, a path. A new file changes only the tiles' hash, so an import rebuilds
         only the tiles.
-  - [ ] Set that key in each country's `config.yml` with `yq`, as `route_shapes` does, and call
+  - [x] Set that key in each country's `config.yml` with `yq`, as `route_shapes` does, and call
         the recipe from `motis_setup`.
   - [ ] The user deletes every download and each country's `motis_server`, runs `setup` for GB
         and DE from scratch, and checks that the sea shows at zoom 5.
