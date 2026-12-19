@@ -138,9 +138,9 @@ Each run takes the settings the decisions list, and scores the test split with `
 - [x] Read the apps' settings from the code. `platform-core` builds LightCone from
       `predictor`'s defaults: an alerting radius of 1 km over 5 minutes, a half-width of 45°,
       `LastMove` at 20 m, and an online pass radius of 250 m, all in `f32`.
-- [ ] Run LightCone over 5,000 DE sessions, with `--country DE --realtime-at-least 90
-      --source-method polled --sessions 5000 --seed 1`.
-- [ ] Run CrowFlies over the same DE sessions.
+- [x] Run LightCone over 5,000 DE sessions, with `--country DE --realtime-at-least 90
+      --source-method polled --sessions 5000 --seed 1`. Run `463046be`.
+- [x] Run CrowFlies over the same DE sessions. Run `f49ae7a1`.
 - [ ] Run LightCone over 5,000 GB sessions, with `--country GB --realtime-at-least 0
       --source-method predicted --sessions 5000 --seed 1`. If the split's checks refuse GB, stop
       and report what they found.
