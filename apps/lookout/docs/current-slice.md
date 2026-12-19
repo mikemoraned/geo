@@ -94,7 +94,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 
 - [x] Add `evaluation_run_v7` in `crates/medallion-model`, with a `source_method` beside
       `realtime_at_least`.
-- [ ] Migrate gold's `evaluation_run_v6` into v7 as `polled`, through a one-off binary, and commit
+- [x] Migrate gold's `evaluation_run_v6` into v7 as `polled`, through a one-off binary, and commit
       the binary with the runs it wrote.
 - [ ] Add a required `--source-method` to `pick` in `crates/evaluation`, filtering on
       `train_session_v4`'s `source_method`, and record it in the run. Test that a pick of predicted
