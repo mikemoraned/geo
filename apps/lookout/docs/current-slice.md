@@ -74,7 +74,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
         country's `motis_server`.
   - [x] Point each country's `motis config` at the shared `geo_data`.
   - [x] Have `just clean` in `tools/motis-server` delete the shared `geo_data` and release archive.
-- [ ] Draw the sea on MOTIS's map. Neither import gives MOTIS a coastline file, so the tiles hold
+- [x] Draw the sea on MOTIS's map. Neither import gives MOTIS a coastline file, so the tiles hold
       no `coastline` layer. Land and sea then share the background colour, and below zoom 8 the
       map shows little beyond major roads. Zooming to a city shows streets and parks.
   - [x] Add a recipe to `tools/motis-server` that downloads OSM's `land-polygons-complete-4326.zip`
@@ -85,7 +85,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
         only the tiles.
   - [x] Set that key in each country's `config.yml` with `yq`, as `route_shapes` does, and call
         the recipe from `motis_setup`.
-  - [ ] The user deletes every download and each country's `motis_server`, runs `setup` for GB
+  - [x] The user deletes every download and each country's `motis_server`, runs `setup` for GB
         and DE from scratch, and checks that the sea shows at zoom 5.
 
 #### Picking by method
