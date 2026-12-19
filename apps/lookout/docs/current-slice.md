@@ -67,6 +67,15 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 - [x] The user records the movie from the screen.
 - [x] Rename `a_week_of_gb_trains.py` to `a_week_of_trains.py`, since it now shows any country, once
       no session has it open.
+- [ ] Draw the sea on MOTIS's map. Neither import gives MOTIS a coastline file, so the tiles hold
+      no `coastline` layer. Land and sea then share the background colour, and below zoom 8 the
+      map shows little beyond major roads. Zooming to a city shows streets and parks.
+  - [ ] Add a recipe to `tools/motis-server` that downloads OSM's `water-polygons-split-4326.zip`
+        from osmdata.openstreetmap.de once, for both countries to share.
+  - [ ] Find the config key that names the coastline file under `tiles`, in MOTIS's source.
+  - [ ] Set that key in each country's `config.yml` with `yq`, as `route_shapes` does, and call
+        the recipe from `motis_setup`.
+  - [ ] The user re-imports GB and DE, and checks that the sea shows at zoom 5.
 
 #### Picking by method
 
