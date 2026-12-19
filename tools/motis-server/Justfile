@@ -1,9 +1,9 @@
 import 'motis.just'
 
-# Delete each country's downloads and import. Stop the servers first.
+# Delete the downloads and each country's import. Stop the servers first.
 clean:
-    rm -rf de/geo_data de/motis_server de/motis-macos-arm64.tar.bz2
-    rm -rf gb/geo_data gb/motis_server gb/motis-macos-arm64.tar.bz2
+    rm -rf geo_data {{ MOTIS_ARCHIVE }}
+    rm -rf de/motis_server gb/motis_server
 
 mod de
 mod gb

@@ -67,13 +67,13 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 - [x] The user records the movie from the screen.
 - [x] Rename `a_week_of_gb_trains.py` to `a_week_of_trains.py`, since it now shows any country, once
       no session has it open.
-- [ ] Keep the downloads in one place under `tools/motis-server`, so a file both countries use is
+- [x] Keep the downloads in one place under `tools/motis-server`, so a file both countries use is
       downloaded once. Each country keeps its own `motis_server`, and so its own server.
-  - [ ] Download every country's OSM extract and timetable into one `tools/motis-server/geo_data`.
-  - [ ] Download MOTIS's release archive once, into `tools/motis-server`, and unpack it into each
+  - [x] Download every country's OSM extract and timetable into one `tools/motis-server/geo_data`.
+  - [x] Download MOTIS's release archive once, into `tools/motis-server`, and unpack it into each
         country's `motis_server`.
-  - [ ] Point each country's `motis config` at the shared `geo_data`.
-  - [ ] Have `just clean` in `tools/motis-server` delete the shared `geo_data` and release archive.
+  - [x] Point each country's `motis config` at the shared `geo_data`.
+  - [x] Have `just clean` in `tools/motis-server` delete the shared `geo_data` and release archive.
 - [ ] Draw the sea on MOTIS's map. Neither import gives MOTIS a coastline file, so the tiles hold
       no `coastline` layer. Land and sea then share the background colour, and below zoom 8 the
       map shows little beyond major roads. Zooming to a city shows streets and parks.
