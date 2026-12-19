@@ -107,7 +107,10 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 
 #### The GB run
 
-- [ ] Time a run of 5,000 predicted GB sessions, and record its time and peak memory.
+- [x] Time a run of 5,000 predicted GB sessions, and record its time and peak memory. Run
+      `a7097c12` took 66 s, with a peak resident set of 0.97 GB and a peak memory footprint of
+      0.48 GB. It used the apps' online pass radius of 250 m, where the DE runs used 100 m. The
+      radius changes only the skew, not the scores.
 - [ ] Run LightCone over the whole week with `just evaluate run --country GB --source-method
       predicted --realtime-at-least 0 --sessions all`, and the apps' other settings.
 - [ ] Run CrowFlies at 1 km over the same sessions, as the comparison the DE report makes.
