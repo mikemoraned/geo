@@ -53,7 +53,7 @@ just evaluate run --country DE --realtime-at-least 90 --source-method polled --s
 ## What a run writes
 
 Each run writes one partition, `run_date=<date>/run_id=<id>`, to each of the gold datasets
-[`evaluation_run_v6`](../medallion-model/README.md#evaluation_run_v6),
+[`evaluation_run_v7`](../medallion-model/README.md#evaluation_run_v7),
 [`evaluation_session_v3`](../medallion-model/README.md#evaluation_session_v3),
 [`evaluation_episode_v1`](../medallion-model/README.md#evaluation_episode_v1),
 [`evaluation_outcome_v3`](../medallion-model/README.md#evaluation_outcome_v3), and

@@ -92,7 +92,7 @@ def _(lookout_medallion, pa, pl):
                        CAST(r.predictor_settings[arrow_cast('half_width_degrees', 'LargeUtf8')] AS DOUBLE)
                            AS half_width_degrees,
                        s.* EXCLUDE (run_id, run_date)
-                FROM evaluation_run_v6 r
+                FROM evaluation_run_v7 r
                 JOIN evaluation_summary_v3 s ON CAST(r.run_id AS VARCHAR) = CAST(s.run_id AS VARCHAR)
                 WHERE CAST(r.run_id AS VARCHAR) IN ({
                     ", ".join(
@@ -953,7 +953,7 @@ def _(
                 "CAST(split_settings[arrow_cast('resolution', 'LargeUtf8')] AS INT) AS resolution, "
                 "split_settings[arrow_cast('salt', 'LargeUtf8')] AS salt, "
                 "CAST(split_settings[arrow_cast('tune_buckets', 'LargeUtf8')] AS INT) AS tune_buckets "
-                "FROM evaluation_run_v6 WHERE CAST(run_id AS VARCHAR) IN "
+                "FROM evaluation_run_v7 WHERE CAST(run_id AS VARCHAR) IN "
                 f"('{CROW_FLIES_TUNE}', '{LIGHT_CONE_TUNE}', '{CROW_FLIES_TEST}', '{LIGHT_CONE_TEST}')"
             )
         )

@@ -52,7 +52,7 @@ train_session_v4 +
   train_session_sample_v3 +
   train_session_crossing_v1 +
   water_crossing_v2 +
-  bronze overture      ──evaluate────────▶ gold evaluation_run_v6, evaluation_session_v3,
+  bronze overture      ──evaluate────────▶ gold evaluation_run_v7, evaluation_session_v3,
                                            evaluation_episode_v1, evaluation_outcome_v3,
                                            evaluation_summary_v3, evaluation_skew_v2,
                                            evaluation_split_v1
