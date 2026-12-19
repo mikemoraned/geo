@@ -102,7 +102,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 - [x] Move the readers of `evaluation_run_v6` to v7, as Consequences elsewhere lists. The explore
       notebooks stay as they ran, so their queries of v6 and their picks without a method no longer
       run. The two posts read v7.
-- [ ] Delete v6's files, its row type, and the migration binary, once the user has inspected the
+- [x] Delete v6's files, its row type, and the migration binary, once the user has inspected the
       migration.
 
 #### The GB run

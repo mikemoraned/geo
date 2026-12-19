@@ -5,7 +5,6 @@
 /gold/*
 !/gold/artifact=crossings/
 !/gold/artifact=map/
-!/gold/evaluation_run_v6/
 !/gold/evaluation_run_v7/
 !/gold/evaluation_session_v3/
 !/gold/evaluation_episode_v1/
