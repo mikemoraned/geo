@@ -153,12 +153,18 @@ Each run takes the settings the decisions list, and scores the test split with `
 - [x] Run CrowFlies over the same GB sessions. Run `e7c9a9be` took 31.5 minutes, with a peak
       memory footprint of 11.2 GB.
 - [x] Report the six runs with `choose-predictor`. The report compares LightCone's DE and GB samples,
-      to show whether the DE settings hold on GB, and GB's sample with its whole week.
+      to show whether the DE settings hold on GB, and GB's sample with its whole week. GB's sample
+      against its week moved to Observations, since it bears on sizing runs rather than on the
+      settings.
 
 #### Wrap-up
 
-- [ ] Record the GB results in `docs/evaluation.md`, beside DE's.
-- [ ] Run `just test-no-docker` before every commit. The user runs `just test`.
+- [-] Record the GB results in `docs/evaluation.md`, beside DE's. Moot: `docs/evaluation.md` sets
+      out the method and holds no results. DE's results sit in the reports under
+      `docs/evaluations/`, and GB's report sits beside them.
+- [x] Run `just test-no-docker` before every commit. The user runs `just test`. Run once, after
+      the last commit of the GB runs, rather than before each: 1,251 Rust tests passed with the
+      29 Docker tests skipped, and every Python suite passed.
 
 ### Observations
 
