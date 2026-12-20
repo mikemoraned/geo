@@ -821,8 +821,14 @@ DE. Those settings score lower on GB on every measure, and the apps keep LightCo
 
 - **A new notebook plays a week of any country's trains**, from a sample of its sessions. Each
   train can take the colour of its destination's H3 cell, beside a graph of the trains running.
+
+### MOTIS
+
 - **Every country's downloads sit in one place under `tools/motis-server`**, so a file both
-  countries use is downloaded once. MOTIS's map now draws the sea, from OSM's land polygons.
+  countries use is downloaded once. That covers the OSM extracts, the timetables, and MOTIS's
+  release archive, which setup unpacks into each country's server. `just clean` deletes them.
+- **MOTIS's map draws the sea.** Setup downloads OSM's land polygons and names them as the tiles'
+  coastline, and below zoom 8 land and sea no longer share one colour.
 
 ### Picking by method
 
@@ -840,7 +846,8 @@ DE. Those settings score lower on GB on every measure, and the apps keep LightCo
   timetable, with no realtime, and pass crossings nearly twice as often.
 - **CrowFlies also scores lower on GB**, so the drop is not LightCone's alone. LightCone still
   ranks first by F0.5 on both countries' data.
-- **The apps keep LightCone**, at the settings DE tuned. The report sits in `docs/evaluations/`.
+- **The apps keep LightCone**, at the settings DE tuned, as
+  [the report](evaluations/2026-12-19-de-settings-on-gb.md) records.
 
 ### Observations
 
