@@ -147,6 +147,7 @@ def _(mo):
     show_destination_cells = mo.ui.switch(label="Show destination cells")
     show_place_names = mo.ui.switch(value=True, label="Show place names")
     show_time_series = mo.ui.switch(value=True, label="Show the time series")
+    fill_the_window = mo.ui.switch(label="Fill the window's height")
     lengthen_long_trails = mo.ui.switch(
         label="Lengthen the trails of long trips"
     )
@@ -157,6 +158,7 @@ def _(mo):
             show_destination_cells,
             show_place_names,
             show_time_series,
+            fill_the_window,
             lengthen_long_trails,
         ],
         justify="start",
@@ -165,6 +167,7 @@ def _(mo):
     return (
         colour_by,
         destination_resolution,
+        fill_the_window,
         lengthen_long_trails,
         show_destination_cells,
         show_place_names,
@@ -602,6 +605,12 @@ def _(lonboard, show_place_names, trains_map):
         if show_place_names.value
         else lonboard.basemap.CartoStyle.DarkMatterNoLabels,
     )
+    return
+
+
+@app.cell
+def _(fill_the_window, trains_map):
+    trains_map.height = "100vh" if fill_the_window.value else 500
     return
 
 
