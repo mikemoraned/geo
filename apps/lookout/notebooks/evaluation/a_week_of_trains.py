@@ -144,6 +144,7 @@ def _(mo):
         value="4",
         label="Destination H3 resolution",
     )
+    show_trains = mo.ui.switch(value=True, label="Show trains")
     show_destination_cells = mo.ui.switch(label="Show destination cells")
     show_all_destinations = mo.ui.switch(label="Show all destinations")
     show_place_names = mo.ui.switch(value=True, label="Show place names")
@@ -156,6 +157,7 @@ def _(mo):
         [
             colour_by,
             destination_resolution,
+            show_trains,
             show_destination_cells,
             show_all_destinations,
             show_place_names,
@@ -175,6 +177,7 @@ def _(mo):
         show_destination_cells,
         show_place_names,
         show_time_series,
+        show_trains,
     )
 
 
@@ -653,23 +656,37 @@ def _(
     destination_dots_layer,
     graph_backdrop,
     graph_trace,
+    trains_map,
+    trips_layers,
+):
+    trains_map.layers = [
+        destination_dots_layer,
+        *trips_layers,
+        destination_cells_layer,
+        graph_backdrop,
+        graph_trace,
+    ]
+    return
+
+
+@app.cell
+def _(
+    destination_cells_layer,
+    destination_dots_layer,
+    graph_backdrop,
+    graph_trace,
     show_all_destinations,
     show_destination_cells,
     show_time_series,
-    trains_map,
+    show_trains,
     trips_layers,
 ):
     destination_cells_layer.visible = show_destination_cells.value
     destination_dots_layer.visible = show_all_destinations.value
+    for _layer in trips_layers:
+        _layer.visible = show_trains.value
     graph_backdrop.visible = show_time_series.value
     graph_trace.visible = show_time_series.value
-    trains_map.layers = [
-        destination_cells_layer,
-        destination_dots_layer,
-        *trips_layers,
-        graph_backdrop,
-        graph_trace,
-    ]
     return
 
 
