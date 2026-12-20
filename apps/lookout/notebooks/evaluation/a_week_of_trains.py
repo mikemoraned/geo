@@ -145,6 +145,7 @@ def _(mo):
         label="Destination H3 resolution",
     )
     show_destination_cells = mo.ui.switch(label="Show destination cells")
+    show_all_destinations = mo.ui.switch(label="Show all destinations")
     show_place_names = mo.ui.switch(value=True, label="Show place names")
     show_time_series = mo.ui.switch(value=True, label="Show the time series")
     fill_the_window = mo.ui.switch(label="Fill the window's height")
@@ -156,6 +157,7 @@ def _(mo):
             colour_by,
             destination_resolution,
             show_destination_cells,
+            show_all_destinations,
             show_place_names,
             show_time_series,
             fill_the_window,
@@ -169,6 +171,7 @@ def _(mo):
         destination_resolution,
         fill_the_window,
         lengthen_long_trails,
+        show_all_destinations,
         show_destination_cells,
         show_place_names,
         show_time_series,
@@ -319,6 +322,27 @@ def _(destinations, h3, nx, pl):
 
 
 @app.cell
+def _(destination_colours, destinations, pl):
+    DESTINATION_BANDS = 5
+    destination_dots = (
+        destinations.group_by("lat", "lon", "cell")
+        .agg(trains=pl.len())
+        .join(destination_colours, on="cell", how="left", validate="m:1")
+        .with_columns(
+            band=pl.col("trains").bin_quantiles(
+                DESTINATION_BANDS, labels=False
+            )
+        )
+    )
+    destination_dots.group_by("band").agg(
+        destinations=pl.len(),
+        fewest_trains=pl.col("trains").min(),
+        most_trains=pl.col("trains").max(),
+    ).sort("band")
+    return DESTINATION_BANDS, destination_dots
+
+
+@app.cell
 def _(colorcet, colour_by, destination_colours, destinations, pl, trips):
     PALETTE = [
         tuple(bytes.fromhex(_hex.removeprefix("#")))
@@ -415,6 +439,53 @@ def _(PALETTE, destination_colours, h3, lonboard, mo, pl):
     )
     mo.md(f"{destination_colours.height} destination cells")
     return (destination_cells_layer,)
+
+
+@app.cell
+def _(DESTINATION_BANDS, PALETTE, destination_dots, lonboard, mo, pa, pl):
+    DOT_RADIUS_PIXELS = (1, 9)
+    _points = (
+        destination_dots.select(geometry=pl.struct(x="lon", y="lat"))
+        .to_arrow()
+        .cast(
+            pa.schema(
+                [
+                    pa.field(
+                        "geometry",
+                        pa.struct(
+                            [
+                                pa.field("x", pa.float64(), False),
+                                pa.field("y", pa.float64(), False),
+                            ]
+                        ),
+                        metadata={
+                            "ARROW:extension:name": "geoarrow.point",
+                            "ARROW:extension:metadata": '{"crs": "OGC:CRS84"}',
+                        },
+                    )
+                ]
+            )
+        )
+    )
+    _smallest, _largest = DOT_RADIUS_PIXELS
+    destination_dots_layer = lonboard.ScatterplotLayer(
+        table=_points,
+        get_fill_color=lonboard.colormap.apply_categorical_cmap(
+            destination_dots["colour"], dict(enumerate(PALETTE))
+        ),
+        get_radius=(
+            _smallest
+            + destination_dots["band"]
+            / (DESTINATION_BANDS - 1)
+            * (_largest - _smallest)
+        )
+        .cast(pl.Float32)
+        .to_numpy(),
+        radius_units="pixels",
+        opacity=0.01,
+    )
+    mo.md(f"{destination_dots.height} destination dots")
+    return (destination_dots_layer,)
 
 
 @app.cell
@@ -578,18 +649,22 @@ def _(
 @app.cell
 def _(
     destination_cells_layer,
+    destination_dots_layer,
     graph_backdrop,
     graph_trace,
+    show_all_destinations,
     show_destination_cells,
     show_time_series,
     trains_map,
     trips_layers,
 ):
     destination_cells_layer.visible = show_destination_cells.value
+    destination_dots_layer.visible = show_all_destinations.value
     graph_backdrop.visible = show_time_series.value
     graph_trace.visible = show_time_series.value
     trains_map.layers = [
         destination_cells_layer,
+        destination_dots_layer,
         *trips_layers,
         graph_backdrop,
         graph_trace,
