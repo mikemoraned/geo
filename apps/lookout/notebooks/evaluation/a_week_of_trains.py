@@ -432,10 +432,11 @@ def _(PALETTE, destination_colours, h3, lonboard, mo, pl):
         .map_elements(h3.str_to_int, return_dtype=pl.UInt64)
         .to_arrow(),
         get_fill_color=lonboard.colormap.apply_categorical_cmap(
-            destination_colours["colour"], dict(enumerate(PALETTE)), alpha=90
+            destination_colours["colour"],
+            dict(enumerate(PALETTE)),
+            alpha=round(0.1 * 255),
         ),
-        get_line_color=[255, 255, 255, 60],
-        line_width_min_pixels=1,
+        stroked=False,
     )
     mo.md(f"{destination_colours.height} destination cells")
     return (destination_cells_layer,)
