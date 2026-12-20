@@ -146,6 +146,7 @@ def _(mo):
     )
     show_destination_cells = mo.ui.switch(label="Show destination cells")
     show_place_names = mo.ui.switch(value=True, label="Show place names")
+    show_time_series = mo.ui.switch(value=True, label="Show the time series")
     lengthen_long_trails = mo.ui.switch(
         label="Lengthen the trails of long trips"
     )
@@ -155,6 +156,7 @@ def _(mo):
             destination_resolution,
             show_destination_cells,
             show_place_names,
+            show_time_series,
             lengthen_long_trails,
         ],
         justify="start",
@@ -166,6 +168,7 @@ def _(mo):
         lengthen_long_trails,
         show_destination_cells,
         show_place_names,
+        show_time_series,
     )
 
 
@@ -575,10 +578,13 @@ def _(
     graph_backdrop,
     graph_trace,
     show_destination_cells,
+    show_time_series,
     trains_map,
     trips_layers,
 ):
     destination_cells_layer.visible = show_destination_cells.value
+    graph_backdrop.visible = show_time_series.value
+    graph_trace.visible = show_time_series.value
     trains_map.layers = [
         destination_cells_layer,
         *trips_layers,
