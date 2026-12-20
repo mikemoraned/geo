@@ -264,6 +264,7 @@ silver-init *args:
     just silver-sessionise {{args}}
     just silver-motis-ingest {{args}}
     just silver-crossings {{args}}
+    just silver-session-crossings {{args}}
 
 # Derive silver `train_segment_v4`, `train_session_v4`, and `train_session_sample_v3` from the bronze motis capture log.
 silver-motis-ingest *args:
@@ -281,6 +282,10 @@ silver-crossings *args:
 # Derive silver `water_crossing_v2` from the crossings notebook. Always writes the repo store.
 silver-water-crossings:
     uv run --no-project notebooks/water_crossings/v10.py
+
+# Delete everything in silver. Every silver dataset derives again from bronze.
+silver-clean:
+    rm -rf data/medallion/silver/*
 
 # Derive silver `session_crossing_v3` and `train_session_crossing_v1`: the crossings each recorded and each train session passed.
 silver-session-crossings *args:

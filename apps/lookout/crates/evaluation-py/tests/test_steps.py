@@ -66,6 +66,7 @@ def run(root, predictor, **settings):
     ran = lookout_evaluation.run(
         country="DE",
         realtime_at_least=90.0,
+        source_method="polled",
         sessions=len(SESSION_IDS),
         seed=1,
         predictor=predictor,
@@ -230,6 +231,7 @@ def recording(written, picked):
     return dict(
         country="DE",
         realtime_at_least=90.0,
+        source_method="polled",
         sessions=len(SESSION_IDS),
         seed=1,
         predictor=oracle(),
@@ -257,7 +259,7 @@ def test_a_record_names_the_run_its_settings_code_and_data_make(written):
     assert recorded["run_date"] == run_row["started_at"].date().isoformat()
     assert pa.table(recorded["sessions"]).column("session_id").to_pylist() == SESSION_IDS
     written_run = lookout_medallion.write_gold(
-        "evaluation_run_v6",
+        "evaluation_run_v7",
         recorded["run"],
         run_date=recorded["run_date"],
         run_id=recorded["run_id"],
@@ -270,6 +272,7 @@ def evaluating(written):
     return dict(
         country="DE",
         realtime_at_least=90.0,
+        source_method="polled",
         sessions=len(SESSION_IDS),
         seed=1,
         predictor=oracle(),

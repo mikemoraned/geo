@@ -14,7 +14,8 @@ use evaluation::{
 };
 use medallion::{Country, MedallionArgs, Root, RunId};
 use medallion_model::{
-    EvaluationSkewRowV2, EvaluationSplitRowV1, EvaluationSummaryRowV3, FloatType, PredictorName,
+    CaptureMethod, EvaluationSkewRowV2, EvaluationSplitRowV1, EvaluationSummaryRowV3, FloatType,
+    PredictorName,
 };
 
 const BUILD_CODE_VERSION: &str = env!("BUILD_CODE_VERSION");
@@ -64,6 +65,9 @@ struct Settings {
     /// The least share of a session's samples that come from realtime data, in percent.
     #[arg(long)]
     realtime_at_least: Percentage,
+    /// How the picked sessions' train positions were captured: `polled` or `predicted`.
+    #[arg(long)]
+    source_method: CaptureMethod,
     /// How many sessions to pick, or `all` for every session the filter keeps.
     #[arg(long)]
     sessions: Sessions,
@@ -134,7 +138,14 @@ struct Settings {
 
 impl Settings {
     async fn resolved(&self, root: &Root) -> Result<EvaluationSettings, Box<dyn Error>> {
-        let sessions = resolve(root, self.country, self.realtime_at_least, self.sessions).await?;
+        let sessions = resolve(
+            root,
+            self.country,
+            self.realtime_at_least,
+            self.source_method,
+            self.sessions,
+        )
+        .await?;
         Ok(self.run(sessions)?)
     }
 
@@ -168,6 +179,7 @@ impl Settings {
             pick: Pick {
                 country: self.country,
                 realtime_at_least: self.realtime_at_least,
+                source_method: self.source_method,
                 sessions,
                 seed: Seed(self.seed),
             },
@@ -422,6 +434,8 @@ mod tests {
             "DE",
             "--realtime-at-least",
             "90",
+            "--source-method",
+            "polled",
             "--sessions",
             "1000",
             "--seed",
@@ -488,6 +502,8 @@ mod tests {
             "DE",
             "--realtime-at-least",
             "90",
+            "--source-method",
+            "polled",
             "--sessions",
             "1000",
             "--seed",
@@ -531,6 +547,8 @@ mod tests {
             "DE",
             "--realtime-at-least",
             "90",
+            "--source-method",
+            "polled",
             "--sessions",
             "1000",
             "--seed",

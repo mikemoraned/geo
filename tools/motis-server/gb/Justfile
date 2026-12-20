@@ -3,26 +3,27 @@ import '../server.just'
 
 PORT := "10001"
 
-# Download Geofabrik's extract of England, Scotland, and Wales, and gb-transit's latest National Rail timetable, without its shapes.
+# Download Great Britain's OSM extract and National Rail timetable.
 download_geo_data: create_dirs
-    time wget https://download.geofabrik.de/europe/great-britain-latest.osm.pbf -O ./{{ GEO_DATA_DIR }}/great-britain.part.osm.pbf
-    mv ./{{ GEO_DATA_DIR }}/great-britain.part.osm.pbf ./{{ GEO_DATA_DIR }}/great-britain.osm.pbf
-    time wget https://github.com/planarnetwork/gb-transit/releases/latest/download/gtfs-national-rail-only.zip -O ./{{ GEO_DATA_DIR }}/great_britain_gtfs.part.zip
-    time zip -d ./{{ GEO_DATA_DIR }}/great_britain_gtfs.part.zip shapes.txt
-    mv ./{{ GEO_DATA_DIR }}/great_britain_gtfs.part.zip ./{{ GEO_DATA_DIR }}/great_britain_gtfs.zip
+    time wget https://download.geofabrik.de/europe/great-britain-latest.osm.pbf -O {{ GEO_DATA_DIR }}/great-britain.part.osm.pbf
+    mv {{ GEO_DATA_DIR }}/great-britain.part.osm.pbf {{ GEO_DATA_DIR }}/great-britain.osm.pbf
+    time wget https://github.com/planarnetwork/gb-transit/releases/latest/download/gtfs-national-rail-only.zip -O {{ GEO_DATA_DIR }}/great_britain_gtfs.part.zip
+    time zip -d {{ GEO_DATA_DIR }}/great_britain_gtfs.part.zip shapes.txt
+    mv {{ GEO_DATA_DIR }}/great_britain_gtfs.part.zip {{ GEO_DATA_DIR }}/great_britain_gtfs.zip
 
-# Download Motis, Great Britain's extract, and gb-transit's timetable, and import them.
-setup: download_motis download_geo_data motis_setup
+# Download Motis and Great Britain's data, and import them.
+setup: unpack_motis download_geo_data motis_setup
 
 [working-directory: 'motis_server']
 motis_setup: prerequisites
     time ./motis config ../{{ GEO_DATA_DIR }}/great-britain.osm.pbf ../{{ GEO_DATA_DIR }}/great_britain_gtfs.zip
     just route_shapes
     just rail_only
+    just coastline
     just motis_import
     just server_port
 
-# Import, leaving out of the timetable log the error Motis logs for each trip and stop time of a route the script drops.
+# Import, filtering the timetable log.
 [working-directory: 'motis_server']
 motis_import:
     mkdir -p data/logs
@@ -32,5 +33,5 @@ motis_import:
 
 # Have the import keep only rail, with Transitous's route types.
 [working-directory: 'motis_server']
-rail_only: prerequisites
+rail_only:
     yq -i '.timetable.datasets.greatbritaingtfs.script = "../scripts/gb-rail.lua"' config.yml

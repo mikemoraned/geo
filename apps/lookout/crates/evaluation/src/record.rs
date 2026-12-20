@@ -6,7 +6,7 @@ use domain::{SessionId, Span};
 use itertools::Itertools;
 use medallion::{Country, FingerprintError, QueryError, Root, RunId};
 use medallion_model::{
-    EvaluationRunRowV6, EvaluationSessionRowV3, TrainSessionCrossingRowV1, TrainSessionRowV4,
+    EvaluationRunRowV7, EvaluationSessionRowV3, TrainSessionCrossingRowV1, TrainSessionRowV4,
 };
 use uuid::Uuid;
 
@@ -37,7 +37,7 @@ pub struct Inputs {
 pub struct RecordResults {
     pub run_id: RunId,
     pub date: NaiveDate,
-    pub row: EvaluationRunRowV6,
+    pub row: EvaluationRunRowV7,
     pub sessions: Vec<EvaluationSessionRowV3>,
 }
 
@@ -97,13 +97,14 @@ pub fn run_row(
     run: &EvaluationSettings,
     inputs: &Inputs,
     started_at: DateTime<Utc>,
-) -> EvaluationRunRowV6 {
-    EvaluationRunRowV6 {
+) -> EvaluationRunRowV7 {
+    EvaluationRunRowV7 {
         started_at,
         evaluation_version: EVALUATION_VERSION.to_string(),
         code_version: inputs.code_version.clone(),
         country: run.pick.country.to_string(),
         realtime_at_least: run.pick.realtime_at_least,
+        source_method: run.pick.source_method,
         sessions: run.pick.sessions.get() as u64,
         pick_seed: run.pick.seed.0,
         predictor: run.predictor.name(),
@@ -123,8 +124,8 @@ pub fn run_row(
     }
 }
 
-pub fn run_id(row: &EvaluationRunRowV6) -> RunId {
-    let unstarted = EvaluationRunRowV6 {
+pub fn run_id(row: &EvaluationRunRowV7) -> RunId {
+    let unstarted = EvaluationRunRowV7 {
         started_at: DateTime::UNIX_EPOCH,
         ..row.clone()
     };
@@ -137,14 +138,15 @@ pub fn run_id(row: &EvaluationRunRowV6) -> RunId {
     RunId::from(id)
 }
 
-impl TryFrom<&EvaluationRunRowV6> for EvaluationSettings {
+impl TryFrom<&EvaluationRunRowV7> for EvaluationSettings {
     type Error = RecordError;
 
-    fn try_from(row: &EvaluationRunRowV6) -> Result<Self, Self::Error> {
+    fn try_from(row: &EvaluationRunRowV7) -> Result<Self, Self::Error> {
         Ok(EvaluationSettings {
             pick: Pick {
                 country: row.country.parse().map_err(|err| setting("country", err))?,
                 realtime_at_least: row.realtime_at_least,
+                source_method: row.source_method,
                 sessions: count("sessions", row.sessions)?,
                 seed: Seed(row.pick_seed),
             },
@@ -288,7 +290,7 @@ fn setting(column: &'static str, reason: impl std::fmt::Display) -> RecordError 
 
 #[cfg(test)]
 mod tests {
-    use medallion_model::FloatType;
+    use medallion_model::{CaptureMethod, FloatType};
     use std::collections::BTreeMap;
     use std::num::NonZeroUsize;
 
@@ -310,6 +312,7 @@ mod tests {
             pick: Pick {
                 country: Country::Germany,
                 realtime_at_least: Percentage::new(90.0).expect("a percentage"),
+                source_method: CaptureMethod::Polled,
                 sessions: NonZeroUsize::new(1000).expect("not zero"),
                 seed: Seed(1),
             },
@@ -349,6 +352,16 @@ mod tests {
         }
     }
 
+    fn predicted_run() -> EvaluationSettings {
+        EvaluationSettings {
+            pick: Pick {
+                source_method: CaptureMethod::Predicted,
+                ..oracle_run().pick
+            },
+            ..oracle_run()
+        }
+    }
+
     fn split_run() -> EvaluationSettings {
         EvaluationSettings {
             split: Some(ScoredSplit {
@@ -375,7 +388,7 @@ mod tests {
 
     #[test]
     fn a_runs_settings_survive_a_round_trip_through_its_row() {
-        for run in [oracle_run(), crow_flies_run(), split_run()] {
+        for run in [oracle_run(), crow_flies_run(), predicted_run(), split_run()] {
             let row = run_row(&run, &inputs(), instant(0));
 
             assert_eq!(
@@ -425,6 +438,7 @@ mod tests {
 
         for other in [
             run_row(&crow_flies_run(), &inputs(), instant(0)),
+            run_row(&predicted_run(), &inputs(), instant(0)),
             run_row(&split_run(), &inputs(), instant(0)),
             run_row(&oracle_run(), &recoded, instant(0)),
             run_row(&oracle_run(), &rederived, instant(0)),
@@ -449,6 +463,13 @@ mod tests {
     }
 
     #[test]
+    fn a_run_row_records_the_source_method_it_picked_from() {
+        let row = run_row(&predicted_run(), &inputs(), instant(0));
+
+        assert_eq!(row.source_method, CaptureMethod::Predicted);
+    }
+
+    #[test]
     fn a_run_without_a_split_records_no_split_settings() {
         let row = run_row(&oracle_run(), &inputs(), instant(0));
 
@@ -464,7 +485,7 @@ mod tests {
 
     #[test]
     fn an_oracle_row_without_its_horizon_is_refused() {
-        let row = EvaluationRunRowV6 {
+        let row = EvaluationRunRowV7 {
             predictor_settings: BTreeMap::new(),
             ..run_row(&oracle_run(), &inputs(), instant(0))
         };

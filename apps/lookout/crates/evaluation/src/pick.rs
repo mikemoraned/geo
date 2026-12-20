@@ -4,7 +4,7 @@ use std::str::FromStr;
 use datafusion::prelude::{Expr, col, concat, lit, sha256};
 use domain::Percentage;
 use medallion::{Country, Query, QueryError, Read, Root};
-use medallion_model::TrainSessionRowV4;
+use medallion_model::{CaptureMethod, TrainSessionRowV4};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Seed(pub u64);
@@ -13,6 +13,7 @@ pub struct Seed(pub u64);
 pub struct Pick {
     pub country: Country,
     pub realtime_at_least: Percentage,
+    pub source_method: CaptureMethod,
     pub sessions: NonZeroUsize,
     pub seed: Seed,
 }
@@ -65,12 +66,13 @@ pub async fn resolve(
     root: &Root,
     country: Country,
     realtime_at_least: Percentage,
+    source_method: CaptureMethod,
     sessions: Sessions,
 ) -> Result<NonZeroUsize, PickError> {
     match sessions {
         Sessions::Count(count) => Ok(count),
         Sessions::All => NonZeroUsize::new(
-            eligible(root, country, realtime_at_least)
+            eligible(root, country, realtime_at_least, source_method)
                 .await?
                 .count()
                 .await?,
@@ -83,25 +85,35 @@ async fn eligible(
     root: &Root,
     country: Country,
     realtime_at_least: Percentage,
+    source_method: CaptureMethod,
 ) -> Result<Read<TrainSessionRowV4>, PickError> {
     Ok(Query::new(root.clone())
         .read_of_country::<TrainSessionRowV4>(country)
         .await?
-        .filter(col("realtime_percentage").gt_eq(lit(f64::from(realtime_at_least))))?)
+        .filter(
+            col("realtime_percentage")
+                .gt_eq(lit(f64::from(realtime_at_least)))
+                .and(col("source_method").eq(lit(source_method.as_ref()))),
+        )?)
 }
 
 pub async fn pick(root: &Root, asked: &Pick) -> Result<Vec<TrainSessionRowV4>, PickError> {
     let wanted = asked.sessions.get();
-    let picked = eligible(root, asked.country, asked.realtime_at_least)
-        .await?
-        .sort(vec![
-            pick_order(asked.seed).sort(true, false),
-            col("session_id").sort(true, false),
-        ])?
-        .limit(wanted)?
-        .sort(vec![col("session_id").sort(true, false)])?
-        .rows()
-        .await?;
+    let picked = eligible(
+        root,
+        asked.country,
+        asked.realtime_at_least,
+        asked.source_method,
+    )
+    .await?
+    .sort(vec![
+        pick_order(asked.seed).sort(true, false),
+        col("session_id").sort(true, false),
+    ])?
+    .limit(wanted)?
+    .sort(vec![col("session_id").sort(true, false)])?
+    .rows()
+    .await?;
     if picked.len() < wanted {
         return Err(PickError::TooFew {
             wanted: asked.sessions,
@@ -135,10 +147,18 @@ mod tests {
     fn session(n: usize, realtime: f64, day: i64) -> TrainSessionRowV4 {
         TrainSessionRowV4 {
             session_id: SessionId::new(format!("session-{n:05}")).expect("a session id"),
+            source_method: CaptureMethod::Polled,
             started_at: started(day),
             ended_at: started(day),
             realtime_percentage: Percentage::new(realtime).expect("a percentage"),
             ..TrainSessionRowV4::example()
+        }
+    }
+
+    fn predicted(n: usize) -> TrainSessionRowV4 {
+        TrainSessionRowV4 {
+            source_method: CaptureMethod::Predicted,
+            ..session(n, 0.0, 0)
         }
     }
 
@@ -169,6 +189,7 @@ mod tests {
         Pick {
             country: Country::Germany,
             realtime_at_least: Percentage::new(90.0).expect("a percentage"),
+            source_method: CaptureMethod::Polled,
             sessions: NonZeroUsize::new(sessions).expect("not zero"),
             seed: Seed(seed),
         }
@@ -210,6 +231,71 @@ mod tests {
                 .iter()
                 .all(|session| f64::from(session.realtime_percentage) >= 90.0)
         );
+    }
+
+    #[tokio::test]
+    async fn a_pick_of_predicted_sessions_leaves_the_polled_out() {
+        let tmp = tempfile::tempdir().expect("a temporary directory");
+        let candidates = (0..20)
+            .map(|n| {
+                if n % 2 == 0 {
+                    predicted(n)
+                } else {
+                    session(n, 0.0, 0)
+                }
+            })
+            .collect();
+        let root = stored(tmp.path(), candidates).await;
+        let asked = Pick {
+            realtime_at_least: Percentage::new(0.0).expect("a percentage"),
+            source_method: CaptureMethod::Predicted,
+            ..pick_of(10, 1)
+        };
+
+        let picked = pick(&root, &asked).await.expect("enough sessions");
+
+        assert_eq!(
+            ids(&picked),
+            [
+                "session-00000",
+                "session-00002",
+                "session-00004",
+                "session-00006",
+                "session-00008",
+                "session-00010",
+                "session-00012",
+                "session-00014",
+                "session-00016",
+                "session-00018",
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn all_resolves_to_every_session_of_the_source_method() {
+        let tmp = tempfile::tempdir().expect("a temporary directory");
+        let candidates = (0..10)
+            .map(|n| {
+                if n < 3 {
+                    predicted(n)
+                } else {
+                    session(n, 0.0, 0)
+                }
+            })
+            .collect();
+        let root = stored(tmp.path(), candidates).await;
+
+        let resolved = resolve(
+            &root,
+            Country::Germany,
+            Percentage::new(0.0).expect("a percentage"),
+            CaptureMethod::Predicted,
+            Sessions::All,
+        )
+        .await
+        .expect("eligible sessions");
+
+        assert_eq!(resolved.get(), 3);
     }
 
     #[tokio::test]
@@ -257,6 +343,7 @@ mod tests {
             &root,
             Country::Germany,
             Percentage::new(90.0).expect("a percentage"),
+            CaptureMethod::Polled,
             Sessions::All,
         )
         .await
@@ -274,6 +361,7 @@ mod tests {
             &root,
             Country::Germany,
             Percentage::new(90.0).expect("a percentage"),
+            CaptureMethod::Polled,
             Sessions::All,
         )
         .await;
@@ -294,6 +382,7 @@ mod tests {
             &root,
             Country::Germany,
             Percentage::new(90.0).expect("a percentage"),
+            CaptureMethod::Polled,
             Sessions::Count(count),
         )
         .await

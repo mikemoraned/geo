@@ -18,12 +18,16 @@ that ends in a choice of predictor and settings for the apps. The report is a da
    `docs/evaluations/` for each id. If every run is covered, say so and stop.
 
 3. **Find what the apps run now.** Read which predictor `platform-core`'s model builds, and the
-   settings it passes, from the code. Mark that predictor's runs in the report.
+   settings it passes, from the code. Mark that predictor's runs in the report. The apps'
+   predictor changes over time, and a report is read long after it is written. So the report
+   names the predictor and its settings, and the date they held, wherever it refers to them, as
+   in "★ marks the predictor the apps ran on 19 December 2026: LightCone at 1 km and 45°". It
+   never writes "the apps' predictor" or "the apps' settings" alone.
 
 4. **Group the comparable runs.** Two runs are comparable when they share `evaluation_version`,
-   `country`, `realtime_at_least`, `sessions`, `pick_seed`, `split_settings`, and every scoring
-   setting: `horizon`, `last_moment`, `ramp`, `last_moment_score`, `floor`, and `warm_up`. A run
-   outside every group of two or more goes in a list of its own.
+   `country`, `realtime_at_least`, `source_method`, `sessions`, `pick_seed`, `split_settings`, and
+   every scoring setting: `horizon`, `last_moment`, `ramp`, `last_moment_score`, `floor`, and
+   `warm_up`. A run outside every group of two or more goes in a list of its own.
    The oracle reads ground truth, which the apps cannot, so it can never be chosen. Its runs are a
    reference, showing the best score the data and the rules allow, and the report says so.
 
@@ -31,8 +35,9 @@ that ends in a choice of predictor and settings for the apps. The report is a da
    runs evaluate, such as `cooldown`. If a report of today's covers the same evaluation, add the
    new runs to it. If the new runs make an evaluation of their own, such as the first measure of
    something new, give them a report of their own. A report names and links no notebook, since a
-   notebook can be deleted. Write it through the two writing skills, as `CLAUDE.md` requires. It
-   holds these sections, in order:
+   notebook can be deleted. A report stands alone. It describes the runs and what they show, and
+   never this skill, its rules, or how the report was produced. Write it through the two writing
+   skills, as `CLAUDE.md` requires. It holds these sections, in order:
    - **Runs:** one table per group, one row per run. Each row gives the predictor and its
      settings, the float type, and precision, recall, false alarms per hour, and F0.5, each with
      its interval as `value [low, high]`. F0.5 is `f_half`, the F-score with β = 0.5, which
@@ -50,7 +55,11 @@ that ends in a choice of predictor and settings for the apps. The report is a da
      as not measuring it.
    - **Comparison:** for each pair of predictors in a group, which measures differ. Two
      predictors differ on a measure only where their intervals do not overlap. Where intervals
-     overlap, the runs cannot tell the predictors apart.
+     overlap, the runs cannot tell the predictors apart. If the runs were made to answer a
+     question across groups, such as whether a baseline's settings hold on another country's
+     data, the Comparison leads with that question. It sets each group's run of the baseline's
+     predictor against the baseline, measure by measure. The pairs of predictors then follow in a
+     subsection of their own.
    - **Trade-offs:** what the numbers leave open, such as recall against false alarms per hour,
      and the predictor and settings you recommend. Rank the runs by F0.5 first. F0.5 leaves out
      false alarms per hour, so weigh that measure beside it.

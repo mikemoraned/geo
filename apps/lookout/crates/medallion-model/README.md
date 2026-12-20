@@ -174,10 +174,11 @@ differs from a recorded session's.
 Each dataset here holds the rows of evaluation runs, one partition per run.
 [evaluation.md](../../docs/evaluation.md) sets out what a run measures, and why.
 
-#### `evaluation_run_v6`
+#### `evaluation_run_v7`
 
-One row per run: the predictor and its settings, the code it was built from, and a fingerprint of
-each dataset it read. The same settings over the same code and data identify the same run, so gold
+One row per run: how it picked its sessions, the predictor and its settings, the code it was built
+from, and a fingerprint of each dataset it read. A run picks the sessions of one source method,
+polled or predicted. The same settings over the same code and data identify the same run, so gold
 holds a run once.
 
 #### `evaluation_session_v3`

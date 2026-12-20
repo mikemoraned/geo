@@ -15,7 +15,11 @@ scoring = evaluation.Scoring(
 bootstrap = evaluation.Bootstrap(resamples=1000, seed=1)
 oracle = evaluation.Oracle(horizon="5m")
 
-picked = pa.table(evaluation.pick(country="DE", realtime_at_least=90.0, sessions=1000, seed=1))
+picked = pa.table(
+    evaluation.pick(
+        country="DE", realtime_at_least=90.0, source_method="polled", sessions=1000, seed=1
+    )
+)
 sessions = pa.table(evaluation.session_rows(country="DE", picked=picked))
 transitions = pa.table(evaluation.replay(country="DE", sessions=sessions, predictor=oracle))
 outcomes = pa.table(

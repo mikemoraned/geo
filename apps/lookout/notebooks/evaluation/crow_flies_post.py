@@ -89,7 +89,7 @@ def _(lookout_medallion, pa, pl):
                 SELECT r.run_id, r.predictor, r.sessions AS run_sessions,
                        CAST(r.predictor_settings[arrow_cast('radius_metres', 'LargeUtf8')] AS DOUBLE) / 1000 AS radius_km,
                        s.* EXCLUDE (run_id, run_date, sessions)
-                FROM evaluation_run_v6 r
+                FROM evaluation_run_v7 r
                 JOIN evaluation_summary_v3 s ON CAST(r.run_id AS VARCHAR) = CAST(s.run_id AS VARCHAR)
                 WHERE CAST(r.run_id AS VARCHAR) IN ({", ".join(f"'{_id}'" for _id in REPORT_RUNS)})
                 """

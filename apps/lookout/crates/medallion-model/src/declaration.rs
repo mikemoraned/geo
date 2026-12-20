@@ -10,7 +10,7 @@ use serde_reflection::{ContainerFormat, Format, Registry, Samples, Tracer, Trace
 
 use crate::{
     ALL, AccelReadingRowV2, CaptureMethod, DeviceSessionRowV2, EvaluationEpisodeRowV1,
-    EvaluationOutcomeRowV2, EvaluationOutcomeRowV3, EvaluationRunRowV6, EvaluationSessionRowV3,
+    EvaluationOutcomeRowV2, EvaluationOutcomeRowV3, EvaluationRunRowV7, EvaluationSessionRowV3,
     EvaluationSkewRowV2, EvaluationSplitRowV1, EvaluationSummaryRowV3, EvaluationTransitionRowV1,
     ExtractManifestRowV3, Feed, FloatType, GeometrySource, GersId, GpsReadingRowV2, MotisBaseUrl,
     MotisPollRowV3, MotisPolylineRowV2, MotisSegmentRowV4, MotisSourceId, MotisSourceRowV5,
@@ -324,7 +324,7 @@ fn every_dataset_keeps_its_recorded_declaration() {
         declaration::<TrainSessionCrossingRowV1>(&known),
         declaration::<ExtractManifestRowV3>(&known),
         declaration::<EvaluationTransitionRowV1>(&known),
-        declaration::<EvaluationRunRowV6>(&known),
+        declaration::<EvaluationRunRowV7>(&known),
         declaration::<EvaluationSessionRowV3>(&known),
         declaration::<EvaluationEpisodeRowV1>(&known),
         declaration::<EvaluationOutcomeRowV2>(&known),

@@ -334,25 +334,27 @@ impl ScoredSplit {
 
 /// Pick `sessions` train sessions of `country` at random under `seed`, as an Arrow table.
 ///
-/// The pick keeps the sessions whose `realtime_percentage` is at least `realtime_at_least`, and
-/// returns them in order of `session_id`, with the columns of silver `train_session_v4` other than
-/// its geometry. One seed picks the same sessions from the same store on every run. `root`
-/// defaults to the store in the repo the caller is working in.
+/// The pick keeps the sessions whose `realtime_percentage` is at least `realtime_at_least` and
+/// whose `source_method` is `source_method`, `"polled"` or `"predicted"`. It returns them in order
+/// of `session_id`, with the columns of silver `train_session_v4` other than its geometry. One seed
+/// picks the same sessions from the same store on every run. `root` defaults to the store in the
+/// repo the caller is working in.
 ///
-/// A `ValueError` is raised for an unknown country, a percentage outside 0 to 100, or a `sessions`
-/// of 0. It is also raised when the store holds no train sessions for the country, or fewer that
-/// pass the filter than `sessions`.
+/// A `ValueError` is raised for an unknown country, a percentage outside 0 to 100, an unknown
+/// source method, or a `sessions` of 0. It is also raised when the store holds no train sessions
+/// for the country, or fewer that pass the filter than `sessions`.
 #[pyfunction]
-#[pyo3(signature = (*, country, realtime_at_least, sessions, seed, root=None))]
+#[pyo3(signature = (*, country, realtime_at_least, source_method, sessions, seed, root=None))]
 fn pick(
     py: Python<'_>,
     country: &str,
     realtime_at_least: f64,
+    source_method: &str,
     sessions: usize,
     seed: u64,
     root: Option<PathBuf>,
 ) -> PyResult<PyTable> {
-    let asked = picking(country, realtime_at_least, sessions, seed)?;
+    let asked = picking(country, realtime_at_least, source_method, sessions, seed)?;
     let root = root_or_default(root)?;
 
     let picked = py
@@ -532,7 +534,7 @@ fn outcomes_of(sessions: PyTable, outcomes: PyTable) -> PyResult<PyTable> {
 /// `evaluation_split_v1`.
 #[pyfunction]
 #[pyo3(signature = (
-    *, country, realtime_at_least, sessions, seed, predictor, scoring, bootstrap,
+    *, country, realtime_at_least, source_method, sessions, seed, predictor, scoring, bootstrap,
     online_detector=None, float_type="f32", split=None, root=None
 ))]
 #[expect(
@@ -543,6 +545,7 @@ fn run<'py>(
     py: Python<'py>,
     country: &str,
     realtime_at_least: f64,
+    source_method: &str,
     sessions: usize,
     seed: u64,
     predictor: &Bound<'py, PyAny>,
@@ -554,7 +557,7 @@ fn run<'py>(
     root: Option<PathBuf>,
 ) -> PyResult<Bound<'py, PyDict>> {
     let settings = EvaluationSettings {
-        pick: picking(country, realtime_at_least, sessions, seed)?,
+        pick: picking(country, realtime_at_least, source_method, sessions, seed)?,
         predictor: predictor_of(predictor)?,
         online_detector: online_detector.map(|online_detector| online_detector.settings),
         float_type: float_type_of(float_type)?,
@@ -592,7 +595,7 @@ fn run<'py>(
 /// already holds the run.
 #[pyfunction]
 #[pyo3(signature = (
-    *, country, realtime_at_least, sessions, seed, predictor, scoring, bootstrap,
+    *, country, realtime_at_least, source_method, sessions, seed, predictor, scoring, bootstrap,
     online_detector=None, float_type="f32", split=None, root=None
 ))]
 #[expect(
@@ -603,6 +606,7 @@ fn evaluate<'py>(
     py: Python<'py>,
     country: &str,
     realtime_at_least: f64,
+    source_method: &str,
     sessions: usize,
     seed: u64,
     predictor: &Bound<'py, PyAny>,
@@ -614,7 +618,7 @@ fn evaluate<'py>(
     root: Option<PathBuf>,
 ) -> PyResult<Bound<'py, PyDict>> {
     let settings = EvaluationSettings {
-        pick: picking(country, realtime_at_least, sessions, seed)?,
+        pick: picking(country, realtime_at_least, source_method, sessions, seed)?,
         predictor: predictor_of(predictor)?,
         online_detector: online_detector.map(|online_detector| online_detector.settings),
         float_type: float_type_of(float_type)?,
@@ -647,15 +651,15 @@ fn evaluate<'py>(
 /// Record a run over the sessions `picked`, as a dict of its id, its date, and its first two tables.
 ///
 /// The dict's `"run_id"` and `"run_date"` are the text `write_gold` takes. Its `"run"` and
-/// `"sessions"` are the run's tables of gold `evaluation_run_v6` and `evaluation_session_v3`. The
+/// `"sessions"` are the run's tables of gold `evaluation_run_v7` and `evaluation_session_v3`. The
 /// run names `BUILD_CODE_VERSION`, the code this extension was built from, and a fingerprint of each
 /// silver dataset it reads. Its id hashes those with its settings, `split` among them, so the same
 /// settings over the same code and data record the same run. If the extension was built from
 /// uncommitted code, a `ValueError` is raised.
 #[pyfunction]
 #[pyo3(signature = (
-    *, country, realtime_at_least, sessions, seed, predictor, scoring, bootstrap, picked,
-    online_detector=None, float_type="f32", split=None, root=None
+    *, country, realtime_at_least, source_method, sessions, seed, predictor, scoring, bootstrap,
+    picked, online_detector=None, float_type="f32", split=None, root=None
 ))]
 #[expect(
     clippy::too_many_arguments,
@@ -665,6 +669,7 @@ fn record<'py>(
     py: Python<'py>,
     country: &str,
     realtime_at_least: f64,
+    source_method: &str,
     sessions: usize,
     seed: u64,
     predictor: &Bound<'py, PyAny>,
@@ -677,7 +682,7 @@ fn record<'py>(
     root: Option<PathBuf>,
 ) -> PyResult<Bound<'py, PyDict>> {
     let settings = EvaluationSettings {
-        pick: picking(country, realtime_at_least, sessions, seed)?,
+        pick: picking(country, realtime_at_least, source_method, sessions, seed)?,
         predictor: predictor_of(predictor)?,
         online_detector: online_detector.map(|online_detector| online_detector.settings),
         float_type: float_type_of(float_type)?,
@@ -701,10 +706,21 @@ fn record<'py>(
     Ok(tables)
 }
 
-fn picking(country: &str, realtime_at_least: f64, sessions: usize, seed: u64) -> PyResult<Pick> {
+fn picking(
+    country: &str,
+    realtime_at_least: f64,
+    source_method: &str,
+    sessions: usize,
+    seed: u64,
+) -> PyResult<Pick> {
     Ok(Pick {
         country: country.parse::<Country>().map_err(value_error)?,
         realtime_at_least: Percentage::new(realtime_at_least).map_err(value_error)?,
+        source_method: source_method.parse().map_err(|_| {
+            value_error(format!(
+                "`source_method` must be \"polled\" or \"predicted\", not {source_method:?}"
+            ))
+        })?,
         sessions: NonZeroUsize::new(sessions)
             .ok_or_else(|| value_error("`sessions` must be at least 1"))?,
         seed: Seed(seed),

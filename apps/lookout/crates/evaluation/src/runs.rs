@@ -1,6 +1,6 @@
 use datafusion::prelude::{col, lit};
 use medallion::{Query, QueryError, RUN_ID, Root, Row, RunId, layers};
-use medallion_model::EvaluationRunRowV6;
+use medallion_model::EvaluationRunRowV7;
 
 #[derive(Debug, thiserror::Error)]
 pub enum RunsError {
@@ -10,8 +10,8 @@ pub enum RunsError {
     Query(#[from] QueryError),
 }
 
-pub async fn read_run_row(root: &Root, run_id: &RunId) -> Result<EvaluationRunRowV6, RunsError> {
-    read_run_rows::<EvaluationRunRowV6>(root, run_id)
+pub async fn read_run_row(root: &Root, run_id: &RunId) -> Result<EvaluationRunRowV7, RunsError> {
+    read_run_rows::<EvaluationRunRowV7>(root, run_id)
         .await?
         .into_iter()
         .next()
@@ -57,10 +57,10 @@ mod tests {
         SessionId::new(format!("session-{name}")).expect("a session id")
     }
 
-    fn run_row(code: &str) -> EvaluationRunRowV6 {
-        EvaluationRunRowV6 {
+    fn run_row(code: &str) -> EvaluationRunRowV7 {
+        EvaluationRunRowV7 {
             code_version: code.to_string(),
-            ..EvaluationRunRowV6::example()
+            ..EvaluationRunRowV7::example()
         }
     }
 

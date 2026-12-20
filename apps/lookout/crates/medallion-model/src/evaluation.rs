@@ -6,10 +6,10 @@ use medallion::{DatasetSpec, RUN_DATE, RUN_ID, Row, layers};
 use serde::{Deserialize, Serialize};
 use strum::{AsRefStr, EnumIter, EnumString};
 
-use crate::TrainSessionRowV4;
+use crate::{CaptureMethod, TrainSessionRowV4};
 
-pub const EVALUATION_RUN_V6: DatasetSpec<layers::Gold> =
-    DatasetSpec::partitioned_within("evaluation_run_v6", RUN_DATE, &[RUN_ID]);
+pub const EVALUATION_RUN_V7: DatasetSpec<layers::Gold> =
+    DatasetSpec::partitioned_within("evaluation_run_v7", RUN_DATE, &[RUN_ID]);
 
 pub const EVALUATION_SESSION_V3: DatasetSpec<layers::Gold> =
     DatasetSpec::partitioned_within("evaluation_session_v3", RUN_DATE, &[RUN_ID]);
@@ -303,13 +303,14 @@ pub enum FloatType {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct EvaluationRunRowV6 {
+pub struct EvaluationRunRowV7 {
     #[serde(with = "chrono::serde::ts_milliseconds")]
     pub started_at: DateTime<Utc>,
     pub evaluation_version: String,
     pub code_version: String,
     pub country: String,
     pub realtime_at_least: Percentage,
+    pub source_method: CaptureMethod,
     pub sessions: u64,
     pub pick_seed: u64,
     pub predictor: PredictorName,
@@ -332,9 +333,9 @@ pub struct EvaluationRunRowV6 {
     pub fingerprints: BTreeMap<String, String>,
 }
 
-impl Row for EvaluationRunRowV6 {
+impl Row for EvaluationRunRowV7 {
     type Layer = layers::Gold;
-    const DATASET: DatasetSpec<Self::Layer> = EVALUATION_RUN_V6;
+    const DATASET: DatasetSpec<Self::Layer> = EVALUATION_RUN_V7;
     const INSTANTS: &'static [&'static str] = &["started_at"];
     const DURATIONS: &'static [&'static str] = &["horizon", "last_moment", "ramp", "warm_up"];
 
@@ -345,6 +346,7 @@ impl Row for EvaluationRunRowV6 {
             code_version: "0000000000000000000000000000000000000000".to_string(),
             country: "DE".to_string(),
             realtime_at_least: const { Percentage::checked(90.0).expect("90 lies from 0 to 100") },
+            source_method: CaptureMethod::Polled,
             sessions: 1000,
             pick_seed: 1,
             predictor: PredictorName::Oracle,
@@ -432,5 +434,10 @@ mod tests {
     #[test]
     fn a_float_type_is_named_as_it_is_stored() {
         spelt_alike::<FloatType>();
+    }
+
+    #[test]
+    fn a_capture_method_is_named_as_it_is_stored() {
+        spelt_alike::<CaptureMethod>();
     }
 }

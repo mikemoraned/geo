@@ -28,11 +28,11 @@ sets out how they are laid out.
 
 ```python
 written = lookout_medallion.write_gold(
-    "evaluation_run_v6", table, run_date="2026-11-06", run_id="abc"
+    "evaluation_run_v7", table, run_date="2026-11-06", run_id="abc"
 )
 
 run = lookout_medallion.query_gold(
-    "SELECT run_date, predictor FROM evaluation_run_v6 WHERE run_id = $run_id",
+    "SELECT run_date, predictor FROM evaluation_run_v7 WHERE run_id = $run_id",
     params={"run_id": "abc"},
 )
 ```

@@ -811,3 +811,39 @@ and no public feed replaces them.
 - **Realtime for the UK** moved to a slice of its own, with the options of Aubin's paid access, a
   bridge from Darwin, or a converted feed still in planning.
 - **Trip lookups run one at a time**, the likely bottleneck if a prediction needs to be faster.
+
+## Slice: Use GB Ground Truth MOTIS data to re-check `LightCone`
+
+The week of GB trains, played as a movie and scored under the settings LightCone was tuned to on
+DE. Those settings score lower on GB on every measure, and the apps keep LightCone as it is.
+
+### The movie
+
+- **A new notebook plays a week of any country's trains**, from a sample of its sessions. Each
+  train can take the colour of its destination's H3 cell, beside a graph of the trains running.
+- **Every country's downloads sit in one place under `tools/motis-server`**, so a file both
+  countries use is downloaded once. MOTIS's map now draws the sea, from OSM's land polygons.
+
+### Picking by method
+
+- **A run picks its sessions by capture method**, polled or predicted, and records the method.
+  The run's row moved to a new version, and every earlier run migrated as polled. GB's polled
+  sessions hold side-by-sides that capture each train twice, so the GB runs pick predicted
+  sessions alone.
+
+### The runs
+
+- **Every run takes the apps' settings and scores the test split.** DE and GB each ran 5,000
+  sessions, and GB ran its whole week. CrowFlies ran beside each LightCone run, for interest.
+- **The DE settings score lower on GB**, with F0.5 falling from 0.716 to 0.637 and false alarms
+  per hour rising by about two thirds. The runs leave the cause open. GB's sessions come from the
+  timetable, with no realtime, and pass crossings nearly twice as often.
+- **CrowFlies also scores lower on GB**, so the drop is not LightCone's alone. LightCone still
+  ranks first by F0.5 on both countries' data.
+- **The apps keep LightCone**, at the settings DE tuned. The report sits in `docs/evaluations/`.
+
+### Observations
+
+- **A sample of 5,000 sessions stands for a whole run.** On GB, the sample and the week overlap
+  on every measure's interval. The sample takes about a minute, and the week about half an hour,
+  within this machine's memory.
