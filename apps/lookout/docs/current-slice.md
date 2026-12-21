@@ -112,7 +112,7 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
 
 #### The JSON contract (`platform/web/bridge`)
 
-- [ ] Assert the exact JSON of a `Notify` request in the bridge's ordered test
+- [x] Assert the exact JSON of a `Notify` request in the bridge's ordered test
 
 #### The animations (`static/lookout-predictor.js`)
 
