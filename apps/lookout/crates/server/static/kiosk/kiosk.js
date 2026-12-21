@@ -76,7 +76,10 @@ try {
     said(`${JOURNEYS} holds no journeys to replay`);
   } else {
     introduce(sessions.length);
-    replay(sessions);
+    const { step } = replay(sessions);
+    document.querySelector("#previous").addEventListener("click", () => step(-1));
+    document.querySelector("#next").addEventListener("click", () => step(1));
+    document.querySelector("#journeys").hidden = false;
   }
 } catch (error) {
   said(`could not read ${JOURNEYS}: ${error.message}`);
