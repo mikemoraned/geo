@@ -124,6 +124,18 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
 - [ ] Interrupt every running animation when the page dispatches `Reset`
 - [ ] Check in with the user on how jarring overlapping animations look on `/kiosk`
 
+#### Snapshot tests of the picture
+
+- [ ] Survey what renders the element's SVG outside a browser: a DOM library under Node, such as
+  linkedom, happy-dom, or jsdom, or a headless browser such as Playwright. Note what each adds to a
+  page with no build step, and whether it runs in the sandbox
+- [ ] Decide with the user whether to adopt snapshots, where they live, and how one is updated
+- [ ] If adopted, move the drawing out of `LookoutPredictor` into a module that turns a view into
+  SVG with no wasm loaded
+- [ ] If adopted, snapshot the picture for fixed views: no fix yet, and a fix with rail, trace, and
+  a crossing in each state
+- [ ] If adopted, add a recipe that runs the snapshots, and include it in `just test-no-docker`
+
 #### Wrap-up
 
 - [ ] Describe the three animations in "What the picture means" in `docs/web.md`, and replace its
