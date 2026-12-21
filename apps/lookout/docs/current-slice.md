@@ -137,7 +137,7 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
 
 #### A kiosk that is easier to watch (`static/kiosk/kiosk.js`)
 
-- [ ] Let `replay` begin any journey on demand, not only when the last one's span ends
+- [x] Let `replay` begin any journey on demand, not only when the last one's span ends
 - [ ] Add previous and next buttons to `kiosk.html`, which begin the journey before or after the
   current one, wrapping round at either end
 - [ ] Add a switch between sped up and real time, sped up by default. In real time a journey

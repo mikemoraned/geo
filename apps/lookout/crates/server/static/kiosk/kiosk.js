@@ -87,8 +87,10 @@ function replay(sessions) {
   let sent = -1;
   let started;
 
-  const begin = () => {
+  const begin = (chosen) => {
+    session = (chosen + sessions.length) % sessions.length;
     sent = -1;
+    started = undefined;
     predictor.dispatch("Reset");
     said(`${sessions[session].crossings} crossings on this journey`);
     shown.journey = sessions[session];
@@ -101,9 +103,7 @@ function replay(sessions) {
     const through = (now - started) / WATCH_EACH_SESSION_MS;
 
     if (through >= 1) {
-      session = (session + 1) % sessions.length;
-      started = now;
-      begin();
+      begin(session + 1);
     } else {
       const samples = sessions[session].samples;
       const at = Math.min(Math.floor(through * samples.length), samples.length - 1);
@@ -118,6 +118,7 @@ function replay(sessions) {
     requestAnimationFrame(frame);
   };
 
-  begin();
+  begin(session);
   requestAnimationFrame(frame);
+  return { step: (by) => begin(session + by) };
 }
