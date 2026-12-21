@@ -18,3 +18,116 @@ I'm not totally set on whether the View layer in Crux should calculate the trans
 
 It may also be worth considering switching display to use SVG rather than Canvas as this will probably make applying animations easier.
 
+
+### What a notice is
+
+A notice is the core telling the shell that a crossing has just changed state in a way worth
+showing. It carries the crossing's position and one of three kinds:
+
+- **Alerted** — the crossing has entered the alerted state, from candidate, out of reach, or passed.
+- **Passed** — an alerted crossing has been passed.
+- **Missed** — an alerted crossing has been withdrawn to candidate, or has gone out of reach.
+
+Every other transition has no notice. A candidate appearing or vanishing is not one, and neither is
+a passed crossing being released.
+
+### Decisions
+
+Decisions taken before starting, as each changes what gets built (confirmed 2026-12-21):
+
+- **The core sends notices as a Crux effect, `Notify`.** `Tracker::track` already returns each
+  round's transitions, and `Tracking::observe` drops them. An effect hands them to the shell once,
+  so the model holds no "since the last view" state. It beats a `ViewModel` field, which would keep
+  the last round's transitions in the model, and a D3 data join over successive views, which would
+  repeat the tracker's rules in JavaScript.
+- **The core classifies, and the element only plays.** A notice names its kind rather than its
+  from-state and to-state, because the element has only I/O.
+- **A notice carries the crossing's position.** A missed crossing that goes out of reach leaves
+  `ViewModel.predicted`, so the shell has no position for it otherwise.
+- **One notice per crossing per round, the last.** A crossing alerted and passed in the same round
+  records two transitions, and the shell plays only the pass.
+- **Only a shell that draws notices gets them**, through a `Shell::draws_notices()` beside
+  `draws_lines()`. The m5 core then never scans its flash set for the positions.
+- **The element draws in SVG, and animates with d3-transition.** d3-geo and d3-scale are already
+  vendored, and a transition handles timing, easing, and interruption. It beats a canvas with a
+  hand-written `requestAnimationFrame` loop. SVG patterns also give the Water bodies slice its
+  cross-hatching.
+- **An animation runs in wall-clock time**, not in the replayed time of `/kiosk`, since a person is
+  watching it.
+- **Animations may overlap.** Each one fades in or out, which softens the overlap. It beats
+  shortening the animations to fit the gaps between notices on `/kiosk`.
+
+#### Consequences elsewhere
+
+- `m5plus.rs` matches `Effect` exhaustively, so it gains a `Notify` arm that does nothing.
+- The Water bodies slice draws its areas into the SVG rather than onto a canvas.
+
+#### Rejected / deferred
+
+- **A notice for a candidate.** A candidate is a low-confidence prediction, and the precision does
+  not yet justify drawing attention to it. A better precision brings it back.
+- **A canvas with a `requestAnimationFrame` loop.** SVG failing the first group's checks brings it
+  back.
+- **Notices on the m5 panel.** The slice is the browser's. A slice of its own would decide what a
+  13-character panel does with one.
+
+#### Open questions
+
+- The Target also names a crossing that "changes prediction". A state transition covers alerting,
+  passing, and missing. An arrival time that moves a lot without changing state has no notice yet.
+
+### Tasks
+
+#### The SVG picture, first since everything visible rests on it
+
+- [ ] Pin d3-selection and d3-transition in the `Justfile`, add their `_vendor-bundle` lines, and
+  run `just vendor`
+- [ ] Port `#draw` in `static/lookout-predictor.js` to SVG with the same picture, and drop the
+  `devicePixelRatio` sizing
+- [ ] Compare the SVG picture with the canvas one on `/kiosk`, and check it keeps pace with the
+  replay
+- [ ] Give animations a layer of their own in the SVG, which a paint leaves alone
+- [ ] Play a throwaway d3-transition on every paint, and check on `/kiosk` that repaints neither cut
+  it short nor stack it up, then delete it
+- [ ] If SVG fails either check, return to the canvas and a `requestAnimationFrame` loop, and
+  revise the decisions before going on
+
+#### Refactors / extensions
+
+- [ ] Keep the `Vec<Transition>` that `Tracker::track` returns in `Tracking::observe`
+  (`platform-core/src/app.rs`)
+- [ ] Add `Shell::draws_notices()`, true for `Browser` and false for the m5 shell
+
+#### The `Notify` effect (`platform-core`)
+
+- [ ] Stub `Effect::Notify` holding `Notice { position, kind }` and a `NoticeKind` of `Alerted`,
+  `Passed`, `Missed`, emitted empty
+- [ ] Test each case in [What a notice is](#what-a-notice-is), the transitions with no notice, the
+  one-per-crossing rule, and a shell that does not draw notices
+- [ ] Classify the round's transitions, and look up the positions in one pass over the set
+- [ ] Test through `Core` that a round with notices emits `Render` and `Notify`, and one without
+  emits no `Notify`
+- [ ] Add a do-nothing `Effect::Notify` arm in `m5plus.rs`
+
+#### The JSON contract (`platform/web/bridge`)
+
+- [ ] Assert the exact JSON of a `Notify` request in the bridge's ordered test
+
+#### The animations (`static/lookout-predictor.js`)
+
+- [ ] Play each notice of a `Notify` request after the paint, at its position
+- [ ] Draw `Passed` as a circle that grows from the dot to fill the frame while fading to nothing,
+  then is removed
+- [ ] Draw `Missed` as `Passed` with a red tinge
+- [ ] Draw `Alerted` as `Passed` reversed
+- [ ] Interrupt every running animation when the page dispatches `Reset`
+- [ ] Check in with the user on how jarring overlapping animations look on `/kiosk`
+
+#### Wrap-up
+
+- [ ] Describe the three animations in "What the picture means" in `docs/web.md`, and replace its
+  canvas sentences with SVG
+- [ ] Replace "The transitions between states stay in the core" in the `platform-core` README with
+  how a shell receives notices
+- [ ] Replace "the canvas draws a position" in the `platform/web` README
+- [ ] Run `just test-no-docker` and clippy, and check `/kiosk` and `/live` under `just serve`
