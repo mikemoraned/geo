@@ -72,6 +72,10 @@ impl Shell for Browser {
         true
     }
 
+    fn draws_notices() -> bool {
+        true
+    }
+
     fn project(model: &Model<Self>) -> ViewModel {
         let trace = traced(model);
         ViewModel {

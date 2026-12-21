@@ -94,9 +94,9 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
 
 #### Refactors / extensions
 
-- [ ] Keep the `Vec<Transition>` that `Tracker::track` returns in `Tracking::observe`
+- [x] Keep the `Vec<Transition>` that `Tracker::track` returns in `Tracking::observe`
   (`platform-core/src/app.rs`)
-- [ ] Add `Shell::draws_notices()`, true for `Browser` and false for the m5 shell
+- [x] Add `Shell::draws_notices()`, true for `Browser` and false for the m5 shell
 
 #### The `Notify` effect (`platform-core`)
 

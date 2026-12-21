@@ -12,7 +12,7 @@ use geo_types::Point;
 use predictor::{
     Crossings, CrowFlies, DEFAULT_HALF_WIDTH, DEFAULT_PASS_RADIUS, DEFAULT_RADII,
     DEFAULT_STILL_WITHIN, DetectPasses, Event as Observed, LastMove, LightCone, OnlineDetector,
-    OutOfOrder, Parser, Predict, Predictions, Sentence, Tracker,
+    OutOfOrder, Parser, Predict, Predictions, Sentence, Tracker, Transition,
 };
 use serde::{Deserialize, Serialize};
 
@@ -33,6 +33,8 @@ pub trait Shell: Sized + 'static {
     fn received(points: Vec<CrossingCompact<f64>>) -> Option<Self::Crossings>;
 
     fn draws_lines() -> bool;
+
+    fn draws_notices() -> bool;
 
     fn project(model: &Model<Self>) -> Self::ViewModel;
 }
@@ -72,7 +74,7 @@ impl<C: Crossings<Float> + Clone> Tracking<C> {
         }
     }
 
-    fn observe(&mut self, event: Observed<Float>) -> Result<(), OutOfOrder> {
+    fn observe(&mut self, event: Observed<Float>) -> Result<Vec<Transition>, OutOfOrder> {
         let at = match event {
             Observed::Sampled(sample) => sample.t,
             Observed::Elapsed(now) => now,
@@ -80,8 +82,7 @@ impl<C: Crossings<Float> + Clone> Tracking<C> {
         self.predictor.observe(event)?;
         self.detector.observe(event)?;
         self.tracker
-            .track(at, self.predictor.predictions(), self.detector.passing())?;
-        Ok(())
+            .track(at, self.predictor.predictions(), self.detector.passing())
     }
 }
 
@@ -228,7 +229,7 @@ impl<S: Shell> Lookout<S> {
             Observed::Elapsed(_) => None,
         };
         match tracking.observe(event) {
-            Ok(()) => {
+            Ok(_transitions) => {
                 if let Some(sample) = sampled
                     && S::draws_lines()
                 {
@@ -365,6 +366,10 @@ mod tests {
             false
         }
 
+        fn draws_notices() -> bool {
+            false
+        }
+
         fn project(model: &Model<Self>) -> State {
             State {
                 now: model.now(),
@@ -391,6 +396,10 @@ mod tests {
         }
 
         fn draws_lines() -> bool {
+            false
+        }
+
+        fn draws_notices() -> bool {
             false
         }
 
@@ -423,6 +432,10 @@ mod tests {
         }
 
         fn draws_lines() -> bool {
+            true
+        }
+
+        fn draws_notices() -> bool {
             true
         }
 

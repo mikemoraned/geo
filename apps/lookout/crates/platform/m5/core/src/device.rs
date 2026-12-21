@@ -24,6 +24,10 @@ impl Shell for Device {
         false
     }
 
+    fn draws_notices() -> bool {
+        false
+    }
+
     fn project(model: &Model<Self>) -> ViewModel {
         let now = model.now();
         let fix = model.fix();
