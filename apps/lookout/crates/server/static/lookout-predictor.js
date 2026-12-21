@@ -72,7 +72,8 @@ class LookoutPredictor extends HTMLElement {
         .trace { stroke: rgba(204, 255, 221, 0.6); stroke-width: 2; }
         .dot { fill: #7f8; }
         .ring { fill: none; stroke: #7f8; }
-        .ring.alerted_pass { stroke-dasharray: 2 2; }
+        .ring.alerted_pass { stroke-dasharray: 2 2; animation: turning 0.5s linear infinite; }
+        @keyframes turning { to { stroke-dashoffset: -4; } }
         .here { fill: #cfd; }
         .notice { fill: #7f8; }
         .notice.missed { fill: #f55; }
