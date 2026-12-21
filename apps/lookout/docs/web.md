@@ -95,20 +95,29 @@ and a countdown should shorten in between. A fix is sent under its own timestamp
 time it arrived: it says where we were when it was taken, so an arrival counted from it is counted
 from the right instant.
 
-`/kiosk` replays recorded journeys and sends no time at all — a replayed fix carries the instant
-it was recorded at, which is the clock everything in the view is measured against. Each journey is
-watched in a fixed span whatever it took to record, since a recording runs for hours and nobody
-stands in front of a screen for that.
+`/kiosk` replays recorded journeys at one of two speeds, chosen by a switch on the page. A
+replayed fix carries the instant it was recorded at, which is the clock everything in the view is
+measured against.
 
-The clock decides which sample to send, rather than a timer counting them off: each frame asks how
-far through that span it is and sends the sample that far through the journey, so a browser that
-cannot keep up skips samples instead of falling behind. A fix not sent costs nothing, since the
-one that is sent carries its own instant and the speed between them is still measured over the
-interval that really separated them.
+The default is sped up, which watches each journey in a fixed span whatever it took to record. A
+recording runs for hours, and nobody stands in front of a screen for that. Fixes then arrive often
+enough that the page sends no time of its own.
+
+Real time takes as long as the journey took to record. Fixes arrive seconds apart, so the page also
+sends a tick each second, dated by the replayed clock: the first fix's instant plus the time since
+the journey began. A tick is therefore never earlier than the fix last sent. Switching speed
+carries on from that fix rather than beginning the journey again.
+
+The clock decides which sample to send, rather than a timer counting them off. Each frame asks how
+far through the journey it is at the speed chosen, and sends the latest sample due by then. A
+browser that cannot keep up therefore skips samples instead of falling behind. A fix not sent costs
+nothing, since the one that is sent carries its own instant and the speed between them is still
+measured over the interval that really separated them.
 
 Each journey begins by telling the core to start again knowing nothing, which is what lets a
 journey from the morning follow one from that evening. The page runs them in turn for as long as
-it is left open.
+it is left open. A previous and a next button begin the journey before or after the current one,
+wrapping round at either end.
 
 The journeys come from the map, a [PMTiles](https://docs.protomaps.com/pmtiles/) file the page
 reads a tile at a time through range requests. Each journey is a line in a route layer, listed from

@@ -148,9 +148,9 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
   shorten between fixes
 - [x] Carry on from the current sample when the speed switches
 - [x] Make `#intro` describe the speed chosen
-- [ ] Describe the buttons and the two speeds under "The pages differ only in what they feed it" in
+- [x] Describe the buttons and the two speeds under "The pages differ only in what they feed it" in
   `docs/web.md`, replacing "Each journey is watched in a fixed span" and "sends no time at all"
-- [ ] Try both buttons and both speeds on `/kiosk` with the user
+- [x] Try both buttons and both speeds on `/kiosk` with the user
 
 #### Snapshot tests of the picture
 
