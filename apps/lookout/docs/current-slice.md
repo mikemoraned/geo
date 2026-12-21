@@ -100,14 +100,15 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
 
 #### The `Notify` effect (`platform-core`)
 
-- [ ] Stub `Effect::Notify` holding `Notice { position, kind }` and a `NoticeKind` of `Alerted`,
+- [x] Stub `Effect::Notify` holding `Notice { position, kind }` and a `NoticeKind` of `Alerted`,
   `Passed`, `Missed`, emitted empty
-- [ ] Test each case in [What a notice is](#what-a-notice-is), the transitions with no notice, the
+- [x] Test each case in [What a notice is](#what-a-notice-is), the transitions with no notice, the
   one-per-crossing rule, and a shell that does not draw notices
-- [ ] Classify the round's transitions, and look up the positions in one pass over the set
-- [ ] Test through `Core` that a round with notices emits `Render` and `Notify`, and one without
+- [x] Classify the round's transitions, and look up the positions in one pass over the set
+- [x] Test through `Core` that a round with notices emits `Render` and `Notify`, and one without
   emits no `Notify`
-- [ ] Add a do-nothing `Effect::Notify` arm in `m5plus.rs`
+- [x] Add a do-nothing `Effect::Notify` arm in `m5plus.rs`. Not yet built, since a firmware
+  build runs outside the sandbox.
 
 #### The JSON contract (`platform/web/bridge`)
 

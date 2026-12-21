@@ -95,7 +95,7 @@ impl Nearby {
     pub(crate) fn received(&mut self, id: RequestId, lines: Vec<Wkb>) -> Change {
         if self.asked.is_some_and(|asked| asked.id == id) {
             self.shown = lines;
-            Change::Moved
+            Change::moved()
         } else {
             Change::Unchanged
         }
