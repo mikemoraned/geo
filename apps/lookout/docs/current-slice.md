@@ -80,17 +80,17 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
 
 #### The SVG picture, first since everything visible rests on it
 
-- [ ] Pin d3-selection and d3-transition in the `Justfile`, add their `_vendor-bundle` lines, and
+- [x] Pin d3-selection and d3-transition in the `Justfile`, add their `_vendor-bundle` lines, and
   run `just vendor`
-- [ ] Port `#draw` in `static/lookout-predictor.js` to SVG with the same picture, and drop the
+- [x] Port `#draw` in `static/lookout-predictor.js` to SVG with the same picture, and drop the
   `devicePixelRatio` sizing
-- [ ] Compare the SVG picture with the canvas one on `/kiosk`, and check it keeps pace with the
+- [x] Compare the SVG picture with the canvas one on `/kiosk`, and check it keeps pace with the
   replay
-- [ ] Give animations a layer of their own in the SVG, which a paint leaves alone
-- [ ] Play a throwaway d3-transition on every paint, and check on `/kiosk` that repaints neither cut
+- [x] Give animations a layer of their own in the SVG, which a paint leaves alone
+- [x] Play a throwaway d3-transition on every paint, and check on `/kiosk` that repaints neither cut
   it short nor stack it up, then delete it
-- [ ] If SVG fails either check, return to the canvas and a `requestAnimationFrame` loop, and
-  revise the decisions before going on
+- [-] If SVG fails either check, return to the canvas and a `requestAnimationFrame` loop, and
+  revise the decisions before going on. Moot: SVG passed both checks.
 
 #### Refactors / extensions
 
@@ -126,8 +126,8 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
 #### Wrap-up
 
 - [ ] Describe the three animations in "What the picture means" in `docs/web.md`, and replace its
-  canvas sentences with SVG
+  canvas sentences with SVG. The canvas sentence went with the SVG port.
 - [ ] Replace "The transitions between states stay in the core" in the `platform-core` README with
   how a shell receives notices
-- [ ] Replace "the canvas draws a position" in the `platform/web` README
+- [x] Replace "the canvas draws a position" in the `platform/web` README
 - [ ] Run `just test-no-docker` and clippy, and check `/kiosk` and `/live` under `just serve`

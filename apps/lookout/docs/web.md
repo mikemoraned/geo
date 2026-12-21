@@ -24,8 +24,8 @@ The wasm load sits at module scope, so several elements on a page share one, and
 waits on its promise: a browser cannot await `connectedCallback`.
 
 A page sends positions and time through one method, which is what lets one element serve a live
-receiver and a replay. The canvas is sized at the device's own pixel ratio, so the dots are not
-blurred on a phone.
+receiver and a replay. The picture is SVG, so it stays sharp at any pixel ratio, a phone's
+included.
 
 ## What the picture means
 

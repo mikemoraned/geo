@@ -11,7 +11,7 @@ and positions rather than pixels for whatever draws them.
 
 A prediction names a crossing by its compact id, and the set it was predicted against is the only
 place that id means anything. So the view reads the set once as it projects, rather than once per
-prediction, and drops a crossing the set no longer holds: the canvas draws a position, and there
+prediction, and drops a crossing the set no longer holds: the picture draws a position, and there
 is none for it.
 
 ## Lines are WKB, named by category
@@ -29,7 +29,7 @@ rail. The trace is one line, oldest fix first, and needs two fixes before there 
 A part of the view that fails to write leaves the rest intact. The view hands over every part it
 wrote, and names the failure in a field of its own: `trace_unwritten` for a trace that fails to
 write as WKB. A page paints what it received and logs the failure with `console.error`, so one
-failed part never blanks the canvas.
+failed part never blanks the picture.
 
 ## The tests are the JSON contract
 

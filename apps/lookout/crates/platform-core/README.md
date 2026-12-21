@@ -16,7 +16,7 @@ battery.
 
 A shell brings two answers to "which shell is this": where its crossings come from, and what it
 shows. The device carries its set in flash and draws a 13-character panel; the browser fetches a
-set and draws a canvas. Everything between — the parsing, the scan, the clock — is the same code
+set and draws an SVG picture. Everything between — the parsing, the scan, the clock — is the same code
 either way, with no second copy of the state to drift from this one.
 
 The model's fields are private, so a projection reads it through methods and cannot reach past
