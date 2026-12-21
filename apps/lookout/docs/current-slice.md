@@ -48,7 +48,7 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
 - **Every animation is centred on us, not on its crossing** (decided 2026-12-21, after watching
   `/kiosk`). A crossing moves across the picture while its animation plays, so an animation
   anchored to it looks detached by the end. A pass or a miss explodes from the centre, and an alert
-  implodes from beyond the frame to the half-way ring.
+  closes in from beyond the frame onto the half-way ring.
 - **One notice per crossing per round, the last.** A crossing alerted and passed in the same round
   records two transitions, and the shell plays only the pass.
 - **Only a shell that draws notices gets them**, through a `Shell::draws_notices()` beside
@@ -77,9 +77,6 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
   13-character panel does with one.
 
 #### Open questions
-
-- The dashed alert ring is too subtle (watched on `/kiosk`, 2026-12-21). What makes it stand out
-  is not yet settled.
 
 - The Target also names a crossing that "changes prediction". A state transition covers alerting,
   passing, and missing. An arrival time that moves a lot without changing state has no notice yet.
@@ -129,8 +126,8 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
 - [ ] Draw `Passed` as a circle that grows from the dot to fill the frame while fading to nothing,
   then is removed. It grows from the centre dot.
 - [ ] Draw `Missed` as `Passed` with a red tinge
-- [ ] Draw `Alerted` as `Passed` reversed. It is a dashed ring, as an alerted crossing's is, and
-  shrinks to the half-way ring rather than to a dot.
+- [x] Draw `Alerted` as `Passed` reversed. It is a filled annulus instead, whose inner edge stays on
+  the half-way ring while its outer edge closes in from beyond the frame.
 - [ ] Interrupt every running animation when the page dispatches `Reset`
 - [ ] Check in with the user on how jarring overlapping animations look on `/kiosk`
 

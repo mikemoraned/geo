@@ -36,9 +36,17 @@ const HERE_RADIUS = 3;
 const DOT_RADIUS = 3;
 const NOTICE_MS = 800;
 const NOTICE_OPACITY = 0.6;
-const CENTRE = { r: HERE_RADIUS, opacity: NOTICE_OPACITY };
-const HALF_WAY = { r: RADIUS / 2, opacity: NOTICE_OPACITY };
-const FRAME = { r: Math.hypot(MIDDLE, MIDDLE), opacity: 0 };
+const FRAME_RADIUS = Math.hypot(MIDDLE, MIDDLE);
+const HALF_WAY_RADIUS = RADIUS / 2;
+const BURSTING = [
+  { r: HERE_RADIUS, width: 0, opacity: NOTICE_OPACITY },
+  { r: FRAME_RADIUS, width: 0, opacity: 0 },
+];
+const CLOSING = [annulus(FRAME_RADIUS, 0), annulus(HALF_WAY_RADIUS, NOTICE_OPACITY)];
+
+function annulus(outer, opacity) {
+  return { r: (outer + HALF_WAY_RADIUS) / 2, width: outer - HALF_WAY_RADIUS, opacity };
+}
 const RINGED = new Set(["alerted_pass", "actual_pass"]);
 
 function speed(metres_per_second) {
@@ -68,7 +76,7 @@ class LookoutPredictor extends HTMLElement {
         .here { fill: #cfd; }
         .notice { fill: #7f8; }
         .notice.missed { fill: #f55; }
-        .notice.alerted { fill: none; stroke: #7f8; stroke-width: 2; stroke-dasharray: 2 2; }
+        .notice.alerted { fill: none; stroke: #7f8; }
         .status { margin: .6rem 0 0; white-space: pre-line; }
       </style>
       <div class="screen">
@@ -218,7 +226,7 @@ class LookoutPredictor extends HTMLElement {
 
   #play(notices) {
     for (const { kind } of notices) {
-      const [from, to] = kind === "alerted" ? [FRAME, HALF_WAY] : [CENTRE, FRAME];
+      const [from, to] = kind === "alerted" ? CLOSING : BURSTING;
       this.#picture
         .select(".notices")
         .append("circle")
@@ -226,10 +234,12 @@ class LookoutPredictor extends HTMLElement {
         .attr("cx", MIDDLE)
         .attr("cy", MIDDLE)
         .attr("r", from.r)
+        .attr("stroke-width", from.width)
         .style("opacity", from.opacity)
         .transition()
         .duration(NOTICE_MS)
         .attr("r", to.r)
+        .attr("stroke-width", to.width)
         .style("opacity", to.opacity)
         .remove();
     }
