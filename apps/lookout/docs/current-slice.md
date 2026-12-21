@@ -140,14 +140,16 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
 - [x] Let `replay` begin any journey on demand, not only when the last one's span ends
 - [x] Add previous and next buttons to `kiosk.html`, which begin the journey before or after the
   current one, wrapping round at either end
-- [ ] Add a switch between sped up and real time, sped up by default. In real time a journey
+- [x] Add a switch between sped up and real time, sped up by default. In real time a journey
   takes as long as it took to record
-- [ ] In real time, send each sample once the time since the journey began reaches the sample's
+- [x] In real time, send each sample once the time since the journey began reaches the sample's
   offset from the first one
-- [ ] Carry on from the current sample when the speed switches
-- [ ] Make `#intro` describe the speed chosen
+- [x] In real time, send a `Tick` each second of replay, dated by the replayed clock, so countdowns
+  shorten between fixes
+- [x] Carry on from the current sample when the speed switches
+- [x] Make `#intro` describe the speed chosen
 - [ ] Describe the buttons and the two speeds under "The pages differ only in what they feed it" in
-  `docs/web.md`, replacing "Each journey is watched in a fixed span"
+  `docs/web.md`, replacing "Each journey is watched in a fixed span" and "sends no time at all"
 - [ ] Try both buttons and both speeds on `/kiosk` with the user
 
 #### Snapshot tests of the picture
