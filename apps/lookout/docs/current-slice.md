@@ -121,15 +121,17 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
 
 #### The animations (`static/lookout-predictor.js`)
 
-- [ ] Play each notice of a `Notify` request after the paint, at its position. Played at the
+- [x] Play each notice of a `Notify` request after the paint, at its position. Played at the
   centre instead, as the decisions say.
-- [ ] Draw `Passed` as a circle that grows from the dot to fill the frame while fading to nothing,
+- [x] Draw `Passed` as a circle that grows from the dot to fill the frame while fading to nothing,
   then is removed. It grows from the centre dot.
-- [ ] Draw `Missed` as `Passed` with a red tinge
+- [x] Draw `Missed` as `Passed` with a red tinge
 - [x] Draw `Alerted` as `Passed` reversed. It is a filled annulus instead, whose inner edge stays on
   the half-way ring while its outer edge closes in from beyond the frame.
-- [ ] Interrupt every running animation when the page dispatches `Reset`
-- [ ] Check in with the user on how jarring overlapping animations look on `/kiosk`
+- [x] Interrupt every running animation when the page dispatches `Reset`
+- [x] Turn the dashes of an alerted crossing's ring, one dash and gap every 0.5 s, to show it is
+  live
+- [x] Check in with the user on how jarring overlapping animations look on `/kiosk`
 
 #### Snapshot tests of the picture
 
