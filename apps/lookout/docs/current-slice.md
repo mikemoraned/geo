@@ -49,6 +49,8 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
   `/kiosk`). A crossing moves across the picture while its animation plays, so an animation
   anchored to it looks detached by the end. A pass or a miss explodes from the centre, and an alert
   closes in from beyond the frame onto the half-way ring.
+- **Switching the kiosk's speed carries on from the current sample** (decided 2026-12-21). It keeps
+  the watcher's place in the journey. It beats beginning the journey again, which is simpler.
 - **One notice per crossing per round, the last.** A crossing alerted and passed in the same round
   records two transitions, and the shell plays only the pass.
 - **Only a shell that draws notices gets them**, through a `Shell::draws_notices()` beside
@@ -132,6 +134,21 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
 - [x] Turn the dashes of an alerted crossing's ring, one dash and gap every 0.5 s, to show it is
   live
 - [x] Check in with the user on how jarring overlapping animations look on `/kiosk`
+
+#### A kiosk that is easier to watch (`static/kiosk/kiosk.js`)
+
+- [ ] Let `replay` begin any journey on demand, not only when the last one's span ends
+- [ ] Add previous and next buttons to `kiosk.html`, which begin the journey before or after the
+  current one, wrapping round at either end
+- [ ] Add a switch between sped up and real time, sped up by default. In real time a journey
+  takes as long as it took to record
+- [ ] In real time, send each sample once the time since the journey began reaches the sample's
+  offset from the first one
+- [ ] Carry on from the current sample when the speed switches
+- [ ] Make `#intro` describe the speed chosen
+- [ ] Describe the buttons and the two speeds under "The pages differ only in what they feed it" in
+  `docs/web.md`, replacing "Each journey is watched in a fixed span"
+- [ ] Try both buttons and both speeds on `/kiosk` with the user
 
 #### Snapshot tests of the picture
 
