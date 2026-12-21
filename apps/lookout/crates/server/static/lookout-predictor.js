@@ -2,6 +2,7 @@ import init, { process_event, view } from "/wasm/lookout.js";
 import { geoAzimuthalEquidistant, geoDistance } from "/vendor/d3-geo-3.1.1.js";
 import { scaleSymlog } from "/vendor/d3-scale-4.0.2.js";
 import { select } from "/vendor/d3-selection-3.0.1.js";
+import "/vendor/d3-transition-3.0.2.js";
 import { WKBLoader } from "/vendor/loaders-gl-wkt-4.5.4.js";
 import { PMTiles } from "/vendor/pmtiles-4.5.0.js";
 import { layerLines } from "/tiles.js";
@@ -32,6 +33,12 @@ function polylines({ type, coordinates }) {
   return type === "MultiLineString" ? coordinates : [coordinates];
 }
 const HERE_RADIUS = 3;
+const DOT_RADIUS = 3;
+const NOTICE_MS = 800;
+const NOTICE_OPACITY = 0.6;
+const CENTRE = { r: HERE_RADIUS, opacity: NOTICE_OPACITY };
+const HALF_WAY = { r: RADIUS / 2, opacity: NOTICE_OPACITY };
+const FRAME = { r: Math.hypot(MIDDLE, MIDDLE), opacity: 0 };
 const RINGED = new Set(["alerted_pass", "actual_pass"]);
 
 function speed(metres_per_second) {
@@ -59,6 +66,9 @@ class LookoutPredictor extends HTMLElement {
         .ring { fill: none; stroke: #7f8; }
         .ring.alerted_pass { stroke-dasharray: 2 2; }
         .here { fill: #cfd; }
+        .notice { fill: #7f8; }
+        .notice.missed { fill: #f55; }
+        .notice.alerted { fill: none; stroke: #7f8; stroke-width: 2; stroke-dasharray: 2 2; }
         .status { margin: .6rem 0 0; white-space: pre-line; }
       </style>
       <div class="screen">
@@ -81,14 +91,18 @@ class LookoutPredictor extends HTMLElement {
   }
 
   async dispatch(event) {
+    if (event === "Reset") this.#picture.select(".notices").selectAll("*").interrupt().remove();
     const requests = JSON.parse(process_event(JSON.stringify(event)));
     let moved = false;
+    const notices = [];
     for (const request of requests) {
       if ("Render" in request.effect) moved = true;
       if ("Crossings" in request.effect) await this.#fetchCrossings();
       if ("Lines" in request.effect) this.#fetchRail(request.effect.Lines);
+      if ("Notify" in request.effect) notices.push(...request.effect.Notify);
     }
     if (moved) this.#paint();
+    this.#play(notices);
   }
 
   async #fetchCrossings() {
@@ -181,7 +195,7 @@ class LookoutPredictor extends HTMLElement {
       .attr("class", "dot")
       .attr("cx", ({ x }) => x)
       .attr("cy", ({ y }) => y)
-      .attr("r", 3);
+      .attr("r", DOT_RADIUS);
     crossings
       .selectAll(".ring")
       .data(placed.filter(({ state }) => RINGED.has(state)))
@@ -200,6 +214,25 @@ class LookoutPredictor extends HTMLElement {
       .attr("cx", MIDDLE)
       .attr("cy", MIDDLE)
       .attr("r", HERE_RADIUS);
+  }
+
+  #play(notices) {
+    for (const { kind } of notices) {
+      const [from, to] = kind === "alerted" ? [FRAME, HALF_WAY] : [CENTRE, FRAME];
+      this.#picture
+        .select(".notices")
+        .append("circle")
+        .attr("class", `notice ${kind}`)
+        .attr("cx", MIDDLE)
+        .attr("cy", MIDDLE)
+        .attr("r", from.r)
+        .style("opacity", from.opacity)
+        .transition()
+        .duration(NOTICE_MS)
+        .attr("r", to.r)
+        .style("opacity", to.opacity)
+        .remove();
+    }
   }
 }
 
