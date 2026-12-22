@@ -79,10 +79,12 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
 #### What the water layer holds
 
 - [x] Count the `water` layer's features by geometry type at zoom level 12 in `static/map.pmtiles`
-- [ ] Measure the features and WKB bytes a request box holds along each kiosk journey, and record
+- [x] Measure the features and WKB bytes a request box holds along each kiosk journey, and record
   the largest under Observations
-- [ ] Decide with the user whether the water needs simplifying or capping in `crates/map`, from
+- [x] Decide with the user whether the water needs simplifying or capping in `crates/map`, from
   those numbers. A simplification lands in `base.rs` before the element reads the layer
+  - Neither (2026-12-22). The water stays as packed. A stall on `/kiosk` when a box arrives
+    brings simplification back.
 
 #### Refactors / extensions
 
@@ -141,3 +143,19 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
 
   About 70% are areas and 30% are lines, so the picture draws both. The `rail` layer holds 16,056
   `LINESTRING` and 370 `MULTILINESTRING` pieces at the same zoom level.
+- Replaying each kiosk journey's samples through the rail's box rule, with the default 5 km
+  watching radius, gives a box 30 km across. Each box takes 30 to 49 tiles at zoom level 12. Per
+  request box, for the water layer and the rail layer:
+
+  | Session | Requests | Most water features | Most water WKB | Most rail features | Most rail WKB |
+  | --- | --- | --- | --- | --- | --- |
+  | `caa827e6` | 10 | 74 | 122 KB | 135 | 50 KB |
+  | `d8aa0b31` | 7 | 82 | 141 KB | 91 | 38 KB |
+  | `533c9d61` | 21 | 38 | 39 KB | 73 | 21 KB |
+  | `a489b094` | 35 | 43 | 67 KB | 122 | 37 KB |
+  | `28d92db9` | 21 | 33 | 41 KB | 85 | 24 KB |
+
+  The largest box holds 141 KB of water WKB, in 73 pieces, 55 of them areas. That is nearly
+  three times the most rail any box holds, from fewer pieces. The WKB counts each ring of a
+  `MULTIPOLYGON` as a polygon of its own, as the decoder returns the rings ungrouped. That adds 13
+  bytes per extra ring.
