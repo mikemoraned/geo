@@ -117,9 +117,11 @@ class LookoutPredictor extends HTMLElement {
 
   #paint() {
     const projected = JSON.parse(view());
-    const { now, crossings, radius_metres, here, predicted, trace_unwritten } = projected;
+    const { now, crossings, radius_metres, here, predicted, trace_unwritten, water_unwritten } =
+      projected;
     this.#picture.draw(projected);
     if (trace_unwritten) console.error(`could not draw the trace: ${trace_unwritten}`);
+    if (water_unwritten) console.error(`could not draw the water: ${water_unwritten}`);
     this.#screen.textContent = [
       now ? new Date(now).toLocaleTimeString() : "no time yet",
       here ? speed(here.speed_mps) : "no position yet",

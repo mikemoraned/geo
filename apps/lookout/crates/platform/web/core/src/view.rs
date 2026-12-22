@@ -2,6 +2,7 @@ use chrono::{DateTime, Utc};
 use domain::{CrossingCompact, CrossingCompactId, StateKind};
 use geo_types::{LineString, Point};
 use platform_core::lines::Wkb;
+use platform_core::water::Water;
 use platform_core::{Float, Model, Shell};
 use predictor::{Crossings, Predictions};
 use serde::{Deserialize, Serialize};
@@ -45,6 +46,7 @@ pub struct ViewModel {
     pub lines: Vec<Line>,
     pub water: Vec<Wkb>,
     pub trace_unwritten: Option<String>,
+    pub water_unwritten: Option<String>,
 }
 
 #[derive(Debug, Default, Clone, Copy)]
@@ -79,6 +81,7 @@ impl Shell for Browser {
 
     fn project(model: &Model<Self>) -> ViewModel {
         let trace = traced(model);
+        let water = model.water().map(watered).transpose();
         ViewModel {
             now: model.now(),
             crossings: model.crossings().map_or(0, Vec::len),
@@ -94,15 +97,17 @@ impl Shell for Browser {
                 .unwrap_or_default(),
             lines: model
                 .lines()
-                .iter()
+                .into_iter()
+                .flatten()
                 .map(|wkb| Line {
                     category: Category::Rail,
                     wkb: wkb.clone(),
                 })
                 .chain(trace.as_ref().ok().cloned().flatten())
                 .collect(),
-            water: model.water().to_vec(),
+            water: water.as_ref().ok().cloned().flatten().unwrap_or_default(),
             trace_unwritten: trace.err().map(|err| err.to_string()),
+            water_unwritten: water.err().map(|err| err.to_string()),
         }
     }
 }
@@ -120,6 +125,15 @@ fn traced(model: &Model<Browser>) -> Result<Option<Line>, WkbError> {
             })
         })
         .transpose()
+}
+
+fn watered(water: &Water) -> Result<Vec<Wkb>, WkbError> {
+    water
+        .areas()
+        .iter()
+        .map(Wkb::of_polygon)
+        .chain(water.lines().iter().map(Wkb::of_line))
+        .collect()
 }
 
 fn located(

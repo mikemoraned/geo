@@ -209,9 +209,13 @@ the picture bends the edge too.
     11,197 holes anticlockwise.
 - [x] Rename `Event::Lines` to `Event::LinesFromTileSource`, carrying `TileWkb` as the water
   does, and dispatch it from `lookout-predictor.js`
-- [ ] Stub a `Water` in `platform-core/src/water.rs`, holding areas and lines, which
+- [x] Stub a `Water` in `platform-core/src/water.rs`, holding areas and lines, which
   `Water::from_tiles` builds from `TileWkb` as they came. The water `Nearby` holds it,
   `Model::water()` returns it, and the web view writes it as WKB
+  - A `TileWkb` keeps the geometry it decodes for its winding check, and `from_tiles` takes it
+    from there. The view writes each area with a new `Wkb::of_polygon`, and reports a failure to
+    write in `water_unwritten`, beside `trace_unwritten`. A `Requests` holds its answer as an
+    `Option`, so `Model::lines()` and `Model::water()` return `None` before any answer arrives.
 - [ ] Test that `Water::from_tiles` winds each area by the right-hand rule, shows two overlapping
   areas as one, keeps a hole, and keeps a water line unchanged
 - [ ] Rewind each polygon with `geo`'s `Orient` in `Water::from_tiles`, then union the polygons

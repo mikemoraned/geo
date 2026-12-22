@@ -8,7 +8,7 @@ use serde_with::base64::Base64;
 use serde_with::serde_as;
 use uuid::Uuid;
 use wkb::error::WkbError;
-use wkb::writer::{WriteOptions, write_line_string};
+use wkb::writer::{WriteOptions, write_line_string, write_polygon};
 
 use crate::app::Change;
 
@@ -40,11 +40,20 @@ impl Wkb {
         write_line_string(&mut bytes, line, &WriteOptions::default())?;
         Ok(Self(bytes))
     }
+
+    pub fn of_polygon(polygon: &Polygon<f64>) -> Result<Self, WkbError> {
+        let mut bytes = Vec::new();
+        write_polygon(&mut bytes, polygon, &WriteOptions::default())?;
+        Ok(Self(bytes))
+    }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(try_from = "Encoded", into = "Encoded")]
-pub struct TileWkb(Vec<u8>);
+pub struct TileWkb {
+    bytes: Vec<u8>,
+    geometry: Geometry<f64>,
+}
 
 impl TileWkb {
     pub fn new(bytes: Vec<u8>) -> Result<Self, RefusedWkb> {
@@ -52,7 +61,11 @@ impl TileWkb {
         if !wound_as_tiles(&geometry) {
             return Err(RefusedWkb::RightHanded);
         }
-        Ok(Self(bytes))
+        Ok(Self { bytes, geometry })
+    }
+
+    pub(crate) fn into_geometry(self) -> Geometry<f64> {
+        self.geometry
     }
 }
 
@@ -65,14 +78,14 @@ impl TryFrom<Encoded> for TileWkb {
 }
 
 impl From<TileWkb> for Encoded {
-    fn from(TileWkb(bytes): TileWkb) -> Self {
-        Self(bytes)
+    fn from(tile: TileWkb) -> Self {
+        Self(tile.bytes)
     }
 }
 
 impl From<TileWkb> for Wkb {
-    fn from(TileWkb(bytes): TileWkb) -> Self {
-        Self(bytes)
+    fn from(tile: TileWkb) -> Self {
+        Self(tile.bytes)
     }
 }
 
@@ -127,10 +140,19 @@ pub(crate) struct Asked {
     pub(crate) area: Bbox,
 }
 
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Nearby<T> {
     reach: Reach,
     requests: Requests<T>,
+}
+
+impl<T> Default for Nearby<T> {
+    fn default() -> Self {
+        Self {
+            reach: Reach::default(),
+            requests: Requests::default(),
+        }
+    }
 }
 
 impl<T> Nearby<T> {
@@ -149,7 +171,7 @@ impl<T> Nearby<T> {
         self.requests.answered(id, answer)
     }
 
-    pub(crate) fn shown(&self) -> &T {
+    pub(crate) fn shown(&self) -> Option<&T> {
         self.requests.answer()
     }
 }
@@ -178,16 +200,16 @@ struct Requests<T> {
     reset: Uuid,
     made: u32,
     latest: Option<RequestId>,
-    answer: T,
+    answer: Option<T>,
 }
 
-impl<T: Default> Default for Requests<T> {
+impl<T> Default for Requests<T> {
     fn default() -> Self {
         Self {
             reset: Uuid::new_v4(),
             made: 0,
             latest: None,
-            answer: T::default(),
+            answer: None,
         }
     }
 }
@@ -202,15 +224,15 @@ impl<T> Requests<T> {
 
     fn answered(&mut self, id: RequestId, answer: T) -> Change {
         if self.latest == Some(id) {
-            self.answer = answer;
+            self.answer = Some(answer);
             Change::moved()
         } else {
             Change::Unchanged
         }
     }
 
-    fn answer(&self) -> &T {
-        &self.answer
+    fn answer(&self) -> Option<&T> {
+        self.answer.as_ref()
     }
 }
 

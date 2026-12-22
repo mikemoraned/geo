@@ -21,6 +21,7 @@ use crate::battery::{Battery, Charge};
 use crate::lines::{Asked, Nearby, RequestId, TileWkb, Wkb};
 use crate::notice::{Notice, Notify, noticed};
 use crate::trace::Trace;
+use crate::water::Water;
 
 static NO_PREDICTIONS: Predictions<Float> = Predictions::new();
 
@@ -45,7 +46,7 @@ pub struct Model<S: Shell> {
     battery: Battery,
     predictor: Predicting<S>,
     rail: Nearby<Vec<Wkb>>,
-    water: Nearby<Vec<Wkb>>,
+    water: Nearby<Water>,
     trace: Trace,
 }
 
@@ -157,11 +158,11 @@ impl<S: Shell> Model<S> {
         self.battery.charge()
     }
 
-    pub fn lines(&self) -> &[Wkb] {
-        self.rail.shown()
+    pub fn lines(&self) -> Option<&[Wkb]> {
+        self.rail.shown().map(Vec::as_slice)
     }
 
-    pub fn water(&self) -> &[Wkb] {
+    pub fn water(&self) -> Option<&Water> {
         self.water.shown()
     }
 
@@ -354,9 +355,9 @@ impl<S: Shell> App for Lookout<S> {
             Event::LinesFromTileSource { id, lines } => model
                 .rail
                 .received(id, lines.into_iter().map(Wkb::from).collect()),
-            Event::WaterFromTileSource { id, water } => model
-                .water
-                .received(id, water.into_iter().map(Wkb::from).collect()),
+            Event::WaterFromTileSource { id, water } => {
+                model.water.received(id, Water::from_tiles(water))
+            }
             Event::Battery(millivolts) => {
                 let before = model.battery.charge();
                 model.battery.measured(millivolts);
@@ -427,8 +428,8 @@ mod tests {
 
     #[derive(Debug, PartialEq)]
     struct Drawn {
-        lines: Vec<Wkb>,
-        water: Vec<Wkb>,
+        lines: Option<Vec<Wkb>>,
+        water: Option<Water>,
         trace: Vec<Point<Float>>,
     }
 
@@ -544,8 +545,8 @@ mod tests {
 
         fn project(model: &Model<Self>) -> Drawn {
             Drawn {
-                lines: model.lines().to_vec(),
-                water: model.water().to_vec(),
+                lines: model.lines().map(<[Wkb]>::to_vec),
+                water: model.water().cloned(),
                 trace: model.trace().collect(),
             }
         }
@@ -1216,7 +1217,7 @@ mod tests {
             lines: vec![tile_rail_by_the_station()],
         });
 
-        assert_eq!(core.view().lines, vec![rail_by_the_station()]);
+        assert_eq!(core.view().lines, Some(vec![rail_by_the_station()]));
         assert!(matches!(effects.as_slice(), [Effect::Render(_)]));
     }
 
@@ -1235,7 +1236,7 @@ mod tests {
             lines: vec![tile_rail_by_the_station()],
         });
 
-        assert!(core.view().lines.is_empty());
+        assert!(core.view().lines.is_none());
         assert!(effects.is_empty());
     }
 
@@ -1252,7 +1253,7 @@ mod tests {
         core.process_event(Event::Reset);
         let effects = core.process_event(reported(instant(), at_the_station()));
 
-        assert!(core.view().lines.is_empty());
+        assert!(core.view().lines.is_none());
         assert_eq!(asked(&effects).map(|again| again.area), Some(request.area));
     }
 
@@ -1269,7 +1270,7 @@ mod tests {
             lines: vec![tile_rail_by_the_station()],
         });
 
-        assert!(core.view().lines.is_empty());
+        assert!(core.view().lines.is_none());
         assert!(effects.is_empty());
     }
 
@@ -1323,9 +1324,9 @@ mod tests {
 
         assert_eq!(
             core.view().water,
-            vec![Wkb::from(tile_water_by_the_station())]
+            Some(Water::from_tiles(vec![tile_water_by_the_station()]))
         );
-        assert!(core.view().lines.is_empty());
+        assert!(core.view().lines.is_none());
         assert!(matches!(effects.as_slice(), [Effect::Render(_)]));
     }
 
@@ -1344,7 +1345,7 @@ mod tests {
             water: vec![tile_water_by_the_station()],
         });
 
-        assert!(core.view().water.is_empty());
+        assert!(core.view().water.is_none());
         assert!(effects.is_empty());
     }
 
@@ -1359,7 +1360,7 @@ mod tests {
             water: vec![tile_water_by_the_station()],
         });
 
-        assert!(core.view().water.is_empty());
+        assert!(core.view().water.is_none());
         assert!(effects.is_empty());
     }
 
@@ -1376,7 +1377,7 @@ mod tests {
         core.process_event(Event::Reset);
         let effects = core.process_event(reported(instant(), at_the_station()));
 
-        assert!(core.view().water.is_empty());
+        assert!(core.view().water.is_none());
         assert_eq!(
             asked_for_water(&effects).map(|again| again.area),
             Some(request.area)
