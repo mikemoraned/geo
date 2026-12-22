@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::Float;
 use crate::battery::{Battery, Charge};
-use crate::lines::{Nearby, RequestId, Wkb};
+use crate::lines::{Asked, Nearby, RequestId, Wkb};
 use crate::notice::{Notice, Notify, noticed};
 use crate::trace::Trace;
 
@@ -45,6 +45,7 @@ pub struct Model<S: Shell> {
     battery: Battery,
     predictor: Predicting<S>,
     rail: Nearby,
+    water: Nearby,
     trace: Trace,
 }
 
@@ -97,6 +98,7 @@ impl<S: Shell> Default for Model<S> {
                 None => Predicting::Waiting,
             },
             rail: Nearby::default(),
+            water: Nearby::default(),
             trace: Trace::default(),
         }
     }
@@ -160,7 +162,7 @@ impl<S: Shell> Model<S> {
     }
 
     pub fn water(&self) -> &[Wkb] {
-        &[]
+        self.water.shown()
     }
 
     pub fn trace(&self) -> impl Iterator<Item = Point<Float>> + '_ {
@@ -206,6 +208,12 @@ impl Operation for GetLines {
     type Output = ();
 }
 
+impl From<Asked> for GetLines {
+    fn from(Asked { id, area }: Asked) -> Self {
+        Self { id, area }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct GetWater {
     pub id: RequestId,
@@ -214,6 +222,12 @@ pub struct GetWater {
 
 impl Operation for GetWater {
     type Output = ();
+}
+
+impl From<Asked> for GetWater {
+    fn from(Asked { id, area }: Asked) -> Self {
+        Self { id, area }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -274,22 +288,36 @@ impl<S: Shell> Lookout<S> {
         }
     }
 
-    fn water_to_ask_for(&self, _model: &mut Model<S>) -> Option<GetWater> {
-        None
+    fn lines_to_ask_for(&self, model: &mut Model<S>) -> Option<GetLines> {
+        let (centre, radius_metres) = Self::watched(model)?;
+        model
+            .rail
+            .follow(centre, radius_metres)
+            .ok()
+            .flatten()
+            .map(GetLines::from)
     }
 
-    fn lines_to_ask_for(&self, model: &mut Model<S>) -> Option<GetLines> {
+    fn water_to_ask_for(&self, model: &mut Model<S>) -> Option<GetWater> {
+        let (centre, radius_metres) = Self::watched(model)?;
+        model
+            .water
+            .follow(centre, radius_metres)
+            .ok()
+            .flatten()
+            .map(GetWater::from)
+    }
+
+    fn watched(model: &Model<S>) -> Option<(Point<f64>, f64)> {
         if !S::draws_lines() {
             return None;
         }
         let fix = model.fix()?.gps.position;
         let radius_metres = model.radius_metres()?;
-        let centre = Point::new(f64::from(fix.x()), f64::from(fix.y()));
-        model
-            .rail
-            .follow(centre, f64::from(radius_metres))
-            .ok()
-            .flatten()
+        Some((
+            Point::new(f64::from(fix.x()), f64::from(fix.y())),
+            f64::from(radius_metres),
+        ))
     }
 }
 
@@ -324,7 +352,7 @@ impl<S: Shell> App for Lookout<S> {
                 Err(_) => Change::Unchanged,
             },
             Event::Lines { id, lines } => model.rail.received(id, lines),
-            Event::Water { .. } => Change::Unchanged,
+            Event::Water { id, water } => model.water.received(id, water),
             Event::Battery(millivolts) => {
                 let before = model.battery.charge();
                 model.battery.measured(millivolts);
@@ -366,7 +394,7 @@ mod tests {
     use domain::Gps;
     use domain::places::DRESDEN_HBF;
     use geo::{Distance, Haversine};
-    use geo_types::Point;
+    use geo_types::{Coord, Point};
     use test_predictor::{Fix, captured};
 
     use super::*;
@@ -395,6 +423,7 @@ mod tests {
     #[derive(Debug, PartialEq)]
     struct Drawn {
         lines: Vec<Wkb>,
+        water: Vec<Wkb>,
         trace: Vec<Point<Float>>,
     }
 
@@ -511,6 +540,7 @@ mod tests {
         fn project(model: &Model<Self>) -> Drawn {
             Drawn {
                 lines: model.lines().to_vec(),
+                water: model.water().to_vec(),
                 trace: model.trace().collect(),
             }
         }
@@ -535,11 +565,42 @@ mod tests {
         })
     }
 
+    fn asked_for_water(effects: &[Effect]) -> Option<GetWater> {
+        effects.iter().find_map(|effect| match effect {
+            Effect::Water(request) => Some(request.operation),
+            _ => None,
+        })
+    }
+
     fn metres_north_of_the_station(metres: f64) -> Gps<f64> {
         Gps {
             position: Point::new(DRESDEN_HBF.x(), DRESDEN_HBF.y() + metres / 111_195.0),
             ..at_the_station()
         }
+    }
+
+    const STATION_BOX_SOUTH_WEST: Point<f64> = Point(Coord {
+        x: 13.5177,
+        y: 50.9054,
+    });
+    const STATION_BOX_NORTH_EAST: Point<f64> = Point(Coord {
+        x: 13.9467,
+        y: 51.1752,
+    });
+    const SIX_KM_NORTH_BOX_SOUTH_WEST: Point<f64> = Point(Coord {
+        x: 13.5174,
+        y: 50.9594,
+    });
+    const SIX_KM_NORTH_BOX_NORTH_EAST: Point<f64> = Point(Coord {
+        x: 13.9470,
+        y: 51.2292,
+    });
+
+    fn assert_corners(area: Bbox, south_west: Point<f64>, north_east: Point<f64>) {
+        assert_near(area.min().x, south_west.x());
+        assert_near(area.min().y, south_west.y());
+        assert_near(area.max().x, north_east.x());
+        assert_near(area.max().y, north_east.y());
     }
 
     fn assert_near(actual: f64, expected: f64) {
@@ -1089,10 +1150,7 @@ mod tests {
         let effects = core.process_event(reported(instant(), at_the_station()));
 
         let area = asked(&effects).expect("a request for lines").area;
-        assert_near(area.min().x, 13.5177);
-        assert_near(area.min().y, 50.9054);
-        assert_near(area.max().x, 13.9467);
-        assert_near(area.max().y, 51.1752);
+        assert_corners(area, STATION_BOX_SOUTH_WEST, STATION_BOX_NORTH_EAST);
     }
 
     #[test]
@@ -1119,8 +1177,11 @@ mod tests {
         ));
 
         let area = asked(&effects).expect("a request for lines").area;
-        assert_near(area.min().y, 50.9594);
-        assert_near(area.max().y, 51.2292);
+        assert_corners(
+            area,
+            SIX_KM_NORTH_BOX_SOUTH_WEST,
+            SIX_KM_NORTH_BOX_NORTH_EAST,
+        );
     }
 
     #[test]
@@ -1198,6 +1259,113 @@ mod tests {
         let effects = core.process_event(reported(instant(), at_the_station()));
 
         assert_eq!(asked(&effects), None);
+    }
+
+    #[test]
+    fn a_fix_asks_for_the_water_three_radii_around_it() {
+        let core = drawing();
+
+        let effects = core.process_event(reported(instant(), at_the_station()));
+
+        let area = asked_for_water(&effects).expect("a request for water").area;
+        assert_corners(area, STATION_BOX_SOUTH_WEST, STATION_BOX_NORTH_EAST);
+    }
+
+    #[test]
+    fn a_fix_whose_two_radii_leave_the_box_asks_for_water_around_it() {
+        let core = drawing();
+        core.process_event(reported(instant(), at_the_station()));
+
+        let effects = core.process_event(reported(
+            instant() + TimeDelta::seconds(10),
+            metres_north_of_the_station(6_000.0),
+        ));
+
+        let area = asked_for_water(&effects).expect("a request for water").area;
+        assert_corners(
+            area,
+            SIX_KM_NORTH_BOX_SOUTH_WEST,
+            SIX_KM_NORTH_BOX_NORTH_EAST,
+        );
+    }
+
+    #[test]
+    fn water_answering_the_request_is_shown() {
+        let core = drawing();
+        let request = asked_for_water(&core.process_event(reported(instant(), at_the_station())))
+            .expect("a request for water");
+
+        let effects = core.process_event(Event::Water {
+            id: request.id,
+            water: vec![line()],
+        });
+
+        assert_eq!(core.view().water, vec![line()]);
+        assert!(core.view().lines.is_empty());
+        assert!(matches!(effects.as_slice(), [Effect::Render(_)]));
+    }
+
+    #[test]
+    fn water_answering_an_earlier_request_is_dropped() {
+        let core = drawing();
+        let earlier = asked_for_water(&core.process_event(reported(instant(), at_the_station())))
+            .expect("a request for water");
+        core.process_event(reported(
+            instant() + TimeDelta::seconds(10),
+            metres_north_of_the_station(6_000.0),
+        ));
+
+        let effects = core.process_event(Event::Water {
+            id: earlier.id,
+            water: vec![line()],
+        });
+
+        assert!(core.view().water.is_empty());
+        assert!(effects.is_empty());
+    }
+
+    #[test]
+    fn water_answering_the_request_for_lines_is_dropped() {
+        let core = drawing();
+        let lines = asked(&core.process_event(reported(instant(), at_the_station())))
+            .expect("a request for lines");
+
+        let effects = core.process_event(Event::Water {
+            id: lines.id,
+            water: vec![line()],
+        });
+
+        assert!(core.view().water.is_empty());
+        assert!(effects.is_empty());
+    }
+
+    #[test]
+    fn starting_again_forgets_the_water_and_asks_afresh() {
+        let core = drawing();
+        let request = asked_for_water(&core.process_event(reported(instant(), at_the_station())))
+            .expect("a request for water");
+        core.process_event(Event::Water {
+            id: request.id,
+            water: vec![line()],
+        });
+
+        core.process_event(Event::Reset);
+        let effects = core.process_event(reported(instant(), at_the_station()));
+
+        assert!(core.view().water.is_empty());
+        assert_eq!(
+            asked_for_water(&effects).map(|again| again.area),
+            Some(request.area)
+        );
+    }
+
+    #[test]
+    fn a_shell_that_draws_no_lines_is_never_asked_for_water() {
+        let core = core();
+
+        let effects = core.process_event(reported(instant(), at_the_station()));
+
+        assert_eq!(asked_for_water(&effects), None);
     }
 
     #[test]

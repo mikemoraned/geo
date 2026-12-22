@@ -8,7 +8,7 @@ use uuid::Uuid;
 use wkb::error::WkbError;
 use wkb::writer::{WriteOptions, write_line_string};
 
-use crate::app::{Change, GetLines};
+use crate::app::Change;
 
 const REACH_IN_RADII: f64 = 3.0;
 const AHEAD_IN_RADII: f64 = 2.0;
@@ -52,11 +52,17 @@ impl From<Wkb> for Encoded {
 #[serde(transparent)]
 pub struct RequestId(Uuid);
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Asked {
+    pub(crate) id: RequestId,
+    pub(crate) area: Bbox,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Nearby {
     reset: Uuid,
     asked_so_far: u32,
-    asked: Option<GetLines>,
+    asked: Option<Asked>,
     shown: Vec<Wkb>,
 }
 
@@ -76,14 +82,14 @@ impl Nearby {
         &mut self,
         fix: Point<f64>,
         radius_metres: f64,
-    ) -> Result<Option<GetLines>, BboxError> {
+    ) -> Result<Option<Asked>, BboxError> {
         let ahead = around(fix, AHEAD_IN_RADII * radius_metres)?;
         if self.asked.is_some_and(|asked| {
             asked.area.contains(ahead.min().into()) && asked.area.contains(ahead.max().into())
         }) {
             return Ok(None);
         }
-        let request = GetLines {
+        let request = Asked {
             id: RequestId(Uuid::new_v5(&self.reset, &self.asked_so_far.to_be_bytes())),
             area: around(fix, REACH_IN_RADII * radius_metres)?,
         };

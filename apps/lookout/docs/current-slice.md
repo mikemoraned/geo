@@ -107,9 +107,9 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
   - The stub holds no water `Nearby`, since a field nothing reads fails `dead_code`. Instead,
     `water_to_ask_for` returns `None`, `Model::water()` returns nothing, and `Event::Water` changes
     nothing. The field arrives when the core asks for water.
-- [ ] Test that a moved fix asks for water by the rail's box rule, that the latest answer is kept
+- [x] Test that a moved fix asks for water by the rail's box rule, that the latest answer is kept
   and any other dropped, and that a shell that draws no lines is never asked
-- [ ] Ask for water from the second `Nearby`, and expose what it holds through `Model::water()`
+- [x] Ask for water from the second `Nearby`, and expose what it holds through `Model::water()`
 - [x] Add a do-nothing `Effect::Water` arm in `m5plus.rs`, and ask the user to run
   `just m5plus-build`, since a firmware build runs outside the sandbox
 
