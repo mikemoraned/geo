@@ -7,7 +7,7 @@ const loaded = init();
 
 const CROSSINGS = "/crossings.json";
 const MAP = "/map.pmtiles";
-const RAIL_ZOOM = 12;
+const ZOOM = 12;
 
 let map;
 
@@ -24,6 +24,7 @@ class LookoutPredictor extends HTMLElement {
   #screen;
   #picture;
   #rail;
+  #water;
 
   connectedCallback() {
     const root = this.attachShadow({ mode: "open" });
@@ -65,6 +66,7 @@ class LookoutPredictor extends HTMLElement {
       if ("Render" in request.effect) moved = true;
       if ("Crossings" in request.effect) await this.#fetchCrossings();
       if ("Lines" in request.effect) this.#fetchRail(request.effect.Lines);
+      if ("Water" in request.effect) this.#fetchWater(request.effect.Water);
       if ("Notify" in request.effect) notices.push(...request.effect.Notify);
     }
     if (moved) this.#paint();
@@ -83,17 +85,25 @@ class LookoutPredictor extends HTMLElement {
 
   async #fetchRail({ id, area }) {
     this.#rail?.abort();
-    const asked = new AbortController();
-    this.#rail = asked;
+    this.#rail = new AbortController();
+    await this.#fetchLayer("rail", area, this.#rail, (lines) => ({ Lines: { id, lines } }));
+  }
+
+  async #fetchWater({ id, area }) {
+    this.#water?.abort();
+    this.#water = new AbortController();
+    await this.#fetchLayer("water", area, this.#water, (water) => ({ Water: { id, water } }));
+  }
+
+  async #fetchLayer(layer, { xmin, ymin, xmax, ymax }, asked, answer) {
     try {
       map ??= new PMTiles(MAP);
-      const { xmin, ymin, xmax, ymax } = area;
       const bounds = [xmin, ymin, xmax, ymax];
-      const rail = await layerGeometries(map, "rail", RAIL_ZOOM, bounds, asked.signal);
-      await this.dispatch({ Lines: { id, lines: rail.map(base64) } });
+      const geometries = await layerGeometries(map, layer, ZOOM, bounds, asked.signal);
+      await this.dispatch(answer(geometries.map(base64)));
     } catch (failed) {
       if (!asked.signal.aborted) {
-        this.#screen.textContent = `could not load the rail from ${MAP}: ${failed.message}`;
+        this.#screen.textContent = `could not load the ${layer} from ${MAP}: ${failed.message}`;
       }
     }
   }

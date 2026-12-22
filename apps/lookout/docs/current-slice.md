@@ -122,7 +122,7 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
 
 #### Water in the picture (`static/`)
 
-- [ ] Answer `Water` requests in `lookout-predictor.js` from the `water` layer at zoom level 12,
+- [x] Answer `Water` requests in `lookout-predictor.js` from the `water` layer at zoom level 12,
   with an `AbortController` of their own
 - [ ] Draw water areas in `picture.js` in a group under the rail, clipped at the outer ring, filled
   with a blue cross-hatch pattern and `fill-rule: evenodd`, with no stroke
