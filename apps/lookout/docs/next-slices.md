@@ -732,6 +732,30 @@ Enrich the water crossings dataset with an angle relative to the train line and 
 
 Anything that doesn't clearly fit in V1 or V2.
 
+## Slice: apply major audit updates
+
+### Target
+
+`just audit` reports nothing. On 2026-12-22 `just audit-update` could clear none of what it flags,
+since each needs a major version or a dependent's upgrade:
+
+- **pyo3 0.28.3** (RUSTSEC-2026-0176, RUSTSEC-2026-0177), fixed in 0.29. The Python extension
+  crates and pyo3-arrow 0.16 hold it. "Slice: SedonaDB 0.5.0 and the arrow generation" finds that
+  only SedonaDB 0.6.0's arrow 59 reaches a pyo3-arrow on pyo3 0.29.
+- **quick-xml 0.38.4** (RUSTSEC-2026-0194, RUSTSEC-2026-0195), fixed in 0.41. object_store 0.12
+  holds it, through datafusion 52 and SedonaDB 0.4.1.
+- **heapless 0.8.0**, unsound (RUSTSEC-2026-0574 to RUSTSEC-2026-0582), fixed in 0.9.4. rstar 0.12
+  and 0.13 hold it, through geo 0.31 in SedonaDB and geo 0.32 in the workspace. rstar 0.14 is on
+  heapless 0.9.4. `Cargo.lock` also holds rstar 0.8 to 0.11, with heapless 0.6.1 and 0.7.17, which
+  no build compiles.
+- **css-what 6.2.2** (GHSA-2xp8-p559-r942, GHSA-4x64-245j-54h4, GHSA-9j36-46c5-8qff), fixed in
+  8.1. css-select 5.2.2 holds it, through linkedom 0.18.12 in the Deno snapshot tests.
+- **The unmaintained crates** with no fixed release, such as chrono, bincode, and paste. Each needs
+  a replacement, or a reason to keep it written into the audit's configuration.
+
+pyo3, quick-xml, and heapless all move with SedonaDB and the arrow and geo generations, so this
+slice follows that one or joins it.
+
 ## Slice: make the store operable at size
 
 ### Target
