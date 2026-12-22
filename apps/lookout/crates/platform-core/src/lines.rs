@@ -1,7 +1,8 @@
 use domain::{Bbox, BboxError};
+use geo::winding_order::{Winding, WindingOrder};
 use geo::{Destination, Haversine};
 use geo_traits::to_geo::ToGeoGeometry;
-use geo_types::{Geometry, LineString, Point};
+use geo_types::{Geometry, LineString, Point, Polygon};
 use serde::{Deserialize, Serialize};
 use serde_with::base64::Base64;
 use serde_with::serde_as;
@@ -54,8 +55,21 @@ impl TryFrom<Encoded> for Wkb {
     }
 }
 
-fn right_handed(_geometry: &Geometry<f64>) -> bool {
-    true
+fn right_handed(geometry: &Geometry<f64>) -> bool {
+    match geometry {
+        Geometry::Polygon(polygon) => wound_right(polygon),
+        Geometry::MultiPolygon(parts) => parts.iter().all(wound_right),
+        Geometry::GeometryCollection(members) => members.iter().all(right_handed),
+        _ => true,
+    }
+}
+
+fn wound_right(polygon: &Polygon<f64>) -> bool {
+    polygon.exterior().winding_order() != Some(WindingOrder::Clockwise)
+        && polygon
+            .interiors()
+            .iter()
+            .all(|hole| hole.winding_order() != Some(WindingOrder::CounterClockwise))
 }
 
 impl From<Wkb> for Encoded {
@@ -136,6 +150,8 @@ fn around(centre: Point<f64>, metres: f64) -> Result<Bbox, BboxError> {
 
 #[cfg(test)]
 mod tests {
+    use geo_types::MultiPolygon;
+
     use super::*;
 
     #[test]
@@ -156,6 +172,76 @@ mod tests {
             serde_json::to_string(&wkb).expect("serialize"),
             r#""AQIAAAACAAAA9ihcj8J1K0CF61G4HoVJQHsUrkfheitAZmZmZmaGSUA=""#
         );
+    }
+
+    const ANTICLOCKWISE_SQUARE: [(f64, f64); 5] = [
+        (13.73, 51.04),
+        (13.74, 51.04),
+        (13.74, 51.05),
+        (13.73, 51.05),
+        (13.73, 51.04),
+    ];
+    const CLOCKWISE_HOLE: [(f64, f64); 5] = [
+        (13.734, 51.044),
+        (13.734, 51.046),
+        (13.736, 51.046),
+        (13.736, 51.044),
+        (13.734, 51.044),
+    ];
+
+    fn ring(points: [(f64, f64); 5]) -> LineString<f64> {
+        LineString::from(points.to_vec())
+    }
+
+    fn reversed(points: [(f64, f64); 5]) -> LineString<f64> {
+        LineString::from(points.into_iter().rev().collect::<Vec<_>>())
+    }
+
+    fn written(geometry: Geometry<f64>) -> Vec<u8> {
+        let mut bytes = Vec::new();
+        wkb::writer::write_geometry(&mut bytes, &geometry, &WriteOptions::default())
+            .expect("a geometry writes");
+        bytes
+    }
+
+    #[test]
+    fn a_polygon_wound_by_the_right_hand_rule_is_taken() {
+        let polygon = Polygon::new(ring(ANTICLOCKWISE_SQUARE), vec![ring(CLOCKWISE_HOLE)]);
+
+        let wkb = Wkb::new(written(polygon.into()));
+
+        assert!(wkb.is_ok(), "{wkb:?}");
+    }
+
+    #[test]
+    fn a_polygon_whose_exterior_runs_clockwise_is_refused() {
+        let polygon = Polygon::new(reversed(ANTICLOCKWISE_SQUARE), vec![]);
+
+        let wkb = Wkb::new(written(polygon.into()));
+
+        assert!(matches!(wkb, Err(RefusedWkb::LeftHanded)), "{wkb:?}");
+    }
+
+    #[test]
+    fn a_polygon_whose_hole_runs_anticlockwise_is_refused() {
+        let polygon = Polygon::new(ring(ANTICLOCKWISE_SQUARE), vec![reversed(CLOCKWISE_HOLE)]);
+
+        let wkb = Wkb::new(written(polygon.into()));
+
+        assert!(matches!(wkb, Err(RefusedWkb::LeftHanded)), "{wkb:?}");
+    }
+
+    #[test]
+    fn a_multipolygon_with_one_part_wound_by_the_left_hand_is_refused() {
+        let parts = MultiPolygon::new(vec![
+            Polygon::new(ring(ANTICLOCKWISE_SQUARE), vec![]),
+            Polygon::new(reversed(CLOCKWISE_HOLE), vec![]),
+            Polygon::new(ring(CLOCKWISE_HOLE), vec![]),
+        ]);
+
+        let wkb = Wkb::new(written(parts.into()));
+
+        assert!(matches!(wkb, Err(RefusedWkb::LeftHanded)), "{wkb:?}");
     }
 
     #[test]

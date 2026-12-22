@@ -1131,6 +1131,15 @@ mod tests {
     }
 
     #[test]
+    fn water_wound_by_the_left_hand_is_refused_as_an_event() {
+        let event: Result<Event, _> = serde_json::from_str(
+            r#"{"Water":{"id":"6ba7b810-9dad-51d1-80b4-00c04fd430c8","water":["AQMAAAABAAAABQAAAPYoXI/CdStAhetRuB6FSUD2KFyPwnUrQGZmZmZmhklAexSuR+F6K0BmZmZmZoZJQHsUrkfheitAhetRuB6FSUD2KFyPwnUrQIXrUbgehUlA"]}}"#,
+        );
+
+        assert!(event.is_err(), "{event:?}");
+    }
+
+    #[test]
     fn the_request_for_lines_carries_its_id_and_names_its_area_as_a_box() {
         let request = GetLines {
             id: serde_json::from_str(r#""6ba7b810-9dad-51d1-80b4-00c04fd430c8""#).expect("an id"),

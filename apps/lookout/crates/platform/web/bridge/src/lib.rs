@@ -45,7 +45,7 @@ mod tests {
     use super::*;
 
     const RAIL: &str = "AQIAAAACAAAA9ihcj8J1K0CF61G4HoVJQHsUrkfheitAZmZmZmaGSUA=";
-    const WATER: &str = "AQMAAAABAAAABQAAAPYoXI/CdStAhetRuB6FSUD2KFyPwnUrQGZmZmZmhklAexSuR+F6K0BmZmZmZoZJQHsUrkfheitAhetRuB6FSUD2KFyPwnUrQIXrUbgehUlA";
+    const WATER: &str = "AQMAAAABAAAABQAAAPYoXI/CdStAhetRuB6FSUB7FK5H4XorQIXrUbgehUlAexSuR+F6K0BmZmZmZoZJQPYoXI/CdStAZmZmZmaGSUD2KFyPwnUrQIXrUbgehUlA";
 
     const STATION_BOX_SOUTH_WEST: Point<f64> = Point(Coord {
         x: 13.5177,
