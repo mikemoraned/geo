@@ -35,6 +35,8 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
   water, unioned and keyed back to GERS ids, which is a large derivation before anything is drawn.
 - **No union of the water features.** An opaque fill with no outline hides where features or tile
   pieces overlap, so a union adds nothing the picture shows.
+  - Overturned 2026-12-22. The hatch is no opaque fill, and `/kiosk` showed it doubled where
+    pieces overlap. The water is now unioned twice, as "Handling display anomalies" sets out.
 - **Water reaches the core through a second request, `GetWater`, answered by `Event::Water`.** Rail
   and water then fetch and cancel independently. It beats one request answered with tagged rail and
   water, which shares one id and one cancellation rule but couples the two fetches.
@@ -132,8 +134,38 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
     width and dashes match the kiosk's.
 - [x] Snapshot a view with a water area and a water line in `tests-js/picture_test.js`, and update
   the snapshot
-- [ ] Watch `/kiosk` with the user over water near crossings, judging the hatch, the grey, and
+- [x] Watch `/kiosk` with the user over water near crossings, judging the hatch, the grey, and
   long polygon edges
+
+#### Handling display anomalies
+
+Two kinds of overlap double the hatch, as Observations records. Overture holds water features that
+overlap, and each tile repeats its neighbour's pieces in its buffer. The map unions the first kind
+away before tiling, and the core unions the second away after fetching.
+
+A third anomaly is a long edge. The picture places only its two ends, so it stays straight where
+the scale bends the ground around it. The core densifies each water geometry after the union,
+and each rail line as it arrives, adding points along every edge longer than a maximum length, so
+the picture bends the edge too.
+
+- [ ] Union the water polygons in `crates/map` with `geo`'s `unary_union` before `tippecanoe`
+  tiles them, dropping `subtype` and `class`, which nothing reads. Water lines pass as they are
+- [ ] Repack with `just gold-pack-map`, copy with `just kiosk-map`, and update the map README's
+  size table and layer table
+- [ ] Stub a union of the polygons `Event::Water` carries in `platform-core`, returning them as
+  they came
+- [ ] Test that two overlapping water areas show as one, that a hole survives, and that a water
+  line shows unchanged
+- [ ] Union them with `geo`'s `unary_union` before `Model::water()` shows them
+- [ ] Measure the wasm bundle's size before and after, and record both under Observations
+- [ ] Decide the maximum segment length with the user, from the picture's scale and from how much
+  densifying grows the largest box's water and rail WKB, measured along the kiosk journeys
+- [ ] Stub densifying the unioned water and the rail in `platform-core`, returning each as it came
+- [ ] Test that a long edge of a water area, of a water line, and of a rail line gains points no
+  further apart than the maximum, and that its ends stay where they were
+- [ ] Densify with `geo`'s `Densify` trait, as `Haversine.densify(&geometry, max_segment_length)`
+- [ ] Watch `/kiosk` with the user over the Firth of Forth, across a tile edge, beside a large
+  lake, and along a long straight rail line
 
 #### Wrap-up
 
@@ -173,3 +205,7 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
   three times the most rail any box holds, from fewer pieces. The WKB counts each ring of a
   `MULTIPOLYGON` as a polygon of its own, as the decoder returns the rings ungrouped. That adds 13
   bytes per extra ring.
+- Watching `/kiosk` on 2026-12-22, the hatch reads as water, and the grey rail shows clearly
+  enough. No long polygon edge looked out of place. The hatch doubles in two kinds of place:
+  - along tile edges, where a tile's buffer repeats its neighbour's pieces
+  - where Overture's water features overlap, as across the Firth of Forth
