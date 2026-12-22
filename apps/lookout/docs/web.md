@@ -53,8 +53,7 @@ We are in the middle, and what is about to be crossed is around us.
 ```
 
 Water comes from the same map as the rail: the bodies of water the crossings name. An area is
-cross-hatched in blue with no outline, so pieces that overlap draw as one hatch. A water feature
-mapped as a line is a blue stroke. Both lie under the rail, which is grey, so the green stays with
+cross-hatched in blue with no outline. A water feature mapped as a line is a blue stroke. Both lie under the rail, which is grey, so the green stays with
 the crossings and us.
 
 An azimuthal equidistant projection centred on the fix places each crossing, so it is drawn in the
