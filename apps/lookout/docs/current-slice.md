@@ -189,7 +189,7 @@ the picture bends the edge too.
   README, citing RFC 7946 and GeoParquet. Add a "Ring winding" section to the `map` README, citing
   the MVT and MLT specifications, and stating that `tiles.js` reverses each ring for the core
   - Both READMEs are rewritten once the core normalises water from a tile source.
-- [ ] Split `Nearby` in `platform-core/src/lines.rs` into a `Reach`, which decides when to ask and
+- [x] Split `Nearby` in `platform-core/src/lines.rs` into a `Reach`, which decides when to ask and
   for which box, and a `Requests<T>`, which mints request ids and keeps the latest answer. The
   tests stay as they are
 - [ ] Make `Nearby` generic over what it shows, holding the rail as it does now

@@ -94,23 +94,10 @@ pub(crate) struct Asked {
     pub(crate) area: Bbox,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub(crate) struct Nearby {
-    reset: Uuid,
-    asked_so_far: u32,
-    asked: Option<Asked>,
-    shown: Vec<Wkb>,
-}
-
-impl Default for Nearby {
-    fn default() -> Self {
-        Self {
-            reset: Uuid::new_v4(),
-            asked_so_far: 0,
-            asked: None,
-            shown: Vec::new(),
-        }
-    }
+    reach: Reach,
+    requests: Requests<Vec<Wkb>>,
 }
 
 impl Nearby {
@@ -119,32 +106,78 @@ impl Nearby {
         fix: Point<f64>,
         radius_metres: f64,
     ) -> Result<Option<Asked>, BboxError> {
-        let ahead = around(fix, AHEAD_IN_RADII * radius_metres)?;
-        if self.asked.is_some_and(|asked| {
-            asked.area.contains(ahead.min().into()) && asked.area.contains(ahead.max().into())
-        }) {
-            return Ok(None);
-        }
-        let request = Asked {
-            id: RequestId(Uuid::new_v5(&self.reset, &self.asked_so_far.to_be_bytes())),
-            area: around(fix, REACH_IN_RADII * radius_metres)?,
-        };
-        self.asked = Some(request);
-        self.asked_so_far = self.asked_so_far.wrapping_add(1);
-        Ok(Some(request))
+        Ok(self.reach.next(fix, radius_metres)?.map(|area| Asked {
+            id: self.requests.ask(),
+            area,
+        }))
     }
 
     pub(crate) fn received(&mut self, id: RequestId, lines: Vec<Wkb>) -> Change {
-        if self.asked.is_some_and(|asked| asked.id == id) {
-            self.shown = lines;
+        self.requests.answered(id, lines)
+    }
+
+    pub(crate) fn shown(&self) -> &[Wkb] {
+        self.requests.answer()
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+struct Reach {
+    asked: Option<Bbox>,
+}
+
+impl Reach {
+    fn next(&mut self, fix: Point<f64>, radius_metres: f64) -> Result<Option<Bbox>, BboxError> {
+        let ahead = around(fix, AHEAD_IN_RADII * radius_metres)?;
+        if self.asked.is_some_and(|asked| {
+            asked.contains(ahead.min().into()) && asked.contains(ahead.max().into())
+        }) {
+            return Ok(None);
+        }
+        let area = around(fix, REACH_IN_RADII * radius_metres)?;
+        self.asked = Some(area);
+        Ok(Some(area))
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+struct Requests<T> {
+    reset: Uuid,
+    made: u32,
+    latest: Option<RequestId>,
+    answer: T,
+}
+
+impl<T: Default> Default for Requests<T> {
+    fn default() -> Self {
+        Self {
+            reset: Uuid::new_v4(),
+            made: 0,
+            latest: None,
+            answer: T::default(),
+        }
+    }
+}
+
+impl<T> Requests<T> {
+    fn ask(&mut self) -> RequestId {
+        let id = RequestId(Uuid::new_v5(&self.reset, &self.made.to_be_bytes()));
+        self.made = self.made.wrapping_add(1);
+        self.latest = Some(id);
+        id
+    }
+
+    fn answered(&mut self, id: RequestId, answer: T) -> Change {
+        if self.latest == Some(id) {
+            self.answer = answer;
             Change::moved()
         } else {
             Change::Unchanged
         }
     }
 
-    pub(crate) fn shown(&self) -> &[Wkb] {
-        &self.shown
+    fn answer(&self) -> &T {
+        &self.answer
     }
 }
 
