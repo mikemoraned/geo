@@ -97,7 +97,7 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
     the water at zoom level 12, every geometry starts with an outer ring and every ring is closed.
     In lon/lat the outer rings run clockwise, the winding d3-geo expects, and no polygon decodes
     inside out.
-- [ ] Hold the rail's `Nearby` under a name of its own in `Model` (`platform-core/src/app.rs`), so
+- [x] Hold the rail's `Nearby` under a name of its own in `Model` (`platform-core/src/app.rs`), so
   a second one fits beside it
 
 #### Water in the core (`platform-core`)

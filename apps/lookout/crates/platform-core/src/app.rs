@@ -44,7 +44,7 @@ pub struct Model<S: Shell> {
     parser: Parser<Float>,
     battery: Battery,
     predictor: Predicting<S>,
-    nearby: Nearby,
+    rail: Nearby,
     trace: Trace,
 }
 
@@ -96,7 +96,7 @@ impl<S: Shell> Default for Model<S> {
                 Some(crossings) => Predicting::Ready(Box::new(Tracking::new(crossings))),
                 None => Predicting::Waiting,
             },
-            nearby: Nearby::default(),
+            rail: Nearby::default(),
             trace: Trace::default(),
         }
     }
@@ -156,7 +156,7 @@ impl<S: Shell> Model<S> {
     }
 
     pub fn lines(&self) -> &[Wkb] {
-        self.nearby.shown()
+        self.rail.shown()
     }
 
     pub fn trace(&self) -> impl Iterator<Item = Point<Float>> + '_ {
@@ -266,7 +266,7 @@ impl<S: Shell> Lookout<S> {
         let radius_metres = model.radius_metres()?;
         let centre = Point::new(f64::from(fix.x()), f64::from(fix.y()));
         model
-            .nearby
+            .rail
             .follow(centre, f64::from(radius_metres))
             .ok()
             .flatten()
@@ -303,7 +303,7 @@ impl<S: Shell> App for Lookout<S> {
                 Ok(sample) => self.observe(Observed::Sampled(sample), model),
                 Err(_) => Change::Unchanged,
             },
-            Event::Lines { id, lines } => model.nearby.received(id, lines),
+            Event::Lines { id, lines } => model.rail.received(id, lines),
             Event::Battery(millivolts) => {
                 let before = model.battery.charge();
                 model.battery.measured(millivolts);
