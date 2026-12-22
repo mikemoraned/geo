@@ -148,8 +148,13 @@ the scale bends the ground around it. The core densifies each water geometry aft
 and each rail line as it arrives, adding points along every edge longer than a maximum length, so
 the picture bends the edge too.
 
-- [ ] Union the water polygons in `crates/map` with `geo`'s `unary_union` before `tippecanoe`
+- [x] Union the water polygons in `crates/map` with `geo`'s `unary_union` before `tippecanoe`
   tiles them, dropping `subtype` and `class`, which nothing reads. Water lines pass as they are
+  - The union runs once across every country's water, since neighbouring extracts can share
+    features. `unary_union` reads a ring's role from its winding. Overture's water arrives wound
+    as GeoParquet recommends: all 3,149,379 exteriors in the five extracts run anticlockwise, and
+    all 213,579 holes clockwise. The union adds noise of about 10⁻¹⁰ degrees to each coordinate,
+    so the base map test compares coordinates to 6 decimal places.
 - [ ] Repack with `just gold-pack-map`, copy with `just kiosk-map`, and update the map README's
   size table and layer table
 - [ ] Stub a union of the polygons `Event::Water` carries in `platform-core`, returning them as
