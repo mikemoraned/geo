@@ -225,7 +225,9 @@ the picture bends the edge too.
     tests pin the geometry.
 - [x] Rewrite the winding in the `platform-core` README, for water normalised from a tile source,
   and in the `map` README's "Ring winding", which no longer has the tile reader reverse rings
-- [ ] Measure the wasm bundle's size before and after, and record both under Observations
+- [-] Measure the wasm bundle's size before and after, and record both under Observations
+  - Moot: no decision rests on the size, as there is no budget and no other place for the union.
+    A slow first load of `/live` brings it back.
 - [ ] Decide the maximum segment length with the user, from the picture's scale and from how much
   densifying grows the largest box's water and rail WKB, measured along the kiosk journeys
 - [ ] Stub densifying the unioned water and the rail in `platform-core`, returning each as it came
