@@ -34,16 +34,12 @@ function asLonLat({ type, coordinates }, toLonLat) {
     case GEOMETRY_TYPE.MULTILINESTRING:
       return { type: "MultiLineString", coordinates: paths };
     case GEOMETRY_TYPE.POLYGON:
-      return { type: "Polygon", coordinates: rightHanded(paths) };
+      return { type: "Polygon", coordinates: paths };
     case GEOMETRY_TYPE.MULTIPOLYGON:
-      return { type: "MultiPolygon", coordinates: polygonsOf(coordinates, rightHanded(paths)) };
+      return { type: "MultiPolygon", coordinates: polygonsOf(coordinates, paths) };
     default:
       return undefined;
   }
-}
-
-function rightHanded(rings) {
-  return rings.map((ring) => ring.toReversed());
 }
 
 function polygonsOf(tileRings, rings) {

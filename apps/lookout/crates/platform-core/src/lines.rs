@@ -21,6 +21,10 @@ pub enum RefusedWkb {
     Unreadable(#[from] WkbError),
     #[error("a polygon's exterior must run anticlockwise and its holes clockwise")]
     LeftHanded,
+    #[error(
+        "a polygon from a tile source must run its exterior clockwise and its holes anticlockwise"
+    )]
+    RightHanded,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -30,7 +34,7 @@ pub struct Wkb(Vec<u8>);
 impl Wkb {
     pub fn new(bytes: Vec<u8>) -> Result<Self, RefusedWkb> {
         let geometry = wkb::reader::read_wkb(&bytes)?.to_geometry();
-        if !right_handed(&geometry) {
+        if !wound_as(&geometry, WindingOrder::CounterClockwise) {
             return Err(RefusedWkb::LeftHanded);
         }
         Ok(Self(bytes))
@@ -49,7 +53,10 @@ pub struct TileWkb(Vec<u8>);
 
 impl TileWkb {
     pub fn new(bytes: Vec<u8>) -> Result<Self, RefusedWkb> {
-        wkb::reader::read_wkb(&bytes)?;
+        let geometry = wkb::reader::read_wkb(&bytes)?.to_geometry();
+        if !wound_as(&geometry, WindingOrder::Clockwise) {
+            return Err(RefusedWkb::RightHanded);
+        }
         Ok(Self(bytes))
     }
 }
@@ -92,21 +99,29 @@ impl TryFrom<Encoded> for Wkb {
     }
 }
 
-fn right_handed(geometry: &Geometry<f64>) -> bool {
+fn wound_as(geometry: &Geometry<f64>, exterior: WindingOrder) -> bool {
     match geometry {
-        Geometry::Polygon(polygon) => wound_right(polygon),
-        Geometry::MultiPolygon(parts) => parts.iter().all(wound_right),
-        Geometry::GeometryCollection(members) => members.iter().all(right_handed),
+        Geometry::Polygon(polygon) => polygon_wound_as(polygon, exterior),
+        Geometry::MultiPolygon(parts) => parts
+            .iter()
+            .all(|polygon| polygon_wound_as(polygon, exterior)),
+        Geometry::GeometryCollection(members) => {
+            members.iter().all(|member| wound_as(member, exterior))
+        }
         _ => true,
     }
 }
 
-fn wound_right(polygon: &Polygon<f64>) -> bool {
-    polygon.exterior().winding_order() != Some(WindingOrder::Clockwise)
+fn polygon_wound_as(polygon: &Polygon<f64>, exterior: WindingOrder) -> bool {
+    let hole = match exterior {
+        WindingOrder::Clockwise => WindingOrder::CounterClockwise,
+        WindingOrder::CounterClockwise => WindingOrder::Clockwise,
+    };
+    polygon.exterior().winding_order() != Some(hole)
         && polygon
             .interiors()
             .iter()
-            .all(|hole| hole.winding_order() != Some(WindingOrder::CounterClockwise))
+            .all(|ring| ring.winding_order() != Some(exterior))
 }
 
 impl From<Wkb> for Encoded {
@@ -255,16 +270,17 @@ pub(crate) mod fixtures {
 
     pub(crate) fn tile_water_by_the_station() -> TileWkb {
         TileWkb::new(written(
-            Polygon::new(ring(ANTICLOCKWISE_SQUARE), vec![]).into(),
+            Polygon::new(reversed(ANTICLOCKWISE_SQUARE), vec![]).into(),
         ))
-        .expect("a polygon")
+        .expect("a polygon wound as tiles wind it")
     }
 
-    pub(crate) fn water_by_the_station() -> Wkb {
-        Wkb::new(written(
-            Polygon::new(ring(ANTICLOCKWISE_SQUARE), vec![]).into(),
-        ))
-        .expect("a polygon wound by the right-hand rule")
+    pub(crate) fn base64(bytes: Vec<u8>) -> String {
+        serde_json::to_value(Encoded(bytes))
+            .expect("bytes encode")
+            .as_str()
+            .expect("base64 is a string")
+            .to_string()
     }
 
     pub(crate) fn rail_by_the_station() -> Wkb {
@@ -337,6 +353,45 @@ mod tests {
         let wkb = Wkb::new(written(parts.into()));
 
         assert!(matches!(wkb, Err(RefusedWkb::LeftHanded)), "{wkb:?}");
+    }
+
+    #[test]
+    fn a_tile_polygon_wound_as_the_mvt_specification_sets_out_is_taken() {
+        let polygon = Polygon::new(
+            reversed(ANTICLOCKWISE_SQUARE),
+            vec![reversed(CLOCKWISE_HOLE)],
+        );
+
+        let tile = TileWkb::new(written(polygon.into()));
+
+        assert!(tile.is_ok(), "{tile:?}");
+    }
+
+    #[test]
+    fn a_tile_polygon_whose_exterior_runs_anticlockwise_is_refused() {
+        let polygon = Polygon::new(ring(ANTICLOCKWISE_SQUARE), vec![]);
+
+        let tile = TileWkb::new(written(polygon.into()));
+
+        assert!(matches!(tile, Err(RefusedWkb::RightHanded)), "{tile:?}");
+    }
+
+    #[test]
+    fn a_tile_polygon_whose_hole_runs_clockwise_is_refused() {
+        let polygon = Polygon::new(reversed(ANTICLOCKWISE_SQUARE), vec![ring(CLOCKWISE_HOLE)]);
+
+        let tile = TileWkb::new(written(polygon.into()));
+
+        assert!(matches!(tile, Err(RefusedWkb::RightHanded)), "{tile:?}");
+    }
+
+    #[test]
+    fn a_tile_line_is_taken() {
+        let line = LineString::from(RAIL_BY_THE_STATION.to_vec());
+
+        let tile = TileWkb::new(written(line.into()));
+
+        assert!(tile.is_ok(), "{tile:?}");
     }
 
     #[test]

@@ -40,38 +40,42 @@ fn projection() -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use geo_types::{Coord, LineString, Point, Polygon};
-    use platform_core::lines::Wkb;
+    use platform_core::lines::{TileWkb, Wkb};
     use serde_json::Value;
     use wkb::writer::WriteOptions;
 
     use super::*;
 
     const RAIL_BY_THE_STATION: [(f64, f64); 2] = [(13.73, 51.04), (13.74, 51.05)];
-    const ANTICLOCKWISE_SQUARE: [(f64, f64); 5] = [
+    const CLOCKWISE_SQUARE: [(f64, f64); 5] = [
         (13.73, 51.04),
-        (13.74, 51.04),
-        (13.74, 51.05),
         (13.73, 51.05),
+        (13.74, 51.05),
+        (13.74, 51.04),
         (13.73, 51.04),
     ];
 
-    fn base64(wkb: &Wkb) -> String {
-        serde_json::to_value(wkb)
-            .unwrap()
+    fn base64(encoded: Value) -> String {
+        encoded
             .as_str()
             .expect("WKB goes out as a base64 string")
             .to_string()
     }
 
     fn rail_by_the_station() -> String {
-        base64(&Wkb::of_line(&LineString::from(RAIL_BY_THE_STATION.to_vec())).unwrap())
+        base64(
+            serde_json::to_value(
+                Wkb::of_line(&LineString::from(RAIL_BY_THE_STATION.to_vec())).unwrap(),
+            )
+            .unwrap(),
+        )
     }
 
     fn water_by_the_station() -> String {
-        let square = Polygon::new(LineString::from(ANTICLOCKWISE_SQUARE.to_vec()), vec![]);
+        let square = Polygon::new(LineString::from(CLOCKWISE_SQUARE.to_vec()), vec![]);
         let mut bytes = Vec::new();
         wkb::writer::write_polygon(&mut bytes, &square, &WriteOptions::default()).unwrap();
-        base64(&Wkb::new(bytes).unwrap())
+        base64(serde_json::to_value(TileWkb::new(bytes).unwrap()).unwrap())
     }
 
     const STATION_BOX_SOUTH_WEST: Point<f64> = Point(Coord {

@@ -396,7 +396,7 @@ mod tests {
     use domain::Gps;
     use domain::places::DRESDEN_HBF;
     use geo::{Distance, Haversine};
-    use geo_types::{Coord, Point};
+    use geo_types::{Coord, Point, Polygon};
     use test_predictor::{Fix, captured};
 
     use super::*;
@@ -1137,6 +1137,19 @@ mod tests {
     }
 
     #[test]
+    fn water_from_a_tile_source_wound_by_the_right_hand_is_refused_as_an_event() {
+        let anticlockwise_square = base64(written(
+            Polygon::new(ring(ANTICLOCKWISE_SQUARE), vec![]).into(),
+        ));
+
+        let event: Result<Event, _> = serde_json::from_str(&format!(
+            r#"{{"WaterFromTileSource":{{"id":"6ba7b810-9dad-51d1-80b4-00c04fd430c8","water":["{anticlockwise_square}"]}}}}"#
+        ));
+
+        assert!(event.is_err(), "{event:?}");
+    }
+
+    #[test]
     fn the_request_for_lines_carries_its_id_and_names_its_area_as_a_box() {
         let request = GetLines {
             id: serde_json::from_str(r#""6ba7b810-9dad-51d1-80b4-00c04fd430c8""#).expect("an id"),
@@ -1306,7 +1319,10 @@ mod tests {
             water: vec![tile_water_by_the_station()],
         });
 
-        assert_eq!(core.view().water, vec![water_by_the_station()]);
+        assert_eq!(
+            core.view().water,
+            vec![Wkb::from(tile_water_by_the_station())]
+        );
         assert!(core.view().lines.is_empty());
         assert!(matches!(effects.as_slice(), [Effect::Render(_)]));
     }

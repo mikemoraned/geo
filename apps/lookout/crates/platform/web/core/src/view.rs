@@ -319,28 +319,20 @@ mod tests {
         Wkb::of_line(&LineString::from(RAIL_BY_THE_STATION.to_vec())).expect("a line writes")
     }
 
-    const ANTICLOCKWISE_SQUARE: [(f64, f64); 5] = [
+    const CLOCKWISE_SQUARE: [(f64, f64); 5] = [
         (13.73, 51.04),
-        (13.74, 51.04),
-        (13.74, 51.05),
         (13.73, 51.05),
+        (13.74, 51.05),
+        (13.74, 51.04),
         (13.73, 51.04),
     ];
 
-    fn square_by_the_station() -> Vec<u8> {
-        let square = Polygon::new(LineString::from(ANTICLOCKWISE_SQUARE.to_vec()), vec![]);
+    fn tile_water_by_the_station() -> TileWkb {
+        let square = Polygon::new(LineString::from(CLOCKWISE_SQUARE.to_vec()), vec![]);
         let mut bytes = Vec::new();
         wkb::writer::write_polygon(&mut bytes, &square, &WriteOptions::default())
             .expect("a polygon writes");
-        bytes
-    }
-
-    fn water_by_the_station() -> Wkb {
-        Wkb::new(square_by_the_station()).expect("a polygon wound by the right-hand rule")
-    }
-
-    fn tile_water_by_the_station() -> TileWkb {
-        TileWkb::new(square_by_the_station()).expect("a polygon")
+        TileWkb::new(bytes).expect("a polygon wound as tiles wind it")
     }
 
     fn points(wkb: &Wkb) -> Vec<(f64, f64)> {
@@ -428,7 +420,10 @@ mod tests {
             water: vec![tile_water_by_the_station()],
         });
 
-        assert_eq!(core.view().water, vec![water_by_the_station()]);
+        assert_eq!(
+            core.view().water,
+            vec![Wkb::from(tile_water_by_the_station())]
+        );
         assert!(core.view().lines.is_empty());
     }
 

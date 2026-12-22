@@ -198,12 +198,15 @@ the picture bends the edge too.
   - `lookout-predictor.js` dispatches the new name here, so the page keeps working. Until `Water`
     exists, the core turns each `TileWkb` into a `Wkb` past its winding check. The test that
     refused left-handed water as an event goes, since water from a tile source winds that way.
-- [ ] Test that a `TileWkb` refuses a polygon wound by the right-hand rule, and takes one wound as
+- [x] Test that a `TileWkb` refuses a polygon wound by the right-hand rule, and takes one wound as
   the MVT specification sets out
-- [ ] Refuse such a polygon in `TileWkb`
+- [x] Refuse such a polygon in `TileWkb`
 - [ ] Drop the winding check from `Wkb::new`, with `RefusedWkb::LeftHanded` and its tests
-- [ ] Stop reversing rings in `tiles.js`, and dispatch `WaterFromTileSource` from
+- [x] Stop reversing rings in `tiles.js`, and dispatch `WaterFromTileSource` from
   `lookout-predictor.js`
+  - Done beside the refusal, since the core refuses the reversed rings, and the page would
+    otherwise lose its water. All 13,068 exteriors decoded from the map run clockwise, and all
+    11,197 holes anticlockwise.
 - [ ] Rename `Event::Lines` to `Event::LinesFromTileSource`, carrying `TileWkb` as the water
   does, and dispatch it from `lookout-predictor.js`
 - [ ] Stub a `Water` in `platform-core/src/water.rs`, holding areas and lines, which
