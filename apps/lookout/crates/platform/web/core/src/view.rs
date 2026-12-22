@@ -6,7 +6,6 @@ use platform_core::water::Water;
 use platform_core::{Float, Model, Shell};
 use predictor::{Crossings, Predictions};
 use serde::{Deserialize, Serialize};
-use wkb::error::WkbError;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Here {
@@ -45,8 +44,6 @@ pub struct ViewModel {
     pub predicted: Vec<Predicted>,
     pub lines: Vec<Line>,
     pub water: Vec<Wkb>,
-    pub trace_unwritten: Option<String>,
-    pub water_unwritten: Option<String>,
 }
 
 #[derive(Debug, Default, Clone, Copy)]
@@ -80,8 +77,6 @@ impl Shell for Browser {
     }
 
     fn project(model: &Model<Self>) -> ViewModel {
-        let trace = traced(model);
-        let water = model.water().map(watered).transpose();
         ViewModel {
             now: model.now(),
             crossings: model.crossings().map_or(0, Vec::len),
@@ -103,31 +98,25 @@ impl Shell for Browser {
                     category: Category::Rail,
                     wkb: wkb.clone(),
                 })
-                .chain(trace.as_ref().ok().cloned().flatten())
+                .chain(traced(model))
                 .collect(),
-            water: water.as_ref().ok().cloned().flatten().unwrap_or_default(),
-            trace_unwritten: trace.err().map(|err| err.to_string()),
-            water_unwritten: water.err().map(|err| err.to_string()),
+            water: model.water().map(watered).unwrap_or_default(),
         }
     }
 }
 
-fn traced(model: &Model<Browser>) -> Result<Option<Line>, WkbError> {
+fn traced(model: &Model<Browser>) -> Option<Line> {
     let trace: LineString<f64> = model
         .trace()
         .map(|at| (f64::from(at.x()), f64::from(at.y())))
         .collect();
-    (trace.0.len() > 1)
-        .then(|| {
-            Ok(Line {
-                category: Category::Trace,
-                wkb: Wkb::of_line(&trace)?,
-            })
-        })
-        .transpose()
+    (trace.0.len() > 1).then(|| Line {
+        category: Category::Trace,
+        wkb: Wkb::of_line(&trace),
+    })
 }
 
-fn watered(water: &Water) -> Result<Vec<Wkb>, WkbError> {
+fn watered(water: &Water) -> Vec<Wkb> {
     water
         .areas()
         .iter()
@@ -330,7 +319,7 @@ mod tests {
     const RAIL_BY_THE_STATION: [(f64, f64); 2] = [(13.73, 51.04), (13.74, 51.05)];
 
     fn rail_by_the_station() -> Wkb {
-        Wkb::of_line(&LineString::from(RAIL_BY_THE_STATION.to_vec())).expect("a line writes")
+        Wkb::of_line(&LineString::from(RAIL_BY_THE_STATION.to_vec()))
     }
 
     const CLOCKWISE_SQUARE: [(f64, f64); 5] = [

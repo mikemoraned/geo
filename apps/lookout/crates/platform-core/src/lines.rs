@@ -35,16 +35,24 @@ impl Wkb {
         Ok(Self(bytes))
     }
 
-    pub fn of_line(line: &LineString<f64>) -> Result<Self, WkbError> {
+    #[expect(
+        clippy::unwrap_used,
+        reason = "writing to a Vec raises no I/O error, and no line reaches u32::MAX points"
+    )]
+    pub fn of_line(line: &LineString<f64>) -> Self {
         let mut bytes = Vec::new();
-        write_line_string(&mut bytes, line, &WriteOptions::default())?;
-        Ok(Self(bytes))
+        write_line_string(&mut bytes, line, &WriteOptions::default()).unwrap();
+        Self(bytes)
     }
 
-    pub fn of_polygon(polygon: &Polygon<f64>) -> Result<Self, WkbError> {
+    #[expect(
+        clippy::unwrap_used,
+        reason = "writing to a Vec raises no I/O error, and no ring reaches u32::MAX points"
+    )]
+    pub fn of_polygon(polygon: &Polygon<f64>) -> Self {
         let mut bytes = Vec::new();
-        write_polygon(&mut bytes, polygon, &WriteOptions::default())?;
-        Ok(Self(bytes))
+        write_polygon(&mut bytes, polygon, &WriteOptions::default()).unwrap();
+        Self(bytes)
     }
 }
 
@@ -300,7 +308,7 @@ pub(crate) mod fixtures {
     }
 
     pub(crate) fn rail_by_the_station() -> Wkb {
-        Wkb::of_line(&LineString::from(RAIL_BY_THE_STATION.to_vec())).expect("a line writes")
+        Wkb::of_line(&LineString::from(RAIL_BY_THE_STATION.to_vec()))
     }
 }
 
@@ -323,7 +331,7 @@ mod tests {
     fn a_line_is_written_as_little_endian_wkb() {
         let line = LineString::from(vec![(13.73, 51.04), (13.74, 51.05)]);
 
-        let wkb = Wkb::of_line(&line).expect("a line writes");
+        let wkb = Wkb::of_line(&line);
 
         assert_eq!(
             serde_json::to_string(&wkb).expect("serialize"),
