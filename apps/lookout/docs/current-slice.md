@@ -24,3 +24,105 @@ The visual display should be simple e.g. a filled cross-hatched area. We shoudl 
 
 Priority of processing and display should still be given to deriving / showing position, and making predictions.
 
+
+### Decisions
+
+Decisions taken before starting, as each changes what gets built (confirmed 2026-12-22):
+
+- **The picture draws the water the crossings name, from the map's existing `water` layer.** The
+  map already packs each Overture water feature a crossing names, whole, at zoom levels 7–12. That
+  meets the Target's minimum with no new derivation. It beats a silver dataset of every country's
+  water, unioned and keyed back to GERS ids, which is a large derivation before anything is drawn.
+- **No union of the water features.** An opaque fill with no outline hides where features or tile
+  pieces overlap, so a union adds nothing the picture shows.
+- **Water reaches the core through a second request, `GetWater`, answered by `Event::Water`.** Rail
+  and water then fetch and cancel independently. It beats one request answered with tagged rail and
+  water, which shares one id and one cancellation rule but couples the two fetches.
+- **Water is asked for by the same rule as the rail, but tracked apart.** A second `Nearby` asks for
+  water whenever the fix nears the edge of the last box asked for, and keeps its own request id and
+  latest answer.
+- **The core asks for water only from a shell whose `draws_lines()` is true.** The board's shell
+  draws neither. It beats a `draws_water()` of its own, which no shell yet sets differently.
+- **The view hands water over in a field of its own, `water`, as WKB.** The picture draws areas
+  differently from lines: filled, closed, and under the rail. It beats a `water` category in
+  `lines`, which would leave the page sorting areas from lines.
+- **Water is read at zoom level 12**, as the rail is.
+- **A water area is a blue cross-hatched SVG pattern, with no outline.** `tippecanoe` cuts a polygon
+  at each tile's edge and repeats it in the neighbouring tile's buffer, so an outline would draw
+  the seams. A water feature packed as a line is a blue stroke. A pattern in user space lines up
+  across overlapping pieces. It beats a translucent fill, which darkens where pieces overlap.
+- **The rail becomes neutral grey dashes**, as the kiosk's MapLibre map draws it, so the green
+  stays with the crossings and us.
+
+#### Consequences elsewhere
+
+- `m5plus.rs` matches `Effect` exhaustively, so it gains a `Water` arm that does nothing.
+- The map's README stops saying the predictor element reads the `rail` layer alone.
+
+#### Rejected / deferred
+
+- **All water near us**, through a normalised silver dataset. A crossing-named body that leaves
+  out the water around it, seen on `/kiosk`, brings it back.
+- **One request for rail and water together**, tagged by category. A cost in requests, seen in
+  the measurement below, brings it back.
+
+#### Open questions
+
+- How much water a request box holds, in features and bytes, decides whether the map needs the
+  water simplified, or capped in size, before the element can answer at pace. The first task
+  measures it.
+- A long polygon edge is placed by its two ends alone, so it stays straight where the scale bends
+  it. Whether that shows on a large lake waits on seeing one on `/kiosk`.
+
+### Tasks
+
+#### What the water layer holds
+
+- [ ] Count the `water` layer's features by geometry type at zoom level 12 in `static/map.pmtiles`
+- [ ] Measure the features and WKB bytes a request box holds along each kiosk journey, and record
+  the largest under Observations
+- [ ] Decide with the user whether the water needs simplifying or capping in `crates/map`, from
+  those numbers. A simplification lands in `base.rs` before the element reads the layer
+
+#### Refactors / extensions
+
+- [ ] Rename `layerLines` in `static/tiles.js` to name geometries rather than lines, and decode
+  `POLYGON` and `MULTIPOLYGON` as GeoJSON polygons, checking the ring order `@maplibre/mlt` gives
+- [ ] Hold the rail's `Nearby` under a name of its own in `Model` (`platform-core/src/app.rs`), so
+  a second one fits beside it
+
+#### Water in the core (`platform-core`)
+
+- [ ] Stub `Effect::Water(GetWater)` and `Event::Water { id, water }`, with a water `Nearby` that
+  asks for nothing
+- [ ] Test that a moved fix asks for water by the rail's box rule, that the latest answer is kept
+  and any other dropped, and that a shell that draws no lines is never asked
+- [ ] Ask for water from the second `Nearby`, and expose what it holds through `Model::water()`
+- [ ] Add a do-nothing `Effect::Water` arm in `m5plus.rs`. Not built, since a firmware build runs
+  outside the sandbox
+
+#### Water in the view and the bridge (`platform/web`)
+
+- [ ] Add a `water: Vec<Wkb>` field to `ViewModel` in `web/core/src/view.rs`
+- [ ] Assert the exact JSON of a `Water` request and a `Water` event in the bridge's ordered test
+
+#### Water in the picture (`static/`)
+
+- [ ] Answer `Water` requests in `lookout-predictor.js` from the `water` layer at zoom level 12,
+  with an `AbortController` of their own
+- [ ] Draw water areas in `picture.js` in a group under the rail, clipped at the outer ring, filled
+  with a blue cross-hatch pattern and `fill-rule: evenodd`, with no stroke
+- [ ] Draw a water feature packed as a line as a blue stroke
+- [ ] Turn `.rail` to grey dashes in `lookout-predictor.js`
+- [ ] Snapshot a view with a water area and a water line in `tests-js/picture_test.js`, and update
+  the snapshot
+- [ ] Watch `/kiosk` with the user over water near crossings, judging the hatch, the grey, and
+  long polygon edges
+
+#### Wrap-up
+
+- [ ] Add water and the grey rail to "What the picture means" in `docs/web.md`, legend included
+- [ ] Describe `GetWater` beside the lines in "Lines around the fix" in the `platform-core` README
+- [ ] Add the `water` field to "Lines are WKB, named by category" in the `platform/web` README
+- [ ] Replace "reads the `rail` layer alone" in the `map` README
+- [ ] Run `just test-no-docker` and clippy, and check `/kiosk` and `/live` under `just serve`
