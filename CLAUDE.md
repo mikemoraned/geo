@@ -34,7 +34,8 @@ for working practice and for the limits of this environment. Current notes:
 - [`.claude/memory/test-expectations.md`](.claude/memory/test-expectations.md) — a test writes
   its expected values as literals, never through the code's own constants or helpers, so a
   mutated constant or a renamed key fails it, and names a literal that stands for something,
-  such as a box corner, in a test-local `const`
+  such as a box corner, in a test-local `const`, and writes a geometry from named
+  coordinates rather than embedding its bytes
 - [`.claude/memory/open-source-dependencies.md`](.claude/memory/open-source-dependencies.md) —
   prefer community-governed open-source libraries and formats, such as MapLibre's, over a vendor's
 - [`.claude/memory/testing-limits.md`](.claude/memory/testing-limits.md) — Docker tests
