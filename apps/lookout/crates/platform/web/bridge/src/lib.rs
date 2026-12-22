@@ -57,7 +57,7 @@ mod tests {
     fn a_page_is_asked_for_crossings_and_lines_and_answers_with_them() {
         assert_eq!(
             projection().unwrap(),
-            r#"{"now":null,"crossings":0,"radius_metres":0.0,"pass_radius_metres":0.0,"here":null,"predicted":[],"lines":[],"trace_unwritten":null}"#
+            r#"{"now":null,"crossings":0,"radius_metres":0.0,"pass_radius_metres":0.0,"here":null,"predicted":[],"lines":[],"water":[],"trace_unwritten":null}"#
         );
 
         let requests = dispatch(r#""Reset""#).unwrap();
@@ -71,7 +71,7 @@ mod tests {
         assert_eq!(answered.unwrap(), r#"[{"id":2,"effect":{"Render":null}}]"#);
         assert_eq!(
             projection().unwrap(),
-            r#"{"now":null,"crossings":2,"radius_metres":5000.0,"pass_radius_metres":250.0,"here":null,"predicted":[],"lines":[],"trace_unwritten":null}"#
+            r#"{"now":null,"crossings":2,"radius_metres":5000.0,"pass_radius_metres":250.0,"here":null,"predicted":[],"lines":[],"water":[],"trace_unwritten":null}"#
         );
 
         assert!(
@@ -82,7 +82,7 @@ mod tests {
         );
         assert_eq!(
             projection().unwrap(),
-            r#"{"now":null,"crossings":0,"radius_metres":0.0,"pass_radius_metres":0.0,"here":null,"predicted":[],"lines":[],"trace_unwritten":null}"#
+            r#"{"now":null,"crossings":0,"radius_metres":0.0,"pass_radius_metres":0.0,"here":null,"predicted":[],"lines":[],"water":[],"trace_unwritten":null}"#
         );
 
         dispatch(r#"{"Crossings":[[7,51.0403,13.7322]]}"#).unwrap();
@@ -109,7 +109,7 @@ mod tests {
         assert!(answered.unwrap().contains(r#"{"Render":null}"#));
         assert!(
             projection().unwrap().ends_with(&format!(
-                r#""lines":[{{"category":"rail","wkb":"{RAIL}"}}],"trace_unwritten":null}}"#
+                r#""lines":[{{"category":"rail","wkb":"{RAIL}"}}],"water":[],"trace_unwritten":null}}"#
             )),
             "the rail answering the request is drawn"
         );

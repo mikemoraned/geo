@@ -43,6 +43,7 @@ pub struct ViewModel {
     pub here: Option<Here>,
     pub predicted: Vec<Predicted>,
     pub lines: Vec<Line>,
+    pub water: Vec<Wkb>,
     pub trace_unwritten: Option<String>,
 }
 
@@ -100,6 +101,7 @@ impl Shell for Browser {
                 })
                 .chain(trace.as_ref().ok().cloned().flatten())
                 .collect(),
+            water: model.water().to_vec(),
             trace_unwritten: trace.err().map(|err| err.to_string()),
         }
     }
@@ -357,6 +359,27 @@ mod tests {
                 wkb: line(),
             }]
         );
+    }
+
+    #[test]
+    fn the_water_received_is_drawn_as_water_rather_than_as_a_line() {
+        let core = located_at_the_station();
+        let id = core
+            .process_event(Event::Position(Sample::new(instant(), at_the_station())))
+            .iter()
+            .find_map(|effect| match effect {
+                Effect::Water(request) => Some(request.operation.id),
+                _ => None,
+            })
+            .expect("a request for water");
+
+        core.process_event(Event::Water {
+            id,
+            water: vec![line()],
+        });
+
+        assert_eq!(core.view().water, vec![line()]);
+        assert!(core.view().lines.is_empty());
     }
 
     #[test]

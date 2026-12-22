@@ -115,7 +115,7 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
 
 #### Water in the view and the bridge (`platform/web`)
 
-- [ ] Add a `water: Vec<Wkb>` field to `ViewModel` in `web/core/src/view.rs`
+- [x] Add a `water: Vec<Wkb>` field to `ViewModel` in `web/core/src/view.rs`
 - [ ] Assert the exact JSON of a `Water` request and a `Water` event in the bridge's ordered test
 
 #### Water in the picture (`static/`)
