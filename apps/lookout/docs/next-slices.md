@@ -463,6 +463,9 @@ pins current, and gets the arrow generation off 57 before more code depends on i
 - **geo moves to 0.33, the version `sedona-geo` resolves at 0.5.0.** `crates/domain` and
   `crates/predictor` pin `geo` themselves, at 0.32. Until they move too, the lock fails. The
   device build depends on both, so the move needs a device build.
+- **The slice measures GeoArrow-native encoding of silver's geometry columns against WKB**, once
+  the SedonaDB it moves to reads that encoding. "Rationalise Medallion Types" passed the
+  measurement here, since SedonaDB 0.4.1 refuses every encoding but WKB.
 
 #### Open questions
 
@@ -535,7 +538,9 @@ Some of the key areas to cover:
   one or more notebooks that demonstrate the evaluation's behaviours or steps, then remove them,
   with their answers in the removing commit. `explore3.py`, `explore4.py`, `explore8.py`, and
   `explore9.py` read gold datasets that runs no longer write, `evaluation_transition_v1`,
-  `evaluation_outcome_v2`, and `evaluation_session_v2` among them. Each needs moving to the
+  `evaluation_outcome_v2`, and `evaluation_session_v2` among them. `explore2.py`,
+  `explore2_spacing.py`, `explore3.py`, `explore4.py`, `explore6.py`, `explore8.py`, and
+  `explore9.py` read `train_session_v3`, which "Rationalise Medallion Types" deletes. Each needs moving to the
   datasets that replace them before it runs.
 
 # Milestone: V2
