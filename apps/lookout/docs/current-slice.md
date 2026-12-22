@@ -164,7 +164,7 @@ the picture bends the edge too.
     so the base map test compares coordinates to 6 decimal places.
 - [x] Repack with `just gold-pack-map`, copy with `just kiosk-map`, and update the map README's
   size table and layer table
-- [ ] Reverse each ring in `tiles.js` as it decodes a polygon, so the water it hands the core
+- [x] Reverse each ring in `tiles.js` as it decodes a polygon, so the water it hands the core
   winds exteriors anticlockwise and holes clockwise. The grouping of a `MULTIPOLYGON`'s rings
   still reads the winding in tile coordinates, before the reversal
 - [ ] Stub a check in `platform-core` that a water polygon winds as the core expects, accepting
