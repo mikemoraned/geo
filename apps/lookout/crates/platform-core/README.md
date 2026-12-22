@@ -118,20 +118,30 @@ A request's id is the [UUIDv5](https://www.rfc-editor.org/rfc/rfc9562#section-5.
 with that UUIDv4 as the namespace. An answer to a request made before a `Reset` therefore matches
 nothing after it.
 
-A line arrives as [WKB](https://www.ogc.org/standards/sfa/), in
-[base64](https://www.rfc-editor.org/rfc/rfc4648#section-4) inside the JSON. The core refuses an
-event holding bytes that [`wkb`](https://docs.rs/wkb/0.9.2/wkb/) cannot read. Otherwise it keeps
-the bytes as they came and hands them to the view unread, so where the lines came from stays the
-shell's business.
+Lines and water arrive from a tile source as [WKB](https://www.ogc.org/standards/sfa/), in
+[base64](https://www.rfc-editor.org/rfc/rfc4648#section-4) inside the JSON, each in an event of
+its own. The core refuses an event holding bytes that [`wkb`](https://docs.rs/wkb/0.9.2/wkb/)
+cannot read. It keeps lines as they came, and hands them to the view unread.
 
-A polygon follows the right-hand rule of
-[RFC 7946](https://datatracker.ietf.org/doc/html/rfc7946#section-3.1.6): its exterior runs
-anticlockwise and each hole clockwise. [GeoParquet's
-`orientation`](https://geoparquet.org/releases/v1.1.0/) names the same rule, so a polygon in the
-core winds as the data it came from does, rather than as a display format does. The core refuses
-an event holding a polygon wound the other way, judged by [`geo`'s
-`Winding`](https://docs.rs/geo/0.32.0/geo/algorithm/winding_order/trait.Winding.html), as it
-refuses bytes it cannot read. A ring that encloses no area has no winding, and the core accepts it.
+A tile source winds a polygon as the [MVT
+specification](https://github.com/mapbox/vector-tile-spec/blob/master/2.1/README.md#4344-polygon-geometry-type)
+requires: its exterior runs clockwise on the ground and each hole anticlockwise. The core refuses
+water wound the other way, judged by [`geo`'s
+`Winding`](https://docs.rs/geo/0.32.0/geo/algorithm/winding_order/trait.Winding.html). A ring
+that encloses no area has no winding, and the core accepts it.
+
+The core holds water as decoded areas and lines rather than bytes, and normalises it as it
+arrives. It rewinds each area with [`geo`'s
+`Orient`](https://docs.rs/geo/0.32.0/geo/algorithm/orient/trait.Orient.html) to the right-hand
+rule of [RFC 7946](https://datatracker.ietf.org/doc/html/rfc7946#section-3.1.6): exterior
+anticlockwise, holes clockwise. [GeoParquet's
+`orientation`](https://geoparquet.org/releases/v1.1.0/) names the same rule, so water in the core
+winds as the data it came from does, rather than as a display format does. It then merges the
+areas with [`geo`'s
+`unary_union`](https://docs.rs/geo/0.32.0/geo/algorithm/bool_ops/fn.unary_union.html). A tile
+repeats its neighbour's pieces in its buffer, so the areas answering one request overlap, and a
+fill drawn over them would draw twice where they do. The view writes the areas and lines as WKB
+again.
 
 The trace is the fixes of the last two minutes, oldest first. A fix the predictor refuses never
 joins it. A span of time, rather than a count of fixes, covers the same stretch of track at any

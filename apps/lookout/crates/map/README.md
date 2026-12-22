@@ -44,11 +44,11 @@ a hole a negative one. A tile's y axis points down, so an exterior runs clockwis
 [MapLibre Tile](https://maplibre.org/maplibre-tile-spec/specification/v1/) keeps the same rule,
 and lets a decoder rely on it. A ring that encloses no area winds either way.
 
-The data the map is packed from, and the core that reads it, wind the other way, by the right-hand
-rule of [RFC 7946](https://datatracker.ietf.org/doc/html/rfc7946#section-3.1.6). The browser's
-tile reader therefore reverses each ring of a polygon it decodes. It first groups a multipolygon's
-rings into polygons by their winding in tile coordinates, since the decoder returns them as one
-list.
+The data the map is packed from winds the other way, by the right-hand rule of
+[RFC 7946](https://datatracker.ietf.org/doc/html/rfc7946#section-3.1.6). The browser's tile
+reader keeps each polygon's winding from its tile. It groups a multipolygon's rings into polygons
+by that winding, since the decoder returns them as one list. The core rewinds each polygon as it
+arrives.
 
 ## Where the base map comes from
 

@@ -223,7 +223,7 @@ the picture bends the edge too.
   - The web view and bridge tests no longer compare the water's bytes with what was sent, which
     the union rewrites. They check that one area reaches the view's own field, and the core's
     tests pin the geometry.
-- [ ] Rewrite the winding in the `platform-core` README, for water normalised from a tile source,
+- [x] Rewrite the winding in the `platform-core` README, for water normalised from a tile source,
   and in the `map` README's "Ring winding", which no longer has the tile reader reverse rings
 - [ ] Measure the wasm bundle's size before and after, and record both under Observations
 - [ ] Decide the maximum segment length with the user, from the picture's scale and from how much
