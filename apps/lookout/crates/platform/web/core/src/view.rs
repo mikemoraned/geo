@@ -151,6 +151,7 @@ mod tests {
     use domain::{Gps, Precision, Sample};
     use geo_traits::to_geo::ToGeoGeometry;
     use geo_types::{Geometry, Polygon};
+    use platform_core::lines::TileWkb;
     use platform_core::{Effect, Event, Lookout};
     use predictor::{Confidence, Prediction};
     use wkb::writer::WriteOptions;
@@ -326,12 +327,20 @@ mod tests {
         (13.73, 51.04),
     ];
 
-    fn water_by_the_station() -> Wkb {
+    fn square_by_the_station() -> Vec<u8> {
         let square = Polygon::new(LineString::from(ANTICLOCKWISE_SQUARE.to_vec()), vec![]);
         let mut bytes = Vec::new();
         wkb::writer::write_polygon(&mut bytes, &square, &WriteOptions::default())
             .expect("a polygon writes");
-        Wkb::new(bytes).expect("a polygon wound by the right-hand rule")
+        bytes
+    }
+
+    fn water_by_the_station() -> Wkb {
+        Wkb::new(square_by_the_station()).expect("a polygon wound by the right-hand rule")
+    }
+
+    fn tile_water_by_the_station() -> TileWkb {
+        TileWkb::new(square_by_the_station()).expect("a polygon")
     }
 
     fn points(wkb: &Wkb) -> Vec<(f64, f64)> {
@@ -414,9 +423,9 @@ mod tests {
             })
             .expect("a request for water");
 
-        core.process_event(Event::Water {
+        core.process_event(Event::WaterFromTileSource {
             id,
-            water: vec![water_by_the_station()],
+            water: vec![tile_water_by_the_station()],
         });
 
         assert_eq!(core.view().water, vec![water_by_the_station()]);

@@ -43,6 +43,37 @@ impl Wkb {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "Encoded", into = "Encoded")]
+pub struct TileWkb(Vec<u8>);
+
+impl TileWkb {
+    pub fn new(bytes: Vec<u8>) -> Result<Self, RefusedWkb> {
+        wkb::reader::read_wkb(&bytes)?;
+        Ok(Self(bytes))
+    }
+}
+
+impl TryFrom<Encoded> for TileWkb {
+    type Error = RefusedWkb;
+
+    fn try_from(Encoded(bytes): Encoded) -> Result<Self, RefusedWkb> {
+        Self::new(bytes)
+    }
+}
+
+impl From<TileWkb> for Encoded {
+    fn from(TileWkb(bytes): TileWkb) -> Self {
+        Self(bytes)
+    }
+}
+
+impl From<TileWkb> for Wkb {
+    fn from(TileWkb(bytes): TileWkb) -> Self {
+        Self(bytes)
+    }
+}
+
 impl AsRef<[u8]> for Wkb {
     fn as_ref(&self) -> &[u8] {
         &self.0
@@ -222,12 +253,11 @@ pub(crate) mod fixtures {
         bytes
     }
 
-    pub(crate) fn base64(bytes: Vec<u8>) -> String {
-        serde_json::to_value(Encoded(bytes))
-            .expect("bytes encode")
-            .as_str()
-            .expect("base64 is a string")
-            .to_string()
+    pub(crate) fn tile_water_by_the_station() -> TileWkb {
+        TileWkb::new(written(
+            Polygon::new(ring(ANTICLOCKWISE_SQUARE), vec![]).into(),
+        ))
+        .expect("a polygon")
     }
 
     pub(crate) fn water_by_the_station() -> Wkb {

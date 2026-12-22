@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::Float;
 use crate::battery::{Battery, Charge};
-use crate::lines::{Asked, Nearby, RequestId, Wkb};
+use crate::lines::{Asked, Nearby, RequestId, TileWkb, Wkb};
 use crate::notice::{Notice, Notify, noticed};
 use crate::trace::Trace;
 
@@ -179,7 +179,7 @@ pub enum Event {
     Position(Sample<f64>),
     Battery(u16),
     Lines { id: RequestId, lines: Vec<Wkb> },
-    Water { id: RequestId, water: Vec<Wkb> },
+    WaterFromTileSource { id: RequestId, water: Vec<TileWkb> },
 }
 
 #[effect(typegen)]
@@ -352,7 +352,9 @@ impl<S: Shell> App for Lookout<S> {
                 Err(_) => Change::Unchanged,
             },
             Event::Lines { id, lines } => model.rail.received(id, lines),
-            Event::Water { id, water } => model.water.received(id, water),
+            Event::WaterFromTileSource { id, water } => model
+                .water
+                .received(id, water.into_iter().map(Wkb::from).collect()),
             Event::Battery(millivolts) => {
                 let before = model.battery.charge();
                 model.battery.measured(millivolts);
@@ -394,7 +396,7 @@ mod tests {
     use domain::Gps;
     use domain::places::DRESDEN_HBF;
     use geo::{Distance, Haversine};
-    use geo_types::{Coord, Point, Polygon};
+    use geo_types::{Coord, Point};
     use test_predictor::{Fix, captured};
 
     use super::*;
@@ -1135,19 +1137,6 @@ mod tests {
     }
 
     #[test]
-    fn water_wound_by_the_left_hand_is_refused_as_an_event() {
-        let clockwise_square = base64(written(
-            Polygon::new(reversed(ANTICLOCKWISE_SQUARE), vec![]).into(),
-        ));
-
-        let event: Result<Event, _> = serde_json::from_str(&format!(
-            r#"{{"Water":{{"id":"6ba7b810-9dad-51d1-80b4-00c04fd430c8","water":["{clockwise_square}"]}}}}"#
-        ));
-
-        assert!(event.is_err(), "{event:?}");
-    }
-
-    #[test]
     fn the_request_for_lines_carries_its_id_and_names_its_area_as_a_box() {
         let request = GetLines {
             id: serde_json::from_str(r#""6ba7b810-9dad-51d1-80b4-00c04fd430c8""#).expect("an id"),
@@ -1312,9 +1301,9 @@ mod tests {
         let request = asked_for_water(&core.process_event(reported(instant(), at_the_station())))
             .expect("a request for water");
 
-        let effects = core.process_event(Event::Water {
+        let effects = core.process_event(Event::WaterFromTileSource {
             id: request.id,
-            water: vec![water_by_the_station()],
+            water: vec![tile_water_by_the_station()],
         });
 
         assert_eq!(core.view().water, vec![water_by_the_station()]);
@@ -1332,9 +1321,9 @@ mod tests {
             metres_north_of_the_station(6_000.0),
         ));
 
-        let effects = core.process_event(Event::Water {
+        let effects = core.process_event(Event::WaterFromTileSource {
             id: earlier.id,
-            water: vec![water_by_the_station()],
+            water: vec![tile_water_by_the_station()],
         });
 
         assert!(core.view().water.is_empty());
@@ -1347,9 +1336,9 @@ mod tests {
         let lines = asked(&core.process_event(reported(instant(), at_the_station())))
             .expect("a request for lines");
 
-        let effects = core.process_event(Event::Water {
+        let effects = core.process_event(Event::WaterFromTileSource {
             id: lines.id,
-            water: vec![water_by_the_station()],
+            water: vec![tile_water_by_the_station()],
         });
 
         assert!(core.view().water.is_empty());
@@ -1361,9 +1350,9 @@ mod tests {
         let core = drawing();
         let request = asked_for_water(&core.process_event(reported(instant(), at_the_station())))
             .expect("a request for water");
-        core.process_event(Event::Water {
+        core.process_event(Event::WaterFromTileSource {
             id: request.id,
-            water: vec![water_by_the_station()],
+            water: vec![tile_water_by_the_station()],
         });
 
         core.process_event(Event::Reset);

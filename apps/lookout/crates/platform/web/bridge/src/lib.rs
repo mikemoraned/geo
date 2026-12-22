@@ -184,7 +184,7 @@ mod tests {
         assert_ne!(Some(water_id), id.as_str());
 
         let answered = dispatch(&format!(
-            r#"{{"Water":{{"id":"{water_id}","water":["{water}"]}}}}"#
+            r#"{{"WaterFromTileSource":{{"id":"{water_id}","water":["{water}"]}}}}"#
         ));
 
         assert!(answered.unwrap().contains(r#"{"Render":null}"#));

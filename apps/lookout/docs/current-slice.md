@@ -193,14 +193,19 @@ the picture bends the edge too.
   for which box, and a `Requests<T>`, which mints request ids and keeps the latest answer. The
   tests stay as they are
 - [x] Make `Nearby` generic over what it shows, holding the rail as it does now
-- [ ] Rename `Event::Water` to `Event::WaterFromTileSource`, carrying a `TileWkb` that accepts any
+- [x] Rename `Event::Water` to `Event::WaterFromTileSource`, carrying a `TileWkb` that accepts any
   WKB it can read
+  - `lookout-predictor.js` dispatches the new name here, so the page keeps working. Until `Water`
+    exists, the core turns each `TileWkb` into a `Wkb` past its winding check. The test that
+    refused left-handed water as an event goes, since water from a tile source winds that way.
 - [ ] Test that a `TileWkb` refuses a polygon wound by the right-hand rule, and takes one wound as
   the MVT specification sets out
 - [ ] Refuse such a polygon in `TileWkb`
 - [ ] Drop the winding check from `Wkb::new`, with `RefusedWkb::LeftHanded` and its tests
 - [ ] Stop reversing rings in `tiles.js`, and dispatch `WaterFromTileSource` from
   `lookout-predictor.js`
+- [ ] Rename `Event::Lines` to `Event::LinesFromTileSource`, carrying `TileWkb` as the water
+  does, and dispatch it from `lookout-predictor.js`
 - [ ] Stub a `Water` in `platform-core/src/water.rs`, holding areas and lines, which
   `Water::from_tiles` builds from `TileWkb` as they came. The water `Nearby` holds it,
   `Model::water()` returns it, and the web view writes it as WKB
