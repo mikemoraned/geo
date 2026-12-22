@@ -1,4 +1,5 @@
 import { geoMercator } from "/vendor/d3-geo-3.1.1.js";
+import { polygonArea } from "/vendor/d3-polygon-3.0.1.js";
 import { WKBWriter } from "/vendor/loaders-gl-wkt-4.5.4.js";
 import { GEOMETRY_TYPE, decodeTile } from "/vendor/maplibre-mlt-1.3.0.js";
 
@@ -10,7 +11,7 @@ export async function layerFeatures(archive, layer, zoom, bounds) {
   );
 }
 
-export async function layerLines(archive, layer, zoom, bounds, signal) {
+export async function layerGeometries(archive, layer, zoom, bounds, signal) {
   return (await layerTables(archive, layer, zoom, bounds, signal)).flatMap(({ x, y, table }) => {
     const toLonLat = ({ x: across, y: down }) =>
       toUnitSquare.invert([
@@ -26,15 +27,34 @@ export async function layerLines(archive, layer, zoom, bounds, signal) {
 }
 
 function asLonLat({ type, coordinates }, toLonLat) {
-  const lines = coordinates.map((line) => line.map(toLonLat));
+  const paths = coordinates.map((path) => path.map(toLonLat));
   switch (type) {
     case GEOMETRY_TYPE.LINESTRING:
-      return { type: "LineString", coordinates: lines[0] };
+      return { type: "LineString", coordinates: paths[0] };
     case GEOMETRY_TYPE.MULTILINESTRING:
-      return { type: "MultiLineString", coordinates: lines };
+      return { type: "MultiLineString", coordinates: paths };
+    case GEOMETRY_TYPE.POLYGON:
+      return { type: "Polygon", coordinates: paths };
+    case GEOMETRY_TYPE.MULTIPOLYGON:
+      return { type: "MultiPolygon", coordinates: polygonsOf(coordinates, paths) };
     default:
       return undefined;
   }
+}
+
+function polygonsOf(tileRings, rings) {
+  const polygons = [];
+  tileRings.forEach((tileRing, i) => {
+    if (isOuter(tileRing)) {
+      polygons.push([]);
+    }
+    polygons.at(-1).push(rings[i]);
+  });
+  return polygons;
+}
+
+function isOuter(tileRing) {
+  return polygonArea(tileRing.map(({ x, y }) => [x, y])) < 0;
 }
 
 async function layerTables(archive, layer, zoom, bounds, signal) {

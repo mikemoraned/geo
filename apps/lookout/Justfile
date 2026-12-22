@@ -79,6 +79,7 @@ wasm:
 
 vendor_dir := "crates/server/static/vendor"
 d3_geo_version := "3.1.1"
+d3_polygon_version := "3.0.1"
 d3_scale_version := "4.0.2"
 d3_selection_version := "3.0.1"
 d3_transition_version := "3.0.2"
@@ -91,6 +92,7 @@ pmtiles_version := "4.5.0"
 vendor:
     rm -f {{vendor_dir}}/*
     just _vendor-bundle d3-geo {{d3_geo_version}} d3-geo d3-geo
+    just _vendor-bundle d3-polygon {{d3_polygon_version}} d3-polygon d3-polygon
     just _vendor-bundle d3-scale {{d3_scale_version}} d3-scale d3-scale
     just _vendor-bundle d3-selection {{d3_selection_version}} d3-selection d3-selection
     just _vendor-bundle d3-transition {{d3_transition_version}} d3-transition d3-transition

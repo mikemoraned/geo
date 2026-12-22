@@ -1,7 +1,7 @@
 import init, { process_event, view } from "/wasm/lookout.js";
 import { PMTiles } from "/vendor/pmtiles-4.5.0.js";
 import { picture, SIZE } from "/picture.js";
-import { layerLines } from "/tiles.js";
+import { layerGeometries } from "/tiles.js";
 
 const loaded = init();
 
@@ -89,7 +89,7 @@ class LookoutPredictor extends HTMLElement {
       map ??= new PMTiles(MAP);
       const { xmin, ymin, xmax, ymax } = area;
       const bounds = [xmin, ymin, xmax, ymax];
-      const rail = await layerLines(map, "rail", RAIL_ZOOM, bounds, asked.signal);
+      const rail = await layerGeometries(map, "rail", RAIL_ZOOM, bounds, asked.signal);
       await this.dispatch({ Lines: { id, lines: rail.map(base64) } });
     } catch (failed) {
       if (!asked.signal.aborted) {

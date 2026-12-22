@@ -88,8 +88,15 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
 
 #### Refactors / extensions
 
-- [ ] Rename `layerLines` in `static/tiles.js` to name geometries rather than lines, and decode
+- [x] Rename `layerLines` in `static/tiles.js` to name geometries rather than lines, and decode
   `POLYGON` and `MULTIPOLYGON` as GeoJSON polygons, checking the ring order `@maplibre/mlt` gives
+  - `@maplibre/mlt` returns a `MULTIPOLYGON` as one flat list of rings, as MVT does, so
+    `tiles.js` regroups them. An outer ring starts a polygon, and each hole joins the polygon
+    before it. In tile space, outer rings wind one way and holes the other. `d3-polygon`'s
+    `polygonArea`, now vendored, tells them apart by its sign: negative for an outer ring. Across
+    the water at zoom level 12, every geometry starts with an outer ring and every ring is closed.
+    In lon/lat the outer rings run clockwise, the winding d3-geo expects, and no polygon decodes
+    inside out.
 - [ ] Hold the rail's `Nearby` under a name of its own in `Model` (`platform-core/src/app.rs`), so
   a second one fits beside it
 
