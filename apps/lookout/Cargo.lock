@@ -9561,6 +9561,7 @@ name = "web-bridge"
 version = "1.0.0-alpha.3"
 dependencies = [
  "crux_core",
+ "geo-types",
  "getrandom 0.2.17",
  "platform-core",
  "serde_json",

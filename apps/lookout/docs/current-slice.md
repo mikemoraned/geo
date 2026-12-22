@@ -116,7 +116,9 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
 #### Water in the view and the bridge (`platform/web`)
 
 - [x] Add a `water: Vec<Wkb>` field to `ViewModel` in `web/core/src/view.rs`
-- [ ] Assert the exact JSON of a `Water` request and a `Water` event in the bridge's ordered test
+- [x] Assert the exact JSON of a `Water` request and a `Water` event in the bridge's ordered test
+  - A request's id is a random UUID, so the test pins the `Water` request by its keys, its
+    corners, and an id apart from the rail's. The event is dispatched as an exact string.
 
 #### Water in the picture (`static/`)
 

@@ -39,11 +39,29 @@ fn projection() -> Result<String, String> {
 
 #[cfg(test)]
 mod tests {
+    use geo_types::{Coord, Point};
     use serde_json::Value;
 
     use super::*;
 
     const RAIL: &str = "AQIAAAACAAAA9ihcj8J1K0CF61G4HoVJQHsUrkfheitAZmZmZmaGSUA=";
+    const WATER: &str = "AQMAAAABAAAABQAAAPYoXI/CdStAhetRuB6FSUD2KFyPwnUrQGZmZmZmhklAexSuR+F6K0BmZmZmZoZJQHsUrkfheitAhetRuB6FSUD2KFyPwnUrQIXrUbgehUlA";
+
+    const STATION_BOX_SOUTH_WEST: Point<f64> = Point(Coord {
+        x: 13.5177,
+        y: 50.9054,
+    });
+    const STATION_BOX_NORTH_EAST: Point<f64> = Point(Coord {
+        x: 13.9467,
+        y: 51.1752,
+    });
+
+    fn assert_corners(area: &Value, south_west: Point<f64>, north_east: Point<f64>) {
+        assert_near(&area["xmin"], south_west.x());
+        assert_near(&area["ymin"], south_west.y());
+        assert_near(&area["xmax"], north_east.x());
+        assert_near(&area["ymax"], north_east.y());
+    }
 
     fn assert_near(actual: &Value, expected: f64) {
         let actual = actual.as_f64().expect("a number");
@@ -97,11 +115,11 @@ mod tests {
             .iter()
             .find_map(|request| request["effect"].get("Lines"))
             .expect("a fix asks for lines");
-        let area = &request["area"];
-        assert_near(&area["xmin"], 13.5177);
-        assert_near(&area["ymin"], 50.9054);
-        assert_near(&area["xmax"], 13.9467);
-        assert_near(&area["ymax"], 51.1752);
+        assert_corners(
+            &request["area"],
+            STATION_BOX_SOUTH_WEST,
+            STATION_BOX_NORTH_EAST,
+        );
 
         let id = &request["id"];
         let answered = dispatch(&format!(r#"{{"Lines":{{"id":{id},"lines":["{RAIL}"]}}}}"#));
@@ -112,6 +130,39 @@ mod tests {
                 r#""lines":[{{"category":"rail","wkb":"{RAIL}"}}],"water":[],"trace_unwritten":null}}"#
             )),
             "the rail answering the request is drawn"
+        );
+
+        let water_request = requests
+            .as_array()
+            .unwrap()
+            .iter()
+            .find_map(|request| request["effect"].get("Water"))
+            .expect("a fix asks for water");
+        let fields: Vec<&str> = water_request
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(fields, vec!["area", "id"]);
+        assert_corners(
+            &water_request["area"],
+            STATION_BOX_SOUTH_WEST,
+            STATION_BOX_NORTH_EAST,
+        );
+        let water_id = water_request["id"].as_str().expect("an id");
+        assert_ne!(Some(water_id), id.as_str());
+
+        let answered = dispatch(&format!(
+            r#"{{"Water":{{"id":"{water_id}","water":["{WATER}"]}}}}"#
+        ));
+
+        assert!(answered.unwrap().contains(r#"{"Render":null}"#));
+        assert!(
+            projection().unwrap().ends_with(&format!(
+                r#""lines":[{{"category":"rail","wkb":"{RAIL}"}}],"water":["{WATER}"],"trace_unwritten":null}}"#
+            )),
+            "the water answering its request is drawn apart from the lines"
         );
 
         dispatch(r#"{"Position":{"t":"2026-07-26T20:44:05Z","gps":{"lat":51.0493,"lon":13.7322,"alt":null,"acc":5.0,"speed":27.8,"heading":null}}}"#).unwrap();
