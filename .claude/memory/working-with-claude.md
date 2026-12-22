@@ -76,6 +76,13 @@ workaround. Build and verify in-session, then hand over `! cd <spike-dir> && jus
 read the boot log pasted back. Plan device work around that: put anything checkable into the
 startup log, so one flash round-trip answers the question.
 
+## Building the firmware
+
+A firmware build runs outside the sandbox, so Claude cannot run it. When a change touches the
+device shell, ask the user to run `! cd apps/lookout && just m5plus-build` and read the result
+pasted back. Never leave the build undone with a note that it could not run: an unbuilt change
+fails later, far from its cause.
+
 ## Spikes
 
 Throwaway code written to answer a question — does this library accept this shape, does

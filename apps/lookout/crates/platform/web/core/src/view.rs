@@ -2,10 +2,11 @@ use chrono::{DateTime, Utc};
 use domain::{CrossingCompact, CrossingCompactId, StateKind};
 use geo_types::{LineString, Point};
 use platform_core::lines::Wkb;
+use platform_core::rail::Rail;
+use platform_core::water::Water;
 use platform_core::{Float, Model, Shell};
 use predictor::{Crossings, Predictions};
 use serde::{Deserialize, Serialize};
-use wkb::error::WkbError;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Here {
@@ -43,7 +44,7 @@ pub struct ViewModel {
     pub here: Option<Here>,
     pub predicted: Vec<Predicted>,
     pub lines: Vec<Line>,
-    pub trace_unwritten: Option<String>,
+    pub water: Vec<Wkb>,
 }
 
 #[derive(Debug, Default, Clone, Copy)]
@@ -77,7 +78,6 @@ impl Shell for Browser {
     }
 
     fn project(model: &Model<Self>) -> ViewModel {
-        let trace = traced(model);
         ViewModel {
             now: model.now(),
             crossings: model.crossings().map_or(0, Vec::len),
@@ -92,32 +92,38 @@ impl Shell for Browser {
                 .map(|crossings| located(crossings, model.predictions(), |id| model.state(id)))
                 .unwrap_or_default(),
             lines: model
-                .lines()
-                .iter()
-                .map(|wkb| Line {
+                .rail()
+                .into_iter()
+                .flat_map(Rail::lines)
+                .map(|line| Line {
                     category: Category::Rail,
-                    wkb: wkb.clone(),
+                    wkb: Wkb::of_line(line),
                 })
-                .chain(trace.as_ref().ok().cloned().flatten())
+                .chain(traced(model))
                 .collect(),
-            trace_unwritten: trace.err().map(|err| err.to_string()),
+            water: model.water().map(watered).unwrap_or_default(),
         }
     }
 }
 
-fn traced(model: &Model<Browser>) -> Result<Option<Line>, WkbError> {
+fn traced(model: &Model<Browser>) -> Option<Line> {
     let trace: LineString<f64> = model
         .trace()
         .map(|at| (f64::from(at.x()), f64::from(at.y())))
         .collect();
-    (trace.0.len() > 1)
-        .then(|| {
-            Ok(Line {
-                category: Category::Trace,
-                wkb: Wkb::of_line(&trace)?,
-            })
-        })
-        .transpose()
+    (trace.0.len() > 1).then(|| Line {
+        category: Category::Trace,
+        wkb: Wkb::of_line(&trace),
+    })
+}
+
+fn watered(water: &Water) -> Vec<Wkb> {
+    water
+        .areas()
+        .iter()
+        .map(Wkb::of_polygon)
+        .chain(water.lines().iter().map(Wkb::of_line))
+        .collect()
 }
 
 fn located(
@@ -147,8 +153,12 @@ mod tests {
     use crux_core::Core;
     use domain::places::DRESDEN_HBF;
     use domain::{Gps, Precision, Sample};
+    use geo_traits::to_geo::ToGeoGeometry;
+    use geo_types::{Geometry, Polygon};
+    use platform_core::lines::TileWkb;
     use platform_core::{Effect, Event, Lookout};
     use predictor::{Confidence, Prediction};
+    use wkb::writer::WriteOptions;
 
     use super::*;
 
@@ -307,12 +317,54 @@ mod tests {
         assert_eq!(placed[0].at, Some(at));
     }
 
-    fn line() -> Wkb {
-        Wkb::new(vec![
-            1, 2, 0, 0, 0, 2, 0, 0, 0, 246, 40, 92, 143, 194, 117, 43, 64, 133, 235, 81, 184, 30,
-            133, 73, 64, 123, 20, 174, 71, 225, 122, 43, 64, 102, 102, 102, 102, 102, 134, 73, 64,
-        ])
-        .expect("a line in WKB")
+    const RAIL_BY_THE_STATION: [(f64, f64); 2] = [(13.73, 51.04), (13.731, 51.041)];
+
+    fn rail_by_the_station() -> Wkb {
+        Wkb::of_line(&LineString::from(RAIL_BY_THE_STATION.to_vec()))
+    }
+
+    const CLOCKWISE_SQUARE: [(f64, f64); 5] = [
+        (13.73, 51.04),
+        (13.73, 51.05),
+        (13.74, 51.05),
+        (13.74, 51.04),
+        (13.73, 51.04),
+    ];
+
+    fn tile_rail_by_the_station() -> TileWkb {
+        TileWkb::new(rail_by_the_station().as_ref().to_vec()).expect("a line")
+    }
+
+    fn tile_water_by_the_station() -> TileWkb {
+        let square = Polygon::new(LineString::from(CLOCKWISE_SQUARE.to_vec()), vec![]);
+        let mut bytes = Vec::new();
+        wkb::writer::write_polygon(&mut bytes, &square, &WriteOptions::default())
+            .expect("a polygon writes");
+        TileWkb::new(bytes).expect("a polygon wound as tiles wind it")
+    }
+
+    fn points(wkb: &Wkb) -> Vec<(f64, f64)> {
+        match wkb::reader::read_wkb(wkb.as_ref())
+            .expect("WKB the core wrote")
+            .to_geometry()
+        {
+            Geometry::LineString(line) => line.coords().map(|coord| (coord.x, coord.y)).collect(),
+            other => panic!("a line, not {other:?}"),
+        }
+    }
+
+    fn assert_points_near(actual: &[(f64, f64)], expected: &[(f64, f64)]) {
+        assert_eq!(
+            actual.len(),
+            expected.len(),
+            "{actual:?} is not {expected:?}"
+        );
+        for ((x, y), (expected_x, expected_y)) in actual.iter().zip(expected) {
+            assert!(
+                (x - expected_x).abs() < 1e-5 && (y - expected_y).abs() < 1e-5,
+                "{actual:?} is not {expected:?}"
+            );
+        }
     }
 
     fn a_kilometre_north() -> Gps<f64> {
@@ -345,18 +397,46 @@ mod tests {
             })
             .expect("a request for lines");
 
-        core.process_event(Event::Lines {
+        core.process_event(Event::LinesFromTileSource {
             id,
-            lines: vec![line()],
+            lines: vec![tile_rail_by_the_station()],
         });
 
         assert_eq!(
             core.view().lines,
             vec![Line {
                 category: Category::Rail,
-                wkb: line(),
+                wkb: rail_by_the_station(),
             }]
         );
+    }
+
+    #[test]
+    fn the_water_received_is_drawn_as_water_rather_than_as_a_line() {
+        let core = located_at_the_station();
+        let id = core
+            .process_event(Event::Position(Sample::new(instant(), at_the_station())))
+            .iter()
+            .find_map(|effect| match effect {
+                Effect::Water(request) => Some(request.operation.id),
+                _ => None,
+            })
+            .expect("a request for water");
+
+        core.process_event(Event::WaterFromTileSource {
+            id,
+            water: vec![tile_water_by_the_station()],
+        });
+
+        let view = core.view();
+        let [water] = view.water.as_slice() else {
+            panic!("one water area, not {:?}", view.water);
+        };
+        let shape = wkb::reader::read_wkb(water.as_ref())
+            .expect("WKB the core wrote")
+            .to_geometry();
+        assert!(matches!(shape, Geometry::Polygon(_)), "{shape:?}");
+        assert!(view.lines.is_empty());
     }
 
     #[test]
@@ -369,17 +449,12 @@ mod tests {
             a_kilometre_north(),
         )));
 
-        assert_eq!(
-            core.view().lines,
-            vec![Line {
-                category: Category::Trace,
-                wkb: Wkb::new(vec![
-                    1, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 224, 226, 118, 43, 64, 0, 0, 0, 128, 40,
-                    133, 73, 64, 0, 0, 0, 224, 226, 118, 43, 64, 0, 0, 0, 64, 79, 134, 73, 64,
-                ])
-                .expect("a line in WKB"),
-            }]
-        );
+        let view = core.view();
+        let [Line { category, wkb }] = view.lines.as_slice() else {
+            panic!("one line, not {:?}", view.lines);
+        };
+        assert_eq!(*category, Category::Trace);
+        assert_points_near(&points(wkb), &[(13.7322, 51.0403), (13.7322, 51.0493)]);
     }
 
     #[test]
@@ -393,9 +468,9 @@ mod tests {
                 _ => None,
             })
             .expect("a request for lines");
-        core.process_event(Event::Lines {
+        core.process_event(Event::LinesFromTileSource {
             id,
-            lines: vec![line()],
+            lines: vec![tile_rail_by_the_station()],
         });
 
         core.process_event(Event::Position(Sample::new(

@@ -33,20 +33,28 @@ We are in the middle, and what is about to be crossed is around us.
 
 ```
                 . - - - - .
-             .   /           .          *   a crossing the core predicts,
+             .   /    ###    .          *   a crossing the core predicts,
            .   /  . - - .      .            drawn where it really lies
           .  /  .  <*>    .     .       <*> a crossing the core alerts on,
           . /   .   (●)   .     .           ringed with a dashed circle
           ./    .  [*]:   .     .       [*] a crossing being passed, ringed
            .      . - - .      .            with a solid circle
-             .          *    .          ●   us
+             .  ~~      *    .          ●   us
                 . - - - - .             ( ) the pass radius: a crossing
                                             inside it is being passed
                                         the outer ring is the furthest the
                                         core looks; nothing is drawn past it
-                                        /   rail near us, cut at the outer ring
+                                        /   rail near us, in grey dashes, cut
+                                            at the outer ring
+                                        ### water the crossings name, hatched
+                                            in blue, under the rail
+                                        ~~  water mapped as a line, in blue
                                         :   where we have been lately
 ```
+
+Water comes from the same map as the rail: the bodies of water the crossings name. An area is
+cross-hatched in blue with no outline. A water feature mapped as a line is a blue stroke. Both lie under the rail, which is grey, so the green stays with
+the crossings and us.
 
 An azimuthal equidistant projection centred on the fix places each crossing, so it is drawn in the
 direction it really lies; only how far out is remapped.

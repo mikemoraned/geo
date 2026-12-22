@@ -18,9 +18,11 @@ use serde::{Deserialize, Serialize};
 
 use crate::Float;
 use crate::battery::{Battery, Charge};
-use crate::lines::{Nearby, RequestId, Wkb};
+use crate::lines::{Asked, Nearby, RequestId, TileWkb};
 use crate::notice::{Notice, Notify, noticed};
+use crate::rail::Rail;
 use crate::trace::Trace;
+use crate::water::Water;
 
 static NO_PREDICTIONS: Predictions<Float> = Predictions::new();
 
@@ -44,7 +46,8 @@ pub struct Model<S: Shell> {
     parser: Parser<Float>,
     battery: Battery,
     predictor: Predicting<S>,
-    nearby: Nearby,
+    rail: Nearby<Rail>,
+    water: Nearby<Water>,
     trace: Trace,
 }
 
@@ -96,7 +99,8 @@ impl<S: Shell> Default for Model<S> {
                 Some(crossings) => Predicting::Ready(Box::new(Tracking::new(crossings))),
                 None => Predicting::Waiting,
             },
-            nearby: Nearby::default(),
+            rail: Nearby::default(),
+            water: Nearby::default(),
             trace: Trace::default(),
         }
     }
@@ -155,8 +159,12 @@ impl<S: Shell> Model<S> {
         self.battery.charge()
     }
 
-    pub fn lines(&self) -> &[Wkb] {
-        self.nearby.shown()
+    pub fn rail(&self) -> Option<&Rail> {
+        self.rail.shown()
+    }
+
+    pub fn water(&self) -> Option<&Water> {
+        self.water.shown()
     }
 
     pub fn trace(&self) -> impl Iterator<Item = Point<Float>> + '_ {
@@ -172,7 +180,8 @@ pub enum Event {
     Sentence(Sentence),
     Position(Sample<f64>),
     Battery(u16),
-    Lines { id: RequestId, lines: Vec<Wkb> },
+    LinesFromTileSource { id: RequestId, lines: Vec<TileWkb> },
+    WaterFromTileSource { id: RequestId, water: Vec<TileWkb> },
 }
 
 #[effect(typegen)]
@@ -180,6 +189,7 @@ pub enum Effect {
     Render(RenderOperation),
     Crossings(GetCrossings),
     Lines(GetLines),
+    Water(GetWater),
     Notify(Notify),
 }
 
@@ -198,6 +208,28 @@ pub struct GetLines {
 
 impl Operation for GetLines {
     type Output = ();
+}
+
+impl From<Asked> for GetLines {
+    fn from(Asked { id, area }: Asked) -> Self {
+        Self { id, area }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct GetWater {
+    pub id: RequestId,
+    pub area: Bbox,
+}
+
+impl Operation for GetWater {
+    type Output = ();
+}
+
+impl From<Asked> for GetWater {
+    fn from(Asked { id, area }: Asked) -> Self {
+        Self { id, area }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -259,17 +291,35 @@ impl<S: Shell> Lookout<S> {
     }
 
     fn lines_to_ask_for(&self, model: &mut Model<S>) -> Option<GetLines> {
+        let (centre, radius_metres) = Self::watched(model)?;
+        model
+            .rail
+            .follow(centre, radius_metres)
+            .ok()
+            .flatten()
+            .map(GetLines::from)
+    }
+
+    fn water_to_ask_for(&self, model: &mut Model<S>) -> Option<GetWater> {
+        let (centre, radius_metres) = Self::watched(model)?;
+        model
+            .water
+            .follow(centre, radius_metres)
+            .ok()
+            .flatten()
+            .map(GetWater::from)
+    }
+
+    fn watched(model: &Model<S>) -> Option<(Point<f64>, f64)> {
         if !S::draws_lines() {
             return None;
         }
         let fix = model.fix()?.gps.position;
         let radius_metres = model.radius_metres()?;
-        let centre = Point::new(f64::from(fix.x()), f64::from(fix.y()));
-        model
-            .nearby
-            .follow(centre, f64::from(radius_metres))
-            .ok()
-            .flatten()
+        Some((
+            Point::new(f64::from(fix.x()), f64::from(fix.y())),
+            f64::from(radius_metres),
+        ))
     }
 }
 
@@ -303,7 +353,12 @@ impl<S: Shell> App for Lookout<S> {
                 Ok(sample) => self.observe(Observed::Sampled(sample), model),
                 Err(_) => Change::Unchanged,
             },
-            Event::Lines { id, lines } => model.nearby.received(id, lines),
+            Event::LinesFromTileSource { id, lines } => {
+                model.rail.received(id, Rail::from_tiles(lines))
+            }
+            Event::WaterFromTileSource { id, water } => {
+                model.water.received(id, Water::from_tiles(water))
+            }
             Event::Battery(millivolts) => {
                 let before = model.battery.charge();
                 model.battery.measured(millivolts);
@@ -320,6 +375,8 @@ impl<S: Shell> App for Lookout<S> {
                 [
                     Some(render::render()),
                     self.lines_to_ask_for(model)
+                        .map(|request| Command::notify_shell(request).into()),
+                    self.water_to_ask_for(model)
                         .map(|request| Command::notify_shell(request).into()),
                     (!notices.is_empty()).then(|| Command::notify_shell(Notify(notices)).into()),
                 ]
@@ -343,10 +400,11 @@ mod tests {
     use domain::Gps;
     use domain::places::DRESDEN_HBF;
     use geo::{Distance, Haversine};
-    use geo_types::Point;
+    use geo_types::{Coord, Geometry, LineString, Point, Polygon};
     use test_predictor::{Fix, captured};
 
     use super::*;
+    use crate::lines::fixtures::*;
     use crate::notice::NoticeKind;
 
     #[derive(Debug, Default, Clone, Copy)]
@@ -371,7 +429,8 @@ mod tests {
 
     #[derive(Debug, PartialEq)]
     struct Drawn {
-        lines: Vec<Wkb>,
+        rail: Option<Rail>,
+        water: Option<Water>,
         trace: Vec<Point<Float>>,
     }
 
@@ -487,7 +546,8 @@ mod tests {
 
         fn project(model: &Model<Self>) -> Drawn {
             Drawn {
-                lines: model.lines().to_vec(),
+                rail: model.rail().cloned(),
+                water: model.water().cloned(),
                 trace: model.trace().collect(),
             }
         }
@@ -497,17 +557,16 @@ mod tests {
         Core::new()
     }
 
-    fn line() -> Wkb {
-        Wkb::new(vec![
-            1, 2, 0, 0, 0, 2, 0, 0, 0, 246, 40, 92, 143, 194, 117, 43, 64, 133, 235, 81, 184, 30,
-            133, 73, 64, 123, 20, 174, 71, 225, 122, 43, 64, 102, 102, 102, 102, 102, 134, 73, 64,
-        ])
-        .expect("a line in WKB")
-    }
-
     fn asked(effects: &[Effect]) -> Option<GetLines> {
         effects.iter().find_map(|effect| match effect {
             Effect::Lines(request) => Some(request.operation),
+            _ => None,
+        })
+    }
+
+    fn asked_for_water(effects: &[Effect]) -> Option<GetWater> {
+        effects.iter().find_map(|effect| match effect {
+            Effect::Water(request) => Some(request.operation),
             _ => None,
         })
     }
@@ -517,6 +576,30 @@ mod tests {
             position: Point::new(DRESDEN_HBF.x(), DRESDEN_HBF.y() + metres / 111_195.0),
             ..at_the_station()
         }
+    }
+
+    const STATION_BOX_SOUTH_WEST: Point<f64> = Point(Coord {
+        x: 13.5177,
+        y: 50.9054,
+    });
+    const STATION_BOX_NORTH_EAST: Point<f64> = Point(Coord {
+        x: 13.9467,
+        y: 51.1752,
+    });
+    const SIX_KM_NORTH_BOX_SOUTH_WEST: Point<f64> = Point(Coord {
+        x: 13.5174,
+        y: 50.9594,
+    });
+    const SIX_KM_NORTH_BOX_NORTH_EAST: Point<f64> = Point(Coord {
+        x: 13.9470,
+        y: 51.2292,
+    });
+
+    fn assert_corners(area: Bbox, south_west: Point<f64>, north_east: Point<f64>) {
+        assert_near(area.min().x, south_west.x());
+        assert_near(area.min().y, south_west.y());
+        assert_near(area.max().x, north_east.x());
+        assert_near(area.max().y, north_east.y());
     }
 
     fn assert_near(actual: f64, expected: f64) {
@@ -598,7 +681,7 @@ mod tests {
         north_of_the_station(0.01)
     }
 
-    fn up_the_line() -> Point<f64> {
+    fn up_the_rail_by_the_station() -> Point<f64> {
         north_of_the_station(1.0)
     }
 
@@ -626,7 +709,7 @@ mod tests {
             crossing(1, DRESDEN_HBF),
             crossing(2, north_of_the_station(0.005)),
             crossing(3, near_the_station()),
-            crossing(4, up_the_line()),
+            crossing(4, up_the_rail_by_the_station()),
         ]));
 
         for event in arriving_at_the_station(instant()) {
@@ -733,9 +816,12 @@ mod tests {
 
         core.process_event(reported(
             instant() + TimeDelta::seconds(10),
-            Gps::at(up_the_line().y(), up_the_line().x())
-                .expect("on the globe")
-                .with_speed_mps(Some(27.8)),
+            Gps::at(
+                up_the_rail_by_the_station().y(),
+                up_the_rail_by_the_station().x(),
+            )
+            .expect("on the globe")
+            .with_speed_mps(Some(27.8)),
         ));
 
         assert_eq!(
@@ -905,12 +991,16 @@ mod tests {
         core.process_event(reported(
             sentence.t() + TimeDelta::seconds(1),
             Gps {
-                position: up_the_line(),
+                position: up_the_rail_by_the_station(),
                 ..at_the_station()
             },
         ));
 
-        assert!((core.view().latitude.expect("a fix") - up_the_line().y() as Float).abs() < 1e-4);
+        assert!(
+            (core.view().latitude.expect("a fix") - up_the_rail_by_the_station().y() as Float)
+                .abs()
+                < 1e-4
+        );
     }
 
     #[test]
@@ -939,12 +1029,16 @@ mod tests {
         core.process_event(reported(
             instant() - TimeDelta::seconds(3_600),
             Gps {
-                position: up_the_line(),
+                position: up_the_rail_by_the_station(),
                 ..at_the_station()
             },
         ));
 
-        assert!((core.view().latitude.expect("a fix") - up_the_line().y() as Float).abs() < 1e-4);
+        assert!(
+            (core.view().latitude.expect("a fix") - up_the_rail_by_the_station().y() as Float)
+                .abs()
+                < 1e-4
+        );
     }
 
     #[test]
@@ -955,7 +1049,7 @@ mod tests {
         let effects = core.process_event(reported(
             instant() - TimeDelta::seconds(1),
             Gps {
-                position: up_the_line(),
+                position: up_the_rail_by_the_station(),
                 ..at_the_station()
             },
         ));
@@ -1032,18 +1126,39 @@ mod tests {
     #[test]
     fn lines_arrive_from_a_shell_as_wkb_in_base64() {
         let event: Event = serde_json::from_str(
-            r#"{"Lines":{"id":"6ba7b810-9dad-51d1-80b4-00c04fd430c8","lines":["AQIAAAACAAAA9ihcj8J1K0CF61G4HoVJQHsUrkfheitAZmZmZmaGSUA="]}}"#,
+            r#"{"LinesFromTileSource":{"id":"6ba7b810-9dad-51d1-80b4-00c04fd430c8","lines":["AQIAAAACAAAA9ihcj8J1K0CF61G4HoVJQHsUrkfheitAZmZmZmaGSUA="]}}"#,
         )
         .expect("an event this core knows");
 
-        let Event::Lines { id, lines } = event else {
+        let Event::LinesFromTileSource { id, lines } = event else {
             panic!("lines, not {event:?}");
         };
         assert_eq!(
             serde_json::to_string(&id).expect("serialize"),
             r#""6ba7b810-9dad-51d1-80b4-00c04fd430c8""#
         );
-        assert_eq!(lines, vec![line()]);
+        let geometries: Vec<Geometry<f64>> =
+            lines.into_iter().map(TileWkb::into_geometry).collect();
+        assert_eq!(
+            geometries,
+            vec![Geometry::LineString(LineString::from(vec![
+                (13.73, 51.04),
+                (13.74, 51.05)
+            ]))]
+        );
+    }
+
+    #[test]
+    fn water_from_a_tile_source_wound_by_the_right_hand_is_refused_as_an_event() {
+        let anticlockwise_square = base64(written(
+            Polygon::new(ring(ANTICLOCKWISE_SQUARE), vec![]).into(),
+        ));
+
+        let event: Result<Event, _> = serde_json::from_str(&format!(
+            r#"{{"WaterFromTileSource":{{"id":"6ba7b810-9dad-51d1-80b4-00c04fd430c8","water":["{anticlockwise_square}"]}}}}"#
+        ));
+
+        assert!(event.is_err(), "{event:?}");
     }
 
     #[test]
@@ -1066,10 +1181,7 @@ mod tests {
         let effects = core.process_event(reported(instant(), at_the_station()));
 
         let area = asked(&effects).expect("a request for lines").area;
-        assert_near(area.min().x, 13.5177);
-        assert_near(area.min().y, 50.9054);
-        assert_near(area.max().x, 13.9467);
-        assert_near(area.max().y, 51.1752);
+        assert_corners(area, STATION_BOX_SOUTH_WEST, STATION_BOX_NORTH_EAST);
     }
 
     #[test]
@@ -1096,8 +1208,11 @@ mod tests {
         ));
 
         let area = asked(&effects).expect("a request for lines").area;
-        assert_near(area.min().y, 50.9594);
-        assert_near(area.max().y, 51.2292);
+        assert_corners(
+            area,
+            SIX_KM_NORTH_BOX_SOUTH_WEST,
+            SIX_KM_NORTH_BOX_NORTH_EAST,
+        );
     }
 
     #[test]
@@ -1106,12 +1221,15 @@ mod tests {
         let request = asked(&core.process_event(reported(instant(), at_the_station())))
             .expect("a request for lines");
 
-        let effects = core.process_event(Event::Lines {
+        let effects = core.process_event(Event::LinesFromTileSource {
             id: request.id,
-            lines: vec![line()],
+            lines: vec![tile_rail_by_the_station()],
         });
 
-        assert_eq!(core.view().lines, vec![line()]);
+        assert_eq!(
+            core.view().rail,
+            Some(Rail::from_tiles(vec![tile_rail_by_the_station()]))
+        );
         assert!(matches!(effects.as_slice(), [Effect::Render(_)]));
     }
 
@@ -1125,12 +1243,12 @@ mod tests {
             metres_north_of_the_station(6_000.0),
         ));
 
-        let effects = core.process_event(Event::Lines {
+        let effects = core.process_event(Event::LinesFromTileSource {
             id: earlier.id,
-            lines: vec![line()],
+            lines: vec![tile_rail_by_the_station()],
         });
 
-        assert!(core.view().lines.is_empty());
+        assert!(core.view().rail.is_none());
         assert!(effects.is_empty());
     }
 
@@ -1139,15 +1257,15 @@ mod tests {
         let core = drawing();
         let request = asked(&core.process_event(reported(instant(), at_the_station())))
             .expect("a request for lines");
-        core.process_event(Event::Lines {
+        core.process_event(Event::LinesFromTileSource {
             id: request.id,
-            lines: vec![line()],
+            lines: vec![tile_rail_by_the_station()],
         });
 
         core.process_event(Event::Reset);
         let effects = core.process_event(reported(instant(), at_the_station()));
 
-        assert!(core.view().lines.is_empty());
+        assert!(core.view().rail.is_none());
         assert_eq!(asked(&effects).map(|again| again.area), Some(request.area));
     }
 
@@ -1159,12 +1277,12 @@ mod tests {
         core.process_event(Event::Reset);
         core.process_event(reported(instant(), at_the_station()));
 
-        let effects = core.process_event(Event::Lines {
+        let effects = core.process_event(Event::LinesFromTileSource {
             id: before.id,
-            lines: vec![line()],
+            lines: vec![tile_rail_by_the_station()],
         });
 
-        assert!(core.view().lines.is_empty());
+        assert!(core.view().rail.is_none());
         assert!(effects.is_empty());
     }
 
@@ -1175,6 +1293,116 @@ mod tests {
         let effects = core.process_event(reported(instant(), at_the_station()));
 
         assert_eq!(asked(&effects), None);
+    }
+
+    #[test]
+    fn a_fix_asks_for_the_water_three_radii_around_it() {
+        let core = drawing();
+
+        let effects = core.process_event(reported(instant(), at_the_station()));
+
+        let area = asked_for_water(&effects).expect("a request for water").area;
+        assert_corners(area, STATION_BOX_SOUTH_WEST, STATION_BOX_NORTH_EAST);
+    }
+
+    #[test]
+    fn a_fix_whose_two_radii_leave_the_box_asks_for_water_around_it() {
+        let core = drawing();
+        core.process_event(reported(instant(), at_the_station()));
+
+        let effects = core.process_event(reported(
+            instant() + TimeDelta::seconds(10),
+            metres_north_of_the_station(6_000.0),
+        ));
+
+        let area = asked_for_water(&effects).expect("a request for water").area;
+        assert_corners(
+            area,
+            SIX_KM_NORTH_BOX_SOUTH_WEST,
+            SIX_KM_NORTH_BOX_NORTH_EAST,
+        );
+    }
+
+    #[test]
+    fn water_answering_the_request_is_shown() {
+        let core = drawing();
+        let request = asked_for_water(&core.process_event(reported(instant(), at_the_station())))
+            .expect("a request for water");
+
+        let effects = core.process_event(Event::WaterFromTileSource {
+            id: request.id,
+            water: vec![tile_water_by_the_station()],
+        });
+
+        assert_eq!(
+            core.view().water,
+            Some(Water::from_tiles(vec![tile_water_by_the_station()]))
+        );
+        assert!(core.view().rail.is_none());
+        assert!(matches!(effects.as_slice(), [Effect::Render(_)]));
+    }
+
+    #[test]
+    fn water_answering_an_earlier_request_is_dropped() {
+        let core = drawing();
+        let earlier = asked_for_water(&core.process_event(reported(instant(), at_the_station())))
+            .expect("a request for water");
+        core.process_event(reported(
+            instant() + TimeDelta::seconds(10),
+            metres_north_of_the_station(6_000.0),
+        ));
+
+        let effects = core.process_event(Event::WaterFromTileSource {
+            id: earlier.id,
+            water: vec![tile_water_by_the_station()],
+        });
+
+        assert!(core.view().water.is_none());
+        assert!(effects.is_empty());
+    }
+
+    #[test]
+    fn water_answering_the_request_for_lines_is_dropped() {
+        let core = drawing();
+        let lines = asked(&core.process_event(reported(instant(), at_the_station())))
+            .expect("a request for lines");
+
+        let effects = core.process_event(Event::WaterFromTileSource {
+            id: lines.id,
+            water: vec![tile_water_by_the_station()],
+        });
+
+        assert!(core.view().water.is_none());
+        assert!(effects.is_empty());
+    }
+
+    #[test]
+    fn starting_again_forgets_the_water_and_asks_afresh() {
+        let core = drawing();
+        let request = asked_for_water(&core.process_event(reported(instant(), at_the_station())))
+            .expect("a request for water");
+        core.process_event(Event::WaterFromTileSource {
+            id: request.id,
+            water: vec![tile_water_by_the_station()],
+        });
+
+        core.process_event(Event::Reset);
+        let effects = core.process_event(reported(instant(), at_the_station()));
+
+        assert!(core.view().water.is_none());
+        assert_eq!(
+            asked_for_water(&effects).map(|again| again.area),
+            Some(request.area)
+        );
+    }
+
+    #[test]
+    fn a_shell_that_draws_no_lines_is_never_asked_for_water() {
+        let core = core();
+
+        let effects = core.process_event(reported(instant(), at_the_station()));
+
+        assert_eq!(asked_for_water(&effects), None);
     }
 
     #[test]

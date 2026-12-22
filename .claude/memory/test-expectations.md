@@ -16,3 +16,23 @@ the rename a deliberate change rather than a silent one.
 
 A shared test helper is fine where it builds inputs, such as a registered passkey or a signed-in
 browser. The rule covers the expected side of an assertion.
+
+## A literal that stands for something gets a name
+
+A coordinate, a box corner, or any other number whose meaning is not obvious from its value goes
+in a test-local `const` named for what it is, such as `STATION_BOX_SOUTH_WEST`, beside the test
+that asserts it. The value stays a literal in the test, so the rule above still holds. A position
+is a `Point` with its longitude and latitude together, asserted through one helper such as
+`assert_corners`. Bare numbers stay only inside a captured string, such as the JSON a bridge test
+dispatches, where they pin the wire format. On 22 December 2026, the user asked twice for
+bare box corners in the water tests to be named.
+
+## A geometry is written from named coordinates, not embedded as bytes
+
+A test input that holds a geometry, such as WKB or its base64, is written at test time from named
+coordinates, such as `ANTICLOCKWISE_SQUARE` or `RAIL_BY_THE_STATION`, by a library writer: `wkb`'s
+in Rust, `WKBWriter` in JavaScript. A reader then checks the shape against its name, which a blob
+of bytes does not allow. An expected geometry is read back with a library reader and compared with
+literal coordinates. A literal blob stays only where a test pins the wire format, such as the
+bytes the core writes for a line, or the base64 a shell sends. On 22 December 2026, the user asked
+for the embedded WKB in the water tests to be built from named source data.

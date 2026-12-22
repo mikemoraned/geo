@@ -1,3 +1,3 @@
 # Current Slice
 
-No active slice. Run `/choose-slice` to pick one from `next-slices.md`.
+No slice is active. Run `/choose-slice` to pick the next one from `next-slices.md`.

@@ -22,6 +22,7 @@ wkb = { workspace = true }
 typegen = ["crux_core/typegen"]
 
 [dev-dependencies]
+geo-traits = { workspace = true }
 domain = { workspace = true, features = ["fixtures"] }
 
 [lints]

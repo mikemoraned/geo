@@ -1,9 +1,12 @@
 pub mod app;
 pub mod battery;
+mod densify;
 pub mod lines;
 pub mod notice;
 pub mod pointset;
+pub mod rail;
 mod trace;
+pub mod water;
 
 pub use app::{Effect, Event, Lookout, Model, Shell};
 

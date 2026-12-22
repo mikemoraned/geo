@@ -39,11 +39,60 @@ fn projection() -> Result<String, String> {
 
 #[cfg(test)]
 mod tests {
+    use geo_types::{Coord, LineString, Point, Polygon};
+    use platform_core::lines::{TileWkb, Wkb};
     use serde_json::Value;
+    use wkb::writer::WriteOptions;
 
     use super::*;
 
-    const RAIL: &str = "AQIAAAACAAAA9ihcj8J1K0CF61G4HoVJQHsUrkfheitAZmZmZmaGSUA=";
+    const RAIL_BY_THE_STATION: [(f64, f64); 2] = [(13.73, 51.04), (13.731, 51.041)];
+    const CLOCKWISE_SQUARE: [(f64, f64); 5] = [
+        (13.73, 51.04),
+        (13.73, 51.05),
+        (13.74, 51.05),
+        (13.74, 51.04),
+        (13.73, 51.04),
+    ];
+
+    fn base64(encoded: Value) -> String {
+        encoded
+            .as_str()
+            .expect("WKB goes out as a base64 string")
+            .to_string()
+    }
+
+    fn rail_by_the_station() -> String {
+        base64(
+            serde_json::to_value(Wkb::of_line(&LineString::from(
+                RAIL_BY_THE_STATION.to_vec(),
+            )))
+            .unwrap(),
+        )
+    }
+
+    fn water_by_the_station() -> String {
+        let square = Polygon::new(LineString::from(CLOCKWISE_SQUARE.to_vec()), vec![]);
+        let mut bytes = Vec::new();
+        wkb::writer::write_polygon(&mut bytes, &square, &WriteOptions::default()).unwrap();
+        base64(serde_json::to_value(TileWkb::new(bytes).unwrap()).unwrap())
+    }
+
+    const STATION_BOX_SOUTH_WEST: Point<f64> = Point(Coord {
+        x: 13.5177,
+        y: 50.9054,
+    });
+    const STATION_BOX_NORTH_EAST: Point<f64> = Point(Coord {
+        x: 13.9467,
+        y: 51.1752,
+    });
+
+    fn assert_corners(area: &Value, south_west: Point<f64>, north_east: Point<f64>) {
+        assert_near(&area["xmin"], south_west.x());
+        assert_near(&area["ymin"], south_west.y());
+        assert_near(&area["xmax"], north_east.x());
+        assert_near(&area["ymax"], north_east.y());
+    }
 
     fn assert_near(actual: &Value, expected: f64) {
         let actual = actual.as_f64().expect("a number");
@@ -55,9 +104,12 @@ mod tests {
 
     #[test]
     fn a_page_is_asked_for_crossings_and_lines_and_answers_with_them() {
+        let rail = rail_by_the_station();
+        let water = water_by_the_station();
+
         assert_eq!(
             projection().unwrap(),
-            r#"{"now":null,"crossings":0,"radius_metres":0.0,"pass_radius_metres":0.0,"here":null,"predicted":[],"lines":[],"trace_unwritten":null}"#
+            r#"{"now":null,"crossings":0,"radius_metres":0.0,"pass_radius_metres":0.0,"here":null,"predicted":[],"lines":[],"water":[]}"#
         );
 
         let requests = dispatch(r#""Reset""#).unwrap();
@@ -71,7 +123,7 @@ mod tests {
         assert_eq!(answered.unwrap(), r#"[{"id":2,"effect":{"Render":null}}]"#);
         assert_eq!(
             projection().unwrap(),
-            r#"{"now":null,"crossings":2,"radius_metres":5000.0,"pass_radius_metres":250.0,"here":null,"predicted":[],"lines":[],"trace_unwritten":null}"#
+            r#"{"now":null,"crossings":2,"radius_metres":5000.0,"pass_radius_metres":250.0,"here":null,"predicted":[],"lines":[],"water":[]}"#
         );
 
         assert!(
@@ -82,7 +134,7 @@ mod tests {
         );
         assert_eq!(
             projection().unwrap(),
-            r#"{"now":null,"crossings":0,"radius_metres":0.0,"pass_radius_metres":0.0,"here":null,"predicted":[],"lines":[],"trace_unwritten":null}"#
+            r#"{"now":null,"crossings":0,"radius_metres":0.0,"pass_radius_metres":0.0,"here":null,"predicted":[],"lines":[],"water":[]}"#
         );
 
         dispatch(r#"{"Crossings":[[7,51.0403,13.7322]]}"#).unwrap();
@@ -97,21 +149,62 @@ mod tests {
             .iter()
             .find_map(|request| request["effect"].get("Lines"))
             .expect("a fix asks for lines");
-        let area = &request["area"];
-        assert_near(&area["xmin"], 13.5177);
-        assert_near(&area["ymin"], 50.9054);
-        assert_near(&area["xmax"], 13.9467);
-        assert_near(&area["ymax"], 51.1752);
+        assert_corners(
+            &request["area"],
+            STATION_BOX_SOUTH_WEST,
+            STATION_BOX_NORTH_EAST,
+        );
 
         let id = &request["id"];
-        let answered = dispatch(&format!(r#"{{"Lines":{{"id":{id},"lines":["{RAIL}"]}}}}"#));
+        let answered = dispatch(&format!(
+            r#"{{"LinesFromTileSource":{{"id":{id},"lines":["{rail}"]}}}}"#
+        ));
 
         assert!(answered.unwrap().contains(r#"{"Render":null}"#));
         assert!(
             projection().unwrap().ends_with(&format!(
-                r#""lines":[{{"category":"rail","wkb":"{RAIL}"}}],"trace_unwritten":null}}"#
+                r#""lines":[{{"category":"rail","wkb":"{rail}"}}],"water":[]}}"#
             )),
             "the rail answering the request is drawn"
+        );
+
+        let water_request = requests
+            .as_array()
+            .unwrap()
+            .iter()
+            .find_map(|request| request["effect"].get("Water"))
+            .expect("a fix asks for water");
+        let mut fields: Vec<&str> = water_request
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .collect();
+        fields.sort_unstable();
+        assert_eq!(fields, vec!["area", "id"]);
+        assert_corners(
+            &water_request["area"],
+            STATION_BOX_SOUTH_WEST,
+            STATION_BOX_NORTH_EAST,
+        );
+        let water_id = water_request["id"].as_str().expect("an id");
+        assert_ne!(Some(water_id), id.as_str());
+
+        let answered = dispatch(&format!(
+            r#"{{"WaterFromTileSource":{{"id":"{water_id}","water":["{water}"]}}}}"#
+        ));
+
+        assert!(answered.unwrap().contains(r#"{"Render":null}"#));
+        let view: Value = serde_json::from_str(&projection().unwrap()).unwrap();
+        assert_eq!(
+            view["lines"],
+            serde_json::json!([{ "category": "rail", "wkb": rail }]),
+            "the rail stays as it was"
+        );
+        assert_eq!(
+            view["water"].as_array().map(Vec::len),
+            Some(1),
+            "the water answering its request is drawn apart from the lines"
         );
 
         dispatch(r#"{"Position":{"t":"2026-07-26T20:44:05Z","gps":{"lat":51.0493,"lon":13.7322,"alt":null,"acc":5.0,"speed":27.8,"heading":null}}}"#).unwrap();

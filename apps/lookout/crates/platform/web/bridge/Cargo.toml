@@ -14,7 +14,9 @@ platform-core = { workspace = true }
 web-core = { workspace = true }
 
 [dev-dependencies]
+geo-types = { workspace = true }
 serde_json = { workspace = true }
+wkb = { workspace = true }
 
 # geo pulls in rand, whose getrandom builds for wasm32-unknown-unknown only with `js`. A v4
 # uuid draws its randomness in a browser only with uuid's own `js`.

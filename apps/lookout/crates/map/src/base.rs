@@ -1,6 +1,8 @@
 use std::io::Write;
 
 use arrow::array::RecordBatch;
+use geo::unary_union;
+use geo_types::Geometry as Shape;
 use geojson::{Geometry, GeometryValue};
 use medallion::{Country, GEOMETRY, GeoError, Query, QueryError, Root, geometries};
 use medallion_model::{OVERTURE_EXTRACT, WATER_CROSSING_V2};
@@ -47,13 +49,8 @@ struct RailProperties {
     class: Option<String>,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
-struct WaterProperties {
-    #[serde(rename(deserialize = "overture_water_subtype"))]
-    subtype: Option<String>,
-    #[serde(rename(deserialize = "overture_water_class"))]
-    class: Option<String>,
-}
+#[derive(Debug, Serialize)]
+struct Unattributed {}
 
 struct Layer {
     tippecanoe: Tippecanoe,
@@ -84,7 +81,7 @@ const WATER: Layer = Layer {
     theme: "base",
     of_type: "water",
     id: "overture_water_id",
-    described_by: &["overture_water_subtype", "overture_water_class"],
+    described_by: &[],
 };
 
 const CROSSINGS: &str = "water_crossing_v2";
@@ -99,11 +96,40 @@ pub async fn write_base_map(root: &Root, mut to: impl Write) -> Result<BaseWritt
     }
 
     let mut written = BaseWritten::default();
+    let mut water = Vec::new();
     for country in countries {
         written.rail += write_layer::<RailProperties>(root, country, &RAIL, &mut to).await?;
-        written.water += write_layer::<WaterProperties>(root, country, &WATER, &mut to).await?;
+        for batch in &named(root, country, &WATER).await? {
+            water.extend(geometries(batch, GEOMETRY)?);
+        }
+    }
+    for shape in unioned(water) {
+        Feature {
+            tippecanoe: WATER.tippecanoe,
+            geometry: Geometry::new(GeometryValue::from(&shape)),
+            properties: Unattributed {},
+        }
+        .write_line(&mut to)?;
+        written.water += 1;
     }
     Ok(written)
+}
+
+fn unioned(shapes: Vec<Shape<f64>>) -> Vec<Shape<f64>> {
+    let mut polygons = Vec::new();
+    let mut others = Vec::new();
+    for shape in shapes {
+        match shape {
+            Shape::Polygon(polygon) => polygons.push(polygon),
+            Shape::MultiPolygon(parts) => polygons.extend(parts),
+            other => others.push(other),
+        }
+    }
+    unary_union(&polygons)
+        .into_iter()
+        .map(Shape::Polygon)
+        .chain(others)
+        .collect()
 }
 
 async fn write_layer<P>(
@@ -115,6 +141,26 @@ async fn write_layer<P>(
 where
     P: DeserializeOwned + Serialize,
 {
+    let found = named(root, country, layer).await?;
+    for batch in &found {
+        let properties: Vec<P> = serde_arrow::from_record_batch(&without_geometry(batch)?)?;
+        for (geometry, properties) in geometries(batch, GEOMETRY)?.iter().zip(properties) {
+            Feature {
+                tippecanoe: layer.tippecanoe,
+                geometry: Geometry::new(GeometryValue::from(geometry)),
+                properties,
+            }
+            .write_line(&mut to)?;
+        }
+    }
+    Ok(found.iter().map(RecordBatch::num_rows).sum())
+}
+
+async fn named(
+    root: &Root,
+    country: Country,
+    layer: &Layer,
+) -> Result<Vec<RecordBatch>, BaseError> {
     let query = Query::new(root.clone());
     query
         .register_of_country(WATER_CROSSING_V2, CROSSINGS, country)
@@ -143,19 +189,7 @@ where
             found: found_rows,
         });
     }
-
-    for batch in &found {
-        let properties: Vec<P> = serde_arrow::from_record_batch(&without_geometry(batch)?)?;
-        for (geometry, properties) in geometries(batch, GEOMETRY)?.iter().zip(properties) {
-            Feature {
-                tippecanoe: layer.tippecanoe,
-                geometry: Geometry::new(GeometryValue::from(geometry)),
-                properties,
-            }
-            .write_line(&mut to)?;
-        }
-    }
-    Ok(found_rows)
+    Ok(found)
 }
 
 fn named_features(layer: &Layer) -> String {
@@ -185,4 +219,83 @@ fn without_geometry(batch: &RecordBatch) -> Result<RecordBatch, GeoError> {
         .filter(|index| schema.field(*index).name() != GEOMETRY)
         .collect();
     Ok(batch.project(&kept)?)
+}
+
+#[cfg(test)]
+mod tests {
+    use geo::Area;
+    use geo_types::{LineString, Polygon, polygon};
+
+    use super::*;
+
+    fn square(west: f64, south: f64, side: f64) -> Polygon<f64> {
+        polygon![
+            (x: west, y: south),
+            (x: west + side, y: south),
+            (x: west + side, y: south + side),
+            (x: west, y: south + side),
+            (x: west, y: south),
+        ]
+    }
+
+    fn areas(shapes: &[Shape<f64>]) -> Vec<f64> {
+        shapes
+            .iter()
+            .filter_map(|shape| match shape {
+                Shape::Polygon(polygon) => Some(polygon.unsigned_area()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn overlapping_areas_become_one() {
+        let shapes = unioned(vec![
+            Shape::Polygon(square(0.0, 0.0, 2.0)),
+            Shape::Polygon(square(1.0, 0.0, 2.0)),
+        ]);
+
+        assert_eq!(areas(&shapes), vec![6.0]);
+    }
+
+    #[test]
+    fn the_parts_of_a_multipolygon_union_with_the_rest() {
+        let shapes = unioned(vec![
+            Shape::MultiPolygon(vec![square(0.0, 0.0, 2.0), square(10.0, 0.0, 1.0)].into()),
+            Shape::Polygon(square(1.0, 0.0, 2.0)),
+        ]);
+
+        let mut found = areas(&shapes);
+        found.sort_by(f64::total_cmp);
+        assert_eq!(found, vec![1.0, 6.0]);
+    }
+
+    #[test]
+    fn a_hole_survives_the_union() {
+        let clockwise_hole = LineString::from(vec![
+            (1.0, 1.0),
+            (1.0, 2.0),
+            (2.0, 2.0),
+            (2.0, 1.0),
+            (1.0, 1.0),
+        ]);
+        let holed = Polygon::new(
+            square(0.0, 0.0, 4.0).exterior().clone(),
+            vec![clockwise_hole],
+        );
+
+        let shapes = unioned(vec![Shape::Polygon(holed)]);
+
+        assert_eq!(areas(&shapes), vec![15.0]);
+        assert!(
+            matches!(shapes.as_slice(), [Shape::Polygon(polygon)] if polygon.interiors().len() == 1)
+        );
+    }
+
+    #[test]
+    fn a_line_passes_unchanged() {
+        let line = Shape::LineString(LineString::from(vec![(0.0, 0.0), (1.0, 1.0)]));
+
+        assert_eq!(unioned(vec![line.clone()]), vec![line]);
+    }
 }

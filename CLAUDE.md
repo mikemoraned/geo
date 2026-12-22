@@ -33,7 +33,9 @@ for working practice and for the limits of this environment. Current notes:
   trait, not a port
 - [`.claude/memory/test-expectations.md`](.claude/memory/test-expectations.md) — a test writes
   its expected values as literals, never through the code's own constants or helpers, so a
-  mutated constant or a renamed key fails it
+  mutated constant or a renamed key fails it, and names a literal that stands for something,
+  such as a box corner, in a test-local `const`, and writes a geometry from named
+  coordinates rather than embedding its bytes
 - [`.claude/memory/open-source-dependencies.md`](.claude/memory/open-source-dependencies.md) —
   prefer community-governed open-source libraries and formats, such as MapLibre's, over a vendor's
 - [`.claude/memory/testing-limits.md`](.claude/memory/testing-limits.md) — Docker tests
@@ -46,7 +48,7 @@ for working practice and for the limits of this environment. Current notes:
   committed, keeping a slice's decomposition to a plan the user can check, keeping formatting
   out of feature commits, tracing a repeat to its source before
   memoising it, keeping an optimisation only once a measurement justifies it, writing a store
-  migration through the row types and medallion's interfaces, why Claude cannot flash the device,
+  migration through the row types and medallion's interfaces, why Claude cannot flash the device and asks the user to build it,
   keeping shell plain, fitting a workspace build into the free disk, and clearing prose that
   states a rejected design
 
@@ -64,6 +66,10 @@ build uses the one shared ESP-IDF install rather than several gigabytes under ev
 kinds of device build write there, so each runs outside the sandbox. One is the first, which
 installs ESP-IDF. The other is the first to run the `esp-idf-sys` build script after a new pip
 release, since that script upgrades pip in ESP-IDF's Python environment.
+
+Deno's cache, `~/Library/Caches/deno`, is granted read/write, so every worktree shares one copy
+of the packages the JS tests import. Deno writes there whenever it compiles a module or fetches a
+package the cache lacks.
 
 ## Prose: invoke the two writing skills before drafting
 

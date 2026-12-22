@@ -1817,7 +1817,7 @@ checksum = "0c9ea0ac24bc397ab3c98583a3c9ba74fa56b09a4449bbe172b9b1ddb016027a"
 
 [[package]]
 name = "code_version"
-version = "1.0.0-alpha.2"
+version = "1.0.0-alpha.3"
 dependencies = [
  "nutype",
  "thiserror 2.0.18",
@@ -2033,7 +2033,7 @@ dependencies = [
 
 [[package]]
 name = "countries"
-version = "1.0.0-alpha.2"
+version = "1.0.0-alpha.3"
 dependencies = [
  "chrono",
  "geo 0.32.0",
@@ -2121,7 +2121,7 @@ checksum = "61803da095bee82a81bb1a452ecc25d3b2f1416d1897eb86430c6159ef717c17"
 
 [[package]]
 name = "crossings"
-version = "1.0.0-alpha.2"
+version = "1.0.0-alpha.3"
 dependencies = [
  "chrono",
  "clap",
@@ -3237,7 +3237,7 @@ dependencies = [
 
 [[package]]
 name = "doclinks"
-version = "1.0.0-alpha.2"
+version = "1.0.0-alpha.3"
 dependencies = [
  "pulldown-cmark",
  "walkdir",
@@ -3254,7 +3254,7 @@ dependencies = [
 
 [[package]]
 name = "domain"
-version = "1.0.0-alpha.2"
+version = "1.0.0-alpha.3"
 dependencies = [
  "chrono",
  "geo 0.32.0",
@@ -3430,7 +3430,7 @@ dependencies = [
 
 [[package]]
 name = "evaluation"
-version = "1.0.0-alpha.2"
+version = "1.0.0-alpha.3"
 dependencies = [
  "a5",
  "chrono",
@@ -3468,7 +3468,7 @@ dependencies = [
 
 [[package]]
 name = "evaluation-py"
-version = "1.0.0-alpha.2"
+version = "1.0.0-alpha.3"
 dependencies = [
  "arrow 57.3.1",
  "chrono",
@@ -5151,7 +5151,7 @@ dependencies = [
 
 [[package]]
 name = "m5-core"
-version = "1.0.0-alpha.2"
+version = "1.0.0-alpha.3"
 dependencies = [
  "chrono",
  "crux_core",
@@ -5166,7 +5166,7 @@ dependencies = [
 
 [[package]]
 name = "map"
-version = "1.0.0-alpha.2"
+version = "1.0.0-alpha.3"
 dependencies = [
  "arrow 57.3.1",
  "chrono",
@@ -5246,7 +5246,7 @@ checksum = "490cc448043f947bae3cbee9c203358d62dbee0db12107a74be5c30ccfd09771"
 
 [[package]]
 name = "medallion"
-version = "1.0.0-alpha.2"
+version = "1.0.0-alpha.3"
 dependencies = [
  "arrow 57.3.1",
  "chrono",
@@ -5280,7 +5280,7 @@ dependencies = [
 
 [[package]]
 name = "medallion-model"
-version = "1.0.0-alpha.2"
+version = "1.0.0-alpha.3"
 dependencies = [
  "arrow 57.3.1",
  "chrono",
@@ -5304,7 +5304,7 @@ dependencies = [
 
 [[package]]
 name = "medallion-py"
-version = "1.0.0-alpha.2"
+version = "1.0.0-alpha.3"
 dependencies = [
  "arrow 57.3.1",
  "chrono",
@@ -5395,7 +5395,7 @@ dependencies = [
 
 [[package]]
 name = "motis"
-version = "1.0.0-alpha.2"
+version = "1.0.0-alpha.3"
 dependencies = [
  "arrow 57.3.1",
  "chrono",
@@ -6232,7 +6232,7 @@ checksum = "19f132c84eca552bf34cab8ec81f1c1dcc229b811638f9d283dceabe58c5569e"
 
 [[package]]
 name = "platform-core"
-version = "1.0.0-alpha.2"
+version = "1.0.0-alpha.3"
 dependencies = [
  "battery-estimator",
  "bytemuck",
@@ -6240,6 +6240,7 @@ dependencies = [
  "crux_core",
  "domain",
  "geo 0.32.0",
+ "geo-traits",
  "geo-types",
  "predictor",
  "serde",
@@ -6301,7 +6302,7 @@ dependencies = [
 
 [[package]]
 name = "predictor"
-version = "1.0.0-alpha.2"
+version = "1.0.0-alpha.3"
 dependencies = [
  "chrono",
  "domain",
@@ -6573,7 +6574,7 @@ dependencies = [
 
 [[package]]
 name = "py-common"
-version = "1.0.0-alpha.2"
+version = "1.0.0-alpha.3"
 dependencies = [
  "arrow 57.3.1",
  "medallion",
@@ -6890,7 +6891,7 @@ dependencies = [
 
 [[package]]
 name = "recorder"
-version = "1.0.0-alpha.2"
+version = "1.0.0-alpha.3"
 dependencies = [
  "arrow 57.3.1",
  "chrono",
@@ -7091,7 +7092,7 @@ dependencies = [
 
 [[package]]
 name = "rerun-py"
-version = "1.0.0-alpha.2"
+version = "1.0.0-alpha.3"
 dependencies = [
  "chrono",
  "domain",
@@ -8019,7 +8020,7 @@ dependencies = [
 
 [[package]]
 name = "server"
-version = "1.0.0-alpha.2"
+version = "1.0.0-alpha.3"
 dependencies = [
  "askama",
  "askama_web",
@@ -8059,7 +8060,7 @@ dependencies = [
 
 [[package]]
 name = "session-crossings-py"
-version = "1.0.0-alpha.2"
+version = "1.0.0-alpha.3"
 dependencies = [
  "arrow 57.3.1",
  "chrono",
@@ -8076,7 +8077,7 @@ dependencies = [
 
 [[package]]
 name = "session_crossings"
-version = "1.0.0-alpha.2"
+version = "1.0.0-alpha.3"
 dependencies = [
  "chrono",
  "clap",
@@ -8162,7 +8163,7 @@ dependencies = [
 
 [[package]]
 name = "shared"
-version = "1.0.0-alpha.2"
+version = "1.0.0-alpha.3"
 dependencies = [
  "domain",
  "serde",
@@ -8448,7 +8449,7 @@ checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
 
 [[package]]
 name = "summary"
-version = "1.0.0-alpha.2"
+version = "1.0.0-alpha.3"
 dependencies = [
  "clap",
  "medallion",
@@ -8548,7 +8549,7 @@ checksum = "adb6935a6f5c20170eeceb1a3835a49e12e19d792f6dd344ccc76a985ca5a6ca"
 
 [[package]]
 name = "telemetry"
-version = "1.0.0-alpha.2"
+version = "1.0.0-alpha.3"
 dependencies = [
  "redis",
  "serde",
@@ -8575,7 +8576,7 @@ dependencies = [
 
 [[package]]
 name = "test-countries"
-version = "1.0.0-alpha.2"
+version = "1.0.0-alpha.3"
 dependencies = [
  "arrow 57.3.1",
  "chrono",
@@ -8587,7 +8588,7 @@ dependencies = [
 
 [[package]]
 name = "test-passkeys"
-version = "1.0.0-alpha.2"
+version = "1.0.0-alpha.3"
 dependencies = [
  "async-trait",
  "passkey",
@@ -8598,7 +8599,7 @@ dependencies = [
 
 [[package]]
 name = "test-predictor"
-version = "1.0.0-alpha.2"
+version = "1.0.0-alpha.3"
 dependencies = [
  "chrono",
  "predictor",
@@ -8606,7 +8607,7 @@ dependencies = [
 
 [[package]]
 name = "test-redis"
-version = "1.0.0-alpha.2"
+version = "1.0.0-alpha.3"
 dependencies = [
  "backon",
  "redis",
@@ -9152,7 +9153,7 @@ dependencies = [
 
 [[package]]
 name = "transport"
-version = "1.0.0-alpha.2"
+version = "1.0.0-alpha.3"
 dependencies = [
  "arrow 57.3.1",
  "chrono",
@@ -9558,24 +9559,27 @@ dependencies = [
 
 [[package]]
 name = "web-bridge"
-version = "1.0.0-alpha.2"
+version = "1.0.0-alpha.3"
 dependencies = [
  "crux_core",
+ "geo-types",
  "getrandom 0.2.17",
  "platform-core",
  "serde_json",
  "uuid",
  "wasm-bindgen",
  "web-core",
+ "wkb",
 ]
 
 [[package]]
 name = "web-core"
-version = "1.0.0-alpha.2"
+version = "1.0.0-alpha.3"
 dependencies = [
  "chrono",
  "crux_core",
  "domain",
+ "geo-traits",
  "geo-types",
  "platform-core",
  "predictor",
