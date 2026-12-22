@@ -241,8 +241,11 @@ the picture bends the edge too.
 - [x] Densify with `geo`'s `Densify` trait, as `Haversine.densify(&geometry, max_segment_length)`
   - The tests that follow lines through to the view used lines longer than 200 m, which now gain
     points. They use lines under 200 m instead, since densifying has tests of its own.
-- [ ] Watch `/kiosk` with the user over the Firth of Forth, across a tile edge, beside a large
+- [x] Watch `/kiosk` with the user over the Firth of Forth, across a tile edge, beside a large
   lake, and along a long straight rail line
+  - The hatch no longer doubles, over the Firth of Forth or across tile edges. No large lake or
+    long straight rail line came up on the journeys, so densifying rests on its tests and on the
+    measurement under Observations.
 
 #### Wrap-up
 
@@ -297,3 +300,5 @@ the picture bends the edge too.
   | 200 m | 0.40 px | 1,637 (19%) |
   | 500 m | 1.78 px | 496 (6%) |
   | 1,000 m | 4.76 px | not counted |
+- Watching `/kiosk` on 2026-12-22, after the union and densifying, the hatch shows once where
+  Overture's water features overlap, as across the Firth of Forth, and once across tile edges.
