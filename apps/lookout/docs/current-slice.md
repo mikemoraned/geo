@@ -249,7 +249,7 @@ the picture bends the edge too.
 
 #### Wrap-up
 
-- [ ] Add water and the grey rail to "What the picture means" in `docs/web.md`, legend included
+- [x] Add water and the grey rail to "What the picture means" in `docs/web.md`, legend included
 - [ ] Describe `GetWater` beside the lines in "Lines around the fix" in the `platform-core` README
 - [ ] Add the `water` field to "Lines are WKB, named by category" in the `platform/web` README
 - [ ] Replace "reads the `rail` layer alone" in the `map` README
