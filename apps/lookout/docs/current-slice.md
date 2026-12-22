@@ -251,7 +251,8 @@ the picture bends the edge too.
 
 - [x] Add water and the grey rail to "What the picture means" in `docs/web.md`, legend included
 - [x] Describe `GetWater` beside the lines in "Lines around the fix" in the `platform-core` README
-- [ ] Add the `water` field to "Lines are WKB, named by category" in the `platform/web` README
+- [x] Add the `water` field to "Lines are WKB, named by category" in the `platform/web` README
+  - The section is now "Lines and water are WKB", since water is no line and has no category.
 - [ ] Replace "reads the `rail` layer alone" in the `map` README
 - [ ] Run `just test-no-docker` and clippy, and check `/kiosk` and `/live` under `just serve`
 
