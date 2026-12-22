@@ -127,7 +127,9 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
 - [x] Draw water areas in `picture.js` in a group under the rail, clipped at the outer ring, filled
   with a blue cross-hatch pattern and `fill-rule: evenodd`, with no stroke
 - [x] Draw a water feature packed as a line as a blue stroke
-- [ ] Turn `.rail` to grey dashes in `lookout-predictor.js`
+- [x] Turn `.rail` to grey dashes in `lookout-predictor.js`
+  - `#999` rather than the kiosk map's `#555`, which barely shows on the screen's dark green. The
+    width and dashes match the kiosk's.
 - [ ] Snapshot a view with a water area and a water line in `tests-js/picture_test.js`, and update
   the snapshot
 - [ ] Watch `/kiosk` with the user over water near crossings, judging the hatch, the grey, and

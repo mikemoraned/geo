@@ -38,7 +38,7 @@ class LookoutPredictor extends HTMLElement {
         .water .line { fill: none; stroke: #39f; stroke-width: 1.5; }
         .hatch path { stroke: #39f; stroke-width: 1.5; }
         .lines path { fill: none; }
-        .rail { stroke: #3a6; stroke-width: 1.5; stroke-dasharray: 3 2; }
+        .rail { stroke: #999; stroke-width: 1.5; stroke-dasharray: 3 2; }
         .trace { stroke: rgba(204, 255, 221, 0.6); stroke-width: 2; }
         .dot { fill: #7f8; }
         .ring { fill: none; stroke: #7f8; }
