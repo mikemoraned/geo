@@ -126,3 +126,18 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
 - [ ] Add the `water` field to "Lines are WKB, named by category" in the `platform/web` README
 - [ ] Replace "reads the `rail` layer alone" in the `map` README
 - [ ] Run `just test-no-docker` and clippy, and check `/kiosk` and `/live` under `just serve`
+
+### Observations
+
+- The `water` layer at zoom level 12 in `static/map.pmtiles` holds water in 9,765 of the file's
+  11,684 tiles. Counted per tile, as `tippecanoe` cuts a feature at each tile's edge:
+
+  | Geometry | Pieces |
+  | --- | --- |
+  | `POLYGON` | 9,255 |
+  | `MULTIPOLYGON` | 993 |
+  | `LINESTRING` | 4,402 |
+  | `MULTILINESTRING` | 299 |
+
+  About 70% are areas and 30% are lines, so the picture draws both. The `rail` layer holds 16,056
+  `LINESTRING` and 370 `MULTILINESTRING` pieces at the same zoom level.
