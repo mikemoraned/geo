@@ -1,6 +1,7 @@
 use domain::{Bbox, BboxError};
 use geo::{Destination, Haversine};
-use geo_types::{LineString, Point};
+use geo_traits::to_geo::ToGeoGeometry;
+use geo_types::{Geometry, LineString, Point};
 use serde::{Deserialize, Serialize};
 use serde_with::base64::Base64;
 use serde_with::serde_as;
@@ -13,13 +14,24 @@ use crate::app::Change;
 const REACH_IN_RADII: f64 = 3.0;
 const AHEAD_IN_RADII: f64 = 2.0;
 
+#[derive(Debug, thiserror::Error)]
+pub enum RefusedWkb {
+    #[error(transparent)]
+    Unreadable(#[from] WkbError),
+    #[error("a polygon's exterior must run anticlockwise and its holes clockwise")]
+    LeftHanded,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "Encoded", into = "Encoded")]
 pub struct Wkb(Vec<u8>);
 
 impl Wkb {
-    pub fn new(bytes: Vec<u8>) -> Result<Self, WkbError> {
-        wkb::reader::read_wkb(&bytes)?;
+    pub fn new(bytes: Vec<u8>) -> Result<Self, RefusedWkb> {
+        let geometry = wkb::reader::read_wkb(&bytes)?.to_geometry();
+        if !right_handed(&geometry) {
+            return Err(RefusedWkb::LeftHanded);
+        }
         Ok(Self(bytes))
     }
 
@@ -35,11 +47,15 @@ impl Wkb {
 struct Encoded(#[serde_as(as = "Base64")] Vec<u8>);
 
 impl TryFrom<Encoded> for Wkb {
-    type Error = WkbError;
+    type Error = RefusedWkb;
 
-    fn try_from(Encoded(bytes): Encoded) -> Result<Self, WkbError> {
+    fn try_from(Encoded(bytes): Encoded) -> Result<Self, RefusedWkb> {
         Self::new(bytes)
     }
+}
+
+fn right_handed(_geometry: &Geometry<f64>) -> bool {
+    true
 }
 
 impl From<Wkb> for Encoded {

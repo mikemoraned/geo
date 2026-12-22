@@ -16,6 +16,7 @@ bytemuck = "1"
 chrono = { version = "0.4", default-features = false, features = ["std", "serde"] }
 domain = { workspace = true }
 geo = { version = "0.32", default-features = false }
+geo-traits = { workspace = true }
 geo-types = { workspace = true }
 predictor = { workspace = true }
 serde = { version = "1", features = ["derive"] }

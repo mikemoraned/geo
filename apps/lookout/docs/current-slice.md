@@ -167,8 +167,10 @@ the picture bends the edge too.
 - [x] Reverse each ring in `tiles.js` as it decodes a polygon, so the water it hands the core
   winds exteriors anticlockwise and holes clockwise. The grouping of a `MULTIPOLYGON`'s rings
   still reads the winding in tile coordinates, before the reversal
-- [ ] Stub a check in `platform-core` that a water polygon winds as the core expects, accepting
+- [x] Stub a check in `platform-core` that a water polygon winds as the core expects, accepting
   every polygon
+  - The check sits in `Wkb::new`, where the core already refuses unreadable WKB, so it covers
+    every polygon a shell sends, not only water. A refusal is a `RefusedWkb::LeftHanded`.
 - [ ] Test that the core refuses an `Event::Water` holding a polygon with a clockwise exterior or
   an anticlockwise hole, and accepts one wound as RFC 7946 sets out
 - [ ] Refuse such an event, as the core refuses unreadable WKB

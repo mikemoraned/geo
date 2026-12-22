@@ -1865,6 +1865,7 @@ dependencies = [
  "crux_core",
  "domain",
  "geo",
+ "geo-traits",
  "geo-types",
  "predictor",
  "serde",
