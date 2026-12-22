@@ -1,5 +1,6 @@
 pub mod app;
 pub mod battery;
+mod densify;
 pub mod lines;
 pub mod notice;
 pub mod pointset;

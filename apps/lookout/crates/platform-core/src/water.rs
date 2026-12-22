@@ -2,6 +2,7 @@ use geo::orient::{Direction, Orient};
 use geo::unary_union;
 use geo_types::{Geometry, LineString, MultiPolygon, Polygon};
 
+use crate::densify::densified;
 use crate::lines::TileWkb;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -24,7 +25,8 @@ impl Water {
             .into_iter()
             .map(|area| area.orient(Direction::Default))
             .collect();
-        water.areas = unary_union(&right_handed);
+        water.areas = densified(unary_union(&right_handed));
+        water.lines = water.lines.into_iter().map(densified).collect();
         water
     }
 

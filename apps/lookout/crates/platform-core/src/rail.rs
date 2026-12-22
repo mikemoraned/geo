@@ -1,5 +1,6 @@
 use geo_types::{Geometry, LineString};
 
+use crate::densify::densified;
 use crate::lines::TileWkb;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -13,6 +14,7 @@ impl Rail {
             lines: tiles
                 .into_iter()
                 .flat_map(|tile| lines_of(tile.into_geometry()))
+                .map(densified)
                 .collect(),
         }
     }

@@ -232,7 +232,10 @@ the picture bends the edge too.
   densifying grows the largest box's water and rail WKB, measured along the kiosk journeys
   - 200 m (2026-12-22), from the measurement under Observations. Its worst error stays below half
     a pixel, for a fifth more points.
-- [ ] Stub densifying the unioned water and the rail in `platform-core`, returning each as it came
+- [x] Stub densifying the unioned water and the rail in `platform-core`, returning each as it came
+  - The rail first became a `Rail` of decoded lines, as the water is a `Water`, so the core can
+    densify it. Writing WKB became infallible on the way, and the view dropped `trace_unwritten`
+    and `water_unwritten`. Water densifies after the union, so the union never sees the points.
 - [ ] Test that a long edge of a water area, of a water line, and of a rail line gains points no
   further apart than the maximum, and that its ends stay where they were
 - [ ] Densify with `geo`'s `Densify` trait, as `Haversine.densify(&geometry, max_segment_length)`
