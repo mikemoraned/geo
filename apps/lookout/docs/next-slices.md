@@ -690,10 +690,17 @@ since each needs a major version or a dependent's upgrade:
   and 0.13 hold it, through geo 0.31 in SedonaDB and geo 0.32 in the workspace. rstar 0.14 is on
   heapless 0.9.4. `Cargo.lock` also holds rstar 0.8 to 0.11, with heapless 0.6.1 and 0.7.17, which
   no build compiles.
-- **css-what 6.2.2** (GHSA-2xp8-p559-r942, GHSA-4x64-245j-54h4, GHSA-9j36-46c5-8qff), fixed in
-  8.1. css-select 5.2.2 holds it, through linkedom 0.18.12 in the Deno snapshot tests.
+- **domutils 3.2.2** (six advisories, among them GHSA-42h4-gpjh-8xhf and GHSA-67qx-9g9r-35qr),
+  fixed in 4.1. htmlparser2 10.1.0 holds it, through linkedom 0.18.15 in the Deno snapshot tests.
+  linkedom 0.18.15 moved css-select to 7.0.0, which cleared the css-what advisories.
 - **The unmaintained crates** with no fixed release, such as chrono, bincode, and paste. Each needs
   a replacement, or a reason to keep it written into the audit's configuration.
+
+On the same date the compatible upgrades held rustls at 0.23.46. rustls 0.23.48 deprecates its
+*ring* provider, which lacks post-quantum algorithms, and the server, recorder, and motis binaries
+install that provider. ureq 3.6 needs the later rustls, so `Cargo.lock` also holds ureq, which
+libduckdb-sys pulls in, at 3.3.0. Releasing both holds means moving those binaries to the aws-lc-rs
+provider.
 
 pyo3, quick-xml, and heapless all move with SedonaDB and the arrow and geo generations, so this
 slice follows that one or joins it.
