@@ -2,12 +2,38 @@ import { assertSnapshot } from "@std/testing/snapshot";
 import { parseHTML } from "linkedom";
 import { format, plugins } from "pretty-format";
 import { picture } from "/picture.js";
+import { WKBWriter } from "/vendor/loaders-gl-wkt-4.5.4.js";
 
-const RAIL = "AQIAAAACAAAA9ihcj8J1K0CF61G4HoVJQHsUrkfheitAZmZmZmaGSUA=";
-const TRACE = "AQIAAAACAAAALUMc6+J2K0A/xty1hIRJQC1DHOviditAsAPnjCiFSUA=";
-const WATER_AREA_WITH_A_HOLE =
-  "AQMAAAACAAAABQAAAPYoXI/CdStAhetRuB6FSUB7FK5H4XorQIXrUbgehUlAexSuR+F6K0BmZmZmZoZJQPYoXI/CdStAZmZmZmaGSUD2KFyPwnUrQIXrUbgehUlABQAAACuHFtnOdytAEoPAyqGFSUArhxbZzncrQNnO91PjhUlARrbz/dR4K0DZzvdT44VJQEa28/3UeCtAEoPAyqGFSUArhxbZzncrQBKDwMqhhUlA";
-const WATER_LINE = "AQIAAAADAAAAcT0K16NwK0AUrkfheoRJQDMzMzMzcytATDeJQWCFSUCLbOf7qXErQGZmZmZmhklA";
+const RAIL_BY_THE_STATION = [[13.73, 51.04], [13.74, 51.05]];
+const TRACE_UP_TO_THE_STATION = [[13.7322, 51.0353], [13.7322, 51.0403]];
+const ANTICLOCKWISE_SQUARE = [
+  [13.73, 51.04],
+  [13.74, 51.04],
+  [13.74, 51.05],
+  [13.73, 51.05],
+  [13.73, 51.04],
+];
+const CLOCKWISE_HOLE = [
+  [13.734, 51.044],
+  [13.734, 51.046],
+  [13.736, 51.046],
+  [13.736, 51.044],
+  [13.734, 51.044],
+];
+const STREAM_WEST_OF_THE_STATION = [[13.72, 51.035], [13.725, 51.042], [13.722, 51.05]];
+
+function wkb(geometry) {
+  const bytes = new Uint8Array(WKBWriter.encodeSync(geometry));
+  return btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""));
+}
+
+const RAIL = wkb({ type: "LineString", coordinates: RAIL_BY_THE_STATION });
+const TRACE = wkb({ type: "LineString", coordinates: TRACE_UP_TO_THE_STATION });
+const WATER_AREA_WITH_A_HOLE = wkb({
+  type: "Polygon",
+  coordinates: [ANTICLOCKWISE_SQUARE, CLOCKWISE_HOLE],
+});
+const WATER_LINE = wkb({ type: "LineString", coordinates: STREAM_WEST_OF_THE_STATION });
 
 function drawn(view) {
   const { document } = parseHTML("<!doctype html><html><body><svg></svg></body></html>");
