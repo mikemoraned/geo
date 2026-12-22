@@ -53,8 +53,8 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
   2026-12-22). Deno maps the page's `/vendor/` imports through an import map, and imports npm
   packages with no `node_modules`. pretty-format prints the markup as quarterly-clock's Vitest
   snapshots are printed, and `deno test -- --update` rewrites a snapshot. It beats Vitest, which
-  needs `npm install` before any test run. The survey is
-  [2026-12-21-svg-snapshots.md](2026-12-21-svg-snapshots.md).
+  needs `npm install` before any test run. The survey's lasting findings are in
+  [web.md](web.md#the-picture-is-tested-by-its-markup) and the server's README.
 - **`just test-no-docker` runs the snapshot tests of the picture** (decided 2026-12-22). Their
   runner then becomes a prerequisite of every test run. It beats a recipe of their own, which a
   run of the tests would skip.
@@ -165,8 +165,8 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
 
 - [x] Survey what renders the element's SVG outside a browser: a DOM library under Node, such as
   linkedom, happy-dom, or jsdom, or a headless browser such as Playwright. Note what each adds to a
-  page with no build step, and whether it runs in the sandbox.
-  [2026-12-21-svg-snapshots.md](2026-12-21-svg-snapshots.md) holds the survey.
+  page with no build step, and whether it runs in the sandbox. The survey was folded into the docs
+  and deleted, as Wrap-up asks.
 - [x] Decide with the user whether to adopt snapshots, where they live, and how one is updated.
   They live in `crates/server/tests-js/`, with their snapshots in its `__snapshots__/`, where the
   server serves nothing and cargo looks for nothing
@@ -181,11 +181,12 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
 
 #### Wrap-up
 
-- [ ] Describe the three animations in "What the picture means" in `docs/web.md`, and replace its
+- [x] Describe the three animations in "What the picture means" in `docs/web.md`, and replace its
   canvas sentences with SVG. The canvas sentence went with the SVG port.
-- [ ] Replace "The transitions between states stay in the core" in the `platform-core` README with
+- [x] Replace "The transitions between states stay in the core" in the `platform-core` README with
   how a shell receives notices
 - [x] Replace "the canvas draws a position" in the `platform/web` README
-- [ ] Fold what still holds of [2026-12-21-svg-snapshots.md](2026-12-21-svg-snapshots.md) into
-  `docs/web.md` and the server's README, then delete it
+- [x] Fold what still holds of `2026-12-21-svg-snapshots.md` into
+  `docs/web.md` and the server's README, then delete it. Its link is now plain text, since
+  doclinks fails a link to a deleted file.
 - [ ] Run `just test-no-docker` and clippy, and check `/kiosk` and `/live` under `just serve`

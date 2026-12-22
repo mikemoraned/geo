@@ -78,7 +78,20 @@ The map holds only the rail a water crossing lies on, so track far from water is
 
 Each crossing's state, as the core tracks it, decides what is drawn around its dot. A crossing
 the core alerts on has a dashed ring, and a crossing being passed has a solid ring. A crossing
-that is neither has its dot alone.
+that is neither has its dot alone. The dashes of an alerted crossing's ring turn, one dash and gap
+every half second, to show the alert is live.
+
+Three changes of state also play an animation, each lasting 0.8 seconds of wall-clock time:
+
+- **Alerted.** A green band closes in from beyond the frame onto the half-way ring, fading in.
+- **Passed.** A green disc grows from the centre dot to fill the frame, fading out.
+- **Missed.** The disc of a pass, in red. A crossing is missed when its alert is withdrawn, or when
+  it goes out of reach while alerted.
+
+Every animation is centred on us rather than on its crossing. A crossing moves across the picture
+while its animation plays, so an animation anchored to it would end away from it. Animations can
+overlap, and the fades soften the overlap. Beginning a new journey on `/kiosk` stops every
+animation still playing.
 
 The centre dot has one size, so the space around it goes to the crossings nearest us. The speed
 is written beneath the picture. The core measures in metres a second, which is what a distance
@@ -87,6 +100,22 @@ divided by a time comes out in, and a page shows km/h, which is how a train's sp
 The screen shows what the core believes rather than what the browser could say for itself: the
 clock is the latest instant anything reported, and the speed is the one the arrivals were worked
 out at.
+
+## The picture is tested by its markup
+
+The drawing lives in a module of its own, which draws a view into an SVG element with no wasm
+loaded. Snapshot tests draw it for fixed views and compare the resulting markup. One view has no
+fix yet. The other has the rail, the trace, and a crossing in each state.
+
+A snapshot catches a changed shape, class, or position. It does not catch a mistake in the
+element's CSS, such as a wrong colour or a dash pattern that does not render. Only a rendered image
+shows those.
+
+Each coordinate is rounded to two decimal places. The ECMAScript specification leaves the precision
+of `Math.sin` and `Math.cos` to the engine
+([ECMAScript `Math.sin`](https://tc39.es/ecma262/#sec-math.sin)), so unrounded digits can differ
+between engine versions. Rounding keeps a snapshot stable across them, and moves no point by more
+than a hundredth of a pixel.
 
 ## The pages differ only in what they feed it
 

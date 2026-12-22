@@ -46,8 +46,26 @@ each crossing's state: out of reach, a candidate, alerted on, or passed.
 [The predictor's README](../predictor/README.md#each-crossing-has-a-state) sets out each state and
 how a crossing moves between them.
 
-A view reads a crossing's state and the pass radius through the model. The transitions between
-states stay in the core, since a view shows only where each crossing is now.
+A view reads a crossing's state and the pass radius through the model. It shows only where each
+crossing is now, so a change of state reaches a shell as a notice instead.
+
+## A change of state worth showing is a notice
+
+After a round in which a crossing changes state in a way worth showing, the core sends a `Notify`
+effect beside `Render`. `Notify` holds one notice per crossing that changed: its position and one of
+three kinds.
+
+- **`Alerted`**: the crossing entered the alerted state, from any other.
+- **`Passed`**: an alerted crossing was passed.
+- **`Missed`**: an alerted crossing went back to a candidate, or out of reach.
+
+No other transition makes a notice, so a candidate appearing or vanishing sends none. If a crossing
+changes state twice in one round, its notice names the last change. A round with no notice sends no
+`Notify`.
+
+A notice carries the position because a missed crossing can leave the view, and the shell then has
+no other record of where it was. Only a shell whose `draws_notices()` is true gets notices. The
+board's shell draws none, so its core never scans the set in flash for their positions.
 
 ## A core with no crossings has no predictor
 
