@@ -9569,6 +9569,7 @@ dependencies = [
  "uuid",
  "wasm-bindgen",
  "web-core",
+ "wkb",
 ]
 
 [[package]]

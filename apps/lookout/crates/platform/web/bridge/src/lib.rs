@@ -39,13 +39,40 @@ fn projection() -> Result<String, String> {
 
 #[cfg(test)]
 mod tests {
-    use geo_types::{Coord, Point};
+    use geo_types::{Coord, LineString, Point, Polygon};
+    use platform_core::lines::Wkb;
     use serde_json::Value;
+    use wkb::writer::WriteOptions;
 
     use super::*;
 
-    const RAIL: &str = "AQIAAAACAAAA9ihcj8J1K0CF61G4HoVJQHsUrkfheitAZmZmZmaGSUA=";
-    const WATER: &str = "AQMAAAABAAAABQAAAPYoXI/CdStAhetRuB6FSUB7FK5H4XorQIXrUbgehUlAexSuR+F6K0BmZmZmZoZJQPYoXI/CdStAZmZmZmaGSUD2KFyPwnUrQIXrUbgehUlA";
+    const RAIL_BY_THE_STATION: [(f64, f64); 2] = [(13.73, 51.04), (13.74, 51.05)];
+    const ANTICLOCKWISE_SQUARE: [(f64, f64); 5] = [
+        (13.73, 51.04),
+        (13.74, 51.04),
+        (13.74, 51.05),
+        (13.73, 51.05),
+        (13.73, 51.04),
+    ];
+
+    fn base64(wkb: &Wkb) -> String {
+        serde_json::to_value(wkb)
+            .unwrap()
+            .as_str()
+            .expect("WKB goes out as a base64 string")
+            .to_string()
+    }
+
+    fn rail_by_the_station() -> String {
+        base64(&Wkb::of_line(&LineString::from(RAIL_BY_THE_STATION.to_vec())).unwrap())
+    }
+
+    fn water_by_the_station() -> String {
+        let square = Polygon::new(LineString::from(ANTICLOCKWISE_SQUARE.to_vec()), vec![]);
+        let mut bytes = Vec::new();
+        wkb::writer::write_polygon(&mut bytes, &square, &WriteOptions::default()).unwrap();
+        base64(&Wkb::new(bytes).unwrap())
+    }
 
     const STATION_BOX_SOUTH_WEST: Point<f64> = Point(Coord {
         x: 13.5177,
@@ -73,6 +100,9 @@ mod tests {
 
     #[test]
     fn a_page_is_asked_for_crossings_and_lines_and_answers_with_them() {
+        let rail = rail_by_the_station();
+        let water = water_by_the_station();
+
         assert_eq!(
             projection().unwrap(),
             r#"{"now":null,"crossings":0,"radius_metres":0.0,"pass_radius_metres":0.0,"here":null,"predicted":[],"lines":[],"water":[],"trace_unwritten":null}"#
@@ -122,12 +152,12 @@ mod tests {
         );
 
         let id = &request["id"];
-        let answered = dispatch(&format!(r#"{{"Lines":{{"id":{id},"lines":["{RAIL}"]}}}}"#));
+        let answered = dispatch(&format!(r#"{{"Lines":{{"id":{id},"lines":["{rail}"]}}}}"#));
 
         assert!(answered.unwrap().contains(r#"{"Render":null}"#));
         assert!(
             projection().unwrap().ends_with(&format!(
-                r#""lines":[{{"category":"rail","wkb":"{RAIL}"}}],"water":[],"trace_unwritten":null}}"#
+                r#""lines":[{{"category":"rail","wkb":"{rail}"}}],"water":[],"trace_unwritten":null}}"#
             )),
             "the rail answering the request is drawn"
         );
@@ -154,13 +184,13 @@ mod tests {
         assert_ne!(Some(water_id), id.as_str());
 
         let answered = dispatch(&format!(
-            r#"{{"Water":{{"id":"{water_id}","water":["{WATER}"]}}}}"#
+            r#"{{"Water":{{"id":"{water_id}","water":["{water}"]}}}}"#
         ));
 
         assert!(answered.unwrap().contains(r#"{"Render":null}"#));
         assert!(
             projection().unwrap().ends_with(&format!(
-                r#""lines":[{{"category":"rail","wkb":"{RAIL}"}}],"water":["{WATER}"],"trace_unwritten":null}}"#
+                r#""lines":[{{"category":"rail","wkb":"{rail}"}}],"water":["{water}"],"trace_unwritten":null}}"#
             )),
             "the water answering its request is drawn apart from the lines"
         );
