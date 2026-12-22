@@ -162,7 +162,7 @@ the picture bends the edge too.
     as GeoParquet recommends: all 3,149,379 exteriors in the five extracts run anticlockwise, and
     all 213,579 holes clockwise. The union adds noise of about 10⁻¹⁰ degrees to each coordinate,
     so the base map test compares coordinates to 6 decimal places.
-- [ ] Repack with `just gold-pack-map`, copy with `just kiosk-map`, and update the map README's
+- [x] Repack with `just gold-pack-map`, copy with `just kiosk-map`, and update the map README's
   size table and layer table
 - [ ] Reverse each ring in `tiles.js` as it decodes a polygon, so the water it hands the core
   winds exteriors anticlockwise and holes clockwise. The grouping of a `MULTIPOLYGON`'s rings

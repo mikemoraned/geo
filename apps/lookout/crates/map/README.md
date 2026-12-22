@@ -19,7 +19,7 @@ just kiosk-map                                             # copy the adopted ve
 | `route` | one line per session | 0–12 | `session`, `crossings`, `samples_zoom`, `min_lon`, `min_lat`, `max_lon`, `max_lat` |
 | `samples` | one point per sample | 6 only | `session`, `seq`, `t`, `lat`, `lon`, `alt`, `acc`, `speed`, `heading` |
 | `rail` | each rail segment a crossing names | 7–12 | `class` |
-| `water` | each water feature a crossing names | 7–12 | `subtype`, `class` |
+| `water` | the union of the water areas the crossings name, and each water line they name | 7–12 | none |
 
 A reader lists the sessions from `route` at the file's lowest zoom level, then reads a session's
 samples from the `samples` tiles covering its bounding box at `samples_zoom`. A sample's values
@@ -43,6 +43,13 @@ derived from. `pack_map` joins each country's crossings to that extract's segmen
 both ids, so a feature is read from the extract its crossing came from. A crossing naming a
 feature its extract lacks stops the pack.
 
+Overture's water areas overlap, and neighbouring countries' extracts can hold the same feature.
+`pack_map` therefore merges every country's named water areas into one set of polygons with
+[`geo`'s `unary_union`](https://docs.rs/geo/0.32.0/geo/algorithm/bool_ops/fn.unary_union.html), and
+writes each polygon as a feature of its own. A water line passes unchanged. A merged polygon stands
+for many features, so the layer carries no attributes. The union moves each coordinate by about
+10⁻¹⁰ degrees, far below the tile grid.
+
 ## How the file is made
 
 `pack_map` writes the features as newline-delimited GeoJSON, each with its layer and zoom range in
@@ -54,14 +61,14 @@ them into an MVT PMTiles file in a temporary directory, keeping every feature at
 
 ## Size
 
-Over five sessions, 5,923 rail segments, and 5,329 water features, the file is 13.9 MB at maximum
-zoom level 12. Each further zoom level adds about 60%. A client fetches single tiles through range
-requests, so the total costs only the copy committed to git:
+Over five sessions, 5,920 rail segments, and 4,779 water areas and lines, the file is 12.8 MB at
+maximum zoom level 12. Each further zoom level adds about 60%. A client fetches single tiles
+through range requests, so the total costs only the copy committed to git:
 
 | Zoom level | Tiles | Median tile | Largest tile |
 | --- | --- | --- | --- |
 | 0–5 | 13 | 0.4 KB | 0.8 KB |
 | 6 | 2 | 66.2 KB | 107.6 KB |
-| 7 | 39 | 11.5 KB | 31.8 KB |
-| 9 | 403 | 2.6 KB | 52.6 KB |
+| 7 | 39 | 11.2 KB | 29.5 KB |
+| 9 | 403 | 2.4 KB | 52.6 KB |
 | 12 | 11,684 | 0.2 KB | 54.5 KB |
