@@ -176,7 +176,7 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
   a crossing in each state
 - [x] If adopted, add a recipe that runs the snapshots, and include it in `just test-no-docker`
 
-- [ ] Add the packages in `tests-js/deno.json` to `just outdated` through `deno outdated`, and to
+- [x] Add the packages in `tests-js/deno.json` to `just outdated` through `deno outdated`, and to
   `just audit` through `deno audit`, and name them in `.claude/rules/lookout-upgrades.md`
 
 #### Wrap-up

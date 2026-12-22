@@ -15,7 +15,9 @@ prerequisites:
     rustup target add wasm32-unknown-unknown
     brew install duckdb proj jq tippecanoe deno
 
-# Report every pinned version with a newer release: crates, uv projects, SedonaDB, and the ESP toolchain.
+tests_js_dir := "crates/server/tests-js"
+
+# Report every pinned version with a newer release: crates, uv projects, Deno packages, SedonaDB, and the ESP toolchain.
 outdated:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -31,6 +33,8 @@ outdated:
             echo "## uv project $(dirname "$pyproject")"
             uv tree --quiet --directory "$(dirname "$pyproject")" --outdated --depth 1 | grep 'latest:' || echo "up to date"
         done
+    echo "## Deno packages in {{tests_js_dir}}"
+    (cd {{tests_js_dir}} && NO_COLOR=1 deno outdated)
     echo "## SedonaDB"
     echo "pinned: $(grep -o 'apache-sedona-db-[0-9.]*"' Cargo.toml | head -1 | tr -d '"')"
     echo "newest: $(newest_release https://github.com/apache/sedona-db apache-sedona-db-)"
@@ -154,7 +158,7 @@ test-doc:
 
 # The snapshot tests of the browser's picture. `just test-js --update` rewrites the snapshots.
 test-js *args:
-    cd crates/server/tests-js && deno test --allow-read --allow-write=__snapshots__ --allow-env=NODE_ENV -- {{args}}
+    cd {{tests_js_dir}} && deno test --allow-read --allow-write=__snapshots__ --allow-env=NODE_ENV -- {{args}}
 
 # The Python tests. Each extension rebuilds when a rust crate it wraps changes.
 test-python:
@@ -164,9 +168,13 @@ test-python:
     uv run --directory crates/evaluation-py pytest -q
     uv run --directory notebooks/water_crossings pytest -q
 
-# Check every crate in Cargo.lock against the RustSec advisory database.
+# Check every crate in Cargo.lock against the RustSec advisory database, and every Deno package against npm's.
 audit:
-    cargo audit
+    #!/usr/bin/env bash
+    status=0
+    cargo audit || status=1
+    (cd {{tests_js_dir}} && NO_COLOR=1 deno audit) || status=1
+    exit $status
 
 flagged_update_args := '''
     [.vulnerabilities.list[], .warnings[][]]
@@ -177,10 +185,11 @@ flagged_update_args := '''
     | .[]
 '''
 
-# Update each crate the audit flags to its newest compatible release, then list what still needs a bigger move.
+# Update each crate and Deno package the audit flags to its newest compatible release, then list what still needs a bigger move.
 audit-update:
     CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow cargo update $(cargo audit --json | jq -r '{{ flagged_update_args }}')
-    cargo audit
+    -cd {{tests_js_dir}} && deno audit --fix
+    just audit
 
 # Mutation-test the Rust this branch changes from origin/main. Extra arguments go to cargo-mutants.
 mutants-on-diff *args:
