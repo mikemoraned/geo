@@ -207,7 +207,7 @@ the picture bends the edge too.
   - Done beside the refusal, since the core refuses the reversed rings, and the page would
     otherwise lose its water. All 13,068 exteriors decoded from the map run clockwise, and all
     11,197 holes anticlockwise.
-- [ ] Rename `Event::Lines` to `Event::LinesFromTileSource`, carrying `TileWkb` as the water
+- [x] Rename `Event::Lines` to `Event::LinesFromTileSource`, carrying `TileWkb` as the water
   does, and dispatch it from `lookout-predictor.js`
 - [ ] Stub a `Water` in `platform-core/src/water.rs`, holding areas and lines, which
   `Water::from_tiles` builds from `TileWkb` as they came. The water `Nearby` holds it,

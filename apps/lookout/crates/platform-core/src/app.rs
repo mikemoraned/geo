@@ -178,7 +178,7 @@ pub enum Event {
     Sentence(Sentence),
     Position(Sample<f64>),
     Battery(u16),
-    Lines { id: RequestId, lines: Vec<Wkb> },
+    LinesFromTileSource { id: RequestId, lines: Vec<TileWkb> },
     WaterFromTileSource { id: RequestId, water: Vec<TileWkb> },
 }
 
@@ -351,7 +351,9 @@ impl<S: Shell> App for Lookout<S> {
                 Ok(sample) => self.observe(Observed::Sampled(sample), model),
                 Err(_) => Change::Unchanged,
             },
-            Event::Lines { id, lines } => model.rail.received(id, lines),
+            Event::LinesFromTileSource { id, lines } => model
+                .rail
+                .received(id, lines.into_iter().map(Wkb::from).collect()),
             Event::WaterFromTileSource { id, water } => model
                 .water
                 .received(id, water.into_iter().map(Wkb::from).collect()),
@@ -1122,18 +1124,18 @@ mod tests {
     #[test]
     fn lines_arrive_from_a_shell_as_wkb_in_base64() {
         let event: Event = serde_json::from_str(
-            r#"{"Lines":{"id":"6ba7b810-9dad-51d1-80b4-00c04fd430c8","lines":["AQIAAAACAAAA9ihcj8J1K0CF61G4HoVJQHsUrkfheitAZmZmZmaGSUA="]}}"#,
+            r#"{"LinesFromTileSource":{"id":"6ba7b810-9dad-51d1-80b4-00c04fd430c8","lines":["AQIAAAACAAAA9ihcj8J1K0CF61G4HoVJQHsUrkfheitAZmZmZmaGSUA="]}}"#,
         )
         .expect("an event this core knows");
 
-        let Event::Lines { id, lines } = event else {
+        let Event::LinesFromTileSource { id, lines } = event else {
             panic!("lines, not {event:?}");
         };
         assert_eq!(
             serde_json::to_string(&id).expect("serialize"),
             r#""6ba7b810-9dad-51d1-80b4-00c04fd430c8""#
         );
-        assert_eq!(lines, vec![rail_by_the_station()]);
+        assert_eq!(lines, vec![tile_rail_by_the_station()]);
     }
 
     #[test]
@@ -1209,9 +1211,9 @@ mod tests {
         let request = asked(&core.process_event(reported(instant(), at_the_station())))
             .expect("a request for lines");
 
-        let effects = core.process_event(Event::Lines {
+        let effects = core.process_event(Event::LinesFromTileSource {
             id: request.id,
-            lines: vec![rail_by_the_station()],
+            lines: vec![tile_rail_by_the_station()],
         });
 
         assert_eq!(core.view().lines, vec![rail_by_the_station()]);
@@ -1228,9 +1230,9 @@ mod tests {
             metres_north_of_the_station(6_000.0),
         ));
 
-        let effects = core.process_event(Event::Lines {
+        let effects = core.process_event(Event::LinesFromTileSource {
             id: earlier.id,
-            lines: vec![rail_by_the_station()],
+            lines: vec![tile_rail_by_the_station()],
         });
 
         assert!(core.view().lines.is_empty());
@@ -1242,9 +1244,9 @@ mod tests {
         let core = drawing();
         let request = asked(&core.process_event(reported(instant(), at_the_station())))
             .expect("a request for lines");
-        core.process_event(Event::Lines {
+        core.process_event(Event::LinesFromTileSource {
             id: request.id,
-            lines: vec![rail_by_the_station()],
+            lines: vec![tile_rail_by_the_station()],
         });
 
         core.process_event(Event::Reset);
@@ -1262,9 +1264,9 @@ mod tests {
         core.process_event(Event::Reset);
         core.process_event(reported(instant(), at_the_station()));
 
-        let effects = core.process_event(Event::Lines {
+        let effects = core.process_event(Event::LinesFromTileSource {
             id: before.id,
-            lines: vec![rail_by_the_station()],
+            lines: vec![tile_rail_by_the_station()],
         });
 
         assert!(core.view().lines.is_empty());

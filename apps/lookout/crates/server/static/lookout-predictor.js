@@ -89,7 +89,9 @@ class LookoutPredictor extends HTMLElement {
   async #fetchRail({ id, area }) {
     this.#rail?.abort();
     this.#rail = new AbortController();
-    await this.#fetchLayer("rail", area, this.#rail, (lines) => ({ Lines: { id, lines } }));
+    await this.#fetchLayer("rail", area, this.#rail, (lines) => ({
+      LinesFromTileSource: { id, lines },
+    }));
   }
 
   async #fetchWater({ id, area }) {

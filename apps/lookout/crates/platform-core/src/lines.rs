@@ -270,6 +270,13 @@ pub(crate) mod fixtures {
             .to_string()
     }
 
+    pub(crate) fn tile_rail_by_the_station() -> TileWkb {
+        TileWkb::new(written(
+            LineString::from(RAIL_BY_THE_STATION.to_vec()).into(),
+        ))
+        .expect("a line")
+    }
+
     pub(crate) fn rail_by_the_station() -> Wkb {
         Wkb::of_line(&LineString::from(RAIL_BY_THE_STATION.to_vec())).expect("a line writes")
     }

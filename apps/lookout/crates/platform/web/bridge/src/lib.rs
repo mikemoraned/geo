@@ -156,7 +156,9 @@ mod tests {
         );
 
         let id = &request["id"];
-        let answered = dispatch(&format!(r#"{{"Lines":{{"id":{id},"lines":["{rail}"]}}}}"#));
+        let answered = dispatch(&format!(
+            r#"{{"LinesFromTileSource":{{"id":{id},"lines":["{rail}"]}}}}"#
+        ));
 
         assert!(answered.unwrap().contains(r#"{"Render":null}"#));
         assert!(

@@ -327,6 +327,10 @@ mod tests {
         (13.73, 51.04),
     ];
 
+    fn tile_rail_by_the_station() -> TileWkb {
+        TileWkb::new(rail_by_the_station().as_ref().to_vec()).expect("a line")
+    }
+
     fn tile_water_by_the_station() -> TileWkb {
         let square = Polygon::new(LineString::from(CLOCKWISE_SQUARE.to_vec()), vec![]);
         let mut bytes = Vec::new();
@@ -389,9 +393,9 @@ mod tests {
             })
             .expect("a request for lines");
 
-        core.process_event(Event::Lines {
+        core.process_event(Event::LinesFromTileSource {
             id,
-            lines: vec![rail_by_the_station()],
+            lines: vec![tile_rail_by_the_station()],
         });
 
         assert_eq!(
@@ -456,9 +460,9 @@ mod tests {
                 _ => None,
             })
             .expect("a request for lines");
-        core.process_event(Event::Lines {
+        core.process_event(Event::LinesFromTileSource {
             id,
-            lines: vec![rail_by_the_station()],
+            lines: vec![tile_rail_by_the_station()],
         });
 
         core.process_event(Event::Position(Sample::new(
