@@ -143,6 +143,13 @@ Two kinds of overlap double the hatch, as Observations records. Overture holds w
 overlap, and each tile repeats its neighbour's pieces in its buffer. The map unions the first kind
 away before tiling, and the core unions the second away after fetching.
 
+Within the core, a polygon winds as [RFC 7946](https://datatracker.ietf.org/doc/html/rfc7946#section-3.1.6)
+and [GeoParquet](https://geoparquet.org/releases/v1.1.0/) set out: exteriors anticlockwise, holes
+clockwise. The core sits nearer the data than the display. Tiles wind the other way, as the
+[MVT](https://github.com/mapbox/vector-tile-spec/blob/master/2.1/README.md#4344-polygon-geometry-type)
+and [MLT](https://maplibre.org/maplibre-tile-spec/specification/v1/) specifications require, so
+`tiles.js` converts at the boundary. The core refuses water wound otherwise.
+
 A third anomaly is a long edge. The picture places only its two ends, so it stays straight where
 the scale bends the ground around it. The core densifies each water geometry after the union,
 and each rail line as it arrives, adding points along every edge longer than a maximum length, so
@@ -157,6 +164,17 @@ the picture bends the edge too.
     so the base map test compares coordinates to 6 decimal places.
 - [ ] Repack with `just gold-pack-map`, copy with `just kiosk-map`, and update the map README's
   size table and layer table
+- [ ] Reverse each ring in `tiles.js` as it decodes a polygon, so the water it hands the core
+  winds exteriors anticlockwise and holes clockwise. The grouping of a `MULTIPOLYGON`'s rings
+  still reads the winding in tile coordinates, before the reversal
+- [ ] Stub a check in `platform-core` that a water polygon winds as the core expects, accepting
+  every polygon
+- [ ] Test that the core refuses an `Event::Water` holding a polygon with a clockwise exterior or
+  an anticlockwise hole, and accepts one wound as RFC 7946 sets out
+- [ ] Refuse such an event, as the core refuses unreadable WKB
+- [ ] Describe the winding the core expects in "Lines around the fix" in the `platform-core`
+  README, citing RFC 7946 and GeoParquet. Add a "Ring winding" section to the `map` README, citing
+  the MVT and MLT specifications, and stating that `tiles.js` reverses each ring for the core
 - [ ] Stub a union of the polygons `Event::Water` carries in `platform-core`, returning them as
   they came
 - [ ] Test that two overlapping water areas show as one, that a hole survives, and that a water
