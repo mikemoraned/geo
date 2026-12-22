@@ -201,7 +201,7 @@ the picture bends the edge too.
 - [x] Test that a `TileWkb` refuses a polygon wound by the right-hand rule, and takes one wound as
   the MVT specification sets out
 - [x] Refuse such a polygon in `TileWkb`
-- [ ] Drop the winding check from `Wkb::new`, with `RefusedWkb::LeftHanded` and its tests
+- [x] Drop the winding check from `Wkb::new`, with `RefusedWkb::LeftHanded` and its tests
 - [x] Stop reversing rings in `tiles.js`, and dispatch `WaterFromTileSource` from
   `lookout-predictor.js`
   - Done beside the refusal, since the core refuses the reversed rings, and the page would
