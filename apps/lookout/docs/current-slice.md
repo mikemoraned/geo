@@ -228,8 +228,10 @@ the picture bends the edge too.
 - [-] Measure the wasm bundle's size before and after, and record both under Observations
   - Moot: no decision rests on the size, as there is no budget and no other place for the union.
     A slow first load of `/live` brings it back.
-- [ ] Decide the maximum segment length with the user, from the picture's scale and from how much
+- [x] Decide the maximum segment length with the user, from the picture's scale and from how much
   densifying grows the largest box's water and rail WKB, measured along the kiosk journeys
+  - 200 m (2026-12-22), from the measurement under Observations. Its worst error stays below half
+    a pixel, for a fifth more points.
 - [ ] Stub densifying the unioned water and the rail in `platform-core`, returning each as it came
 - [ ] Test that a long edge of a water area, of a water line, and of a rail line gains points no
   further apart than the maximum, and that its ends stay where they were
@@ -279,3 +281,14 @@ the picture bends the edge too.
   enough. No long polygon edge looked out of place. The hatch doubles in two kinds of place:
   - along tile edges, where a tile's buffer repeats its neighbour's pieces
   - where Overture's water features overlap, as across the Firth of Forth
+- A straight segment strays from the curve the picture's scale draws it as. The largest gap
+  between the drawn chord and that curve, anywhere within the 5 km watching radius, falls 100 m to
+  600 m from the fix, where the scale bends most. Along the kiosk journeys, the largest request box
+  holds 8,827 points of water and rail at zoom level 12. Densifying adds points to it as follows:
+
+  | Maximum segment | Worst gap | Points added to the largest box |
+  | --- | --- | --- |
+  | 100 m | 0.12 px | 4,414 (50%) |
+  | 200 m | 0.40 px | 1,637 (19%) |
+  | 500 m | 1.78 px | 496 (6%) |
+  | 1,000 m | 4.76 px | not counted |
