@@ -194,10 +194,15 @@ mod tests {
         ));
 
         assert!(answered.unwrap().contains(r#"{"Render":null}"#));
-        assert!(
-            projection().unwrap().ends_with(&format!(
-                r#""lines":[{{"category":"rail","wkb":"{rail}"}}],"water":["{water}"],"trace_unwritten":null,"water_unwritten":null}}"#
-            )),
+        let view: Value = serde_json::from_str(&projection().unwrap()).unwrap();
+        assert_eq!(
+            view["lines"],
+            serde_json::json!([{ "category": "rail", "wkb": rail }]),
+            "the rail stays as it was"
+        );
+        assert_eq!(
+            view["water"].as_array().map(Vec::len),
+            Some(1),
             "the water answering its request is drawn apart from the lines"
         );
 

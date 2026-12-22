@@ -216,10 +216,13 @@ the picture bends the edge too.
     from there. The view writes each area with a new `Wkb::of_polygon`, and reports a failure to
     write in `water_unwritten`, beside `trace_unwritten`. A `Requests` holds its answer as an
     `Option`, so `Model::lines()` and `Model::water()` return `None` before any answer arrives.
-- [ ] Test that `Water::from_tiles` winds each area by the right-hand rule, shows two overlapping
+- [x] Test that `Water::from_tiles` winds each area by the right-hand rule, shows two overlapping
   areas as one, keeps a hole, and keeps a water line unchanged
-- [ ] Rewind each polygon with `geo`'s `Orient` in `Water::from_tiles`, then union the polygons
+- [x] Rewind each polygon with `geo`'s `Orient` in `Water::from_tiles`, then union the polygons
   with `unary_union`
+  - The web view and bridge tests no longer compare the water's bytes with what was sent, which
+    the union rewrites. They check that one area reaches the view's own field, and the core's
+    tests pin the geometry.
 - [ ] Rewrite the winding in the `platform-core` README, for water normalised from a tile source,
   and in the `map` README's "Ring winding", which no longer has the tile reader reverse rings
 - [ ] Measure the wasm bundle's size before and after, and record both under Observations

@@ -438,11 +438,15 @@ mod tests {
             water: vec![tile_water_by_the_station()],
         });
 
-        assert_eq!(
-            core.view().water,
-            vec![Wkb::from(tile_water_by_the_station())]
-        );
-        assert!(core.view().lines.is_empty());
+        let view = core.view();
+        let [water] = view.water.as_slice() else {
+            panic!("one water area, not {:?}", view.water);
+        };
+        let shape = wkb::reader::read_wkb(water.as_ref())
+            .expect("WKB the core wrote")
+            .to_geometry();
+        assert!(matches!(shape, Geometry::Polygon(_)), "{shape:?}");
+        assert!(view.lines.is_empty());
     }
 
     #[test]
