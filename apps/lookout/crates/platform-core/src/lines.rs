@@ -95,12 +95,12 @@ pub(crate) struct Asked {
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
-pub(crate) struct Nearby {
+pub(crate) struct Nearby<T> {
     reach: Reach,
-    requests: Requests<Vec<Wkb>>,
+    requests: Requests<T>,
 }
 
-impl Nearby {
+impl<T> Nearby<T> {
     pub(crate) fn follow(
         &mut self,
         fix: Point<f64>,
@@ -112,11 +112,11 @@ impl Nearby {
         }))
     }
 
-    pub(crate) fn received(&mut self, id: RequestId, lines: Vec<Wkb>) -> Change {
-        self.requests.answered(id, lines)
+    pub(crate) fn received(&mut self, id: RequestId, answer: T) -> Change {
+        self.requests.answered(id, answer)
     }
 
-    pub(crate) fn shown(&self) -> &[Wkb] {
+    pub(crate) fn shown(&self) -> &T {
         self.requests.answer()
     }
 }

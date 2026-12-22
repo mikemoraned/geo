@@ -44,8 +44,8 @@ pub struct Model<S: Shell> {
     parser: Parser<Float>,
     battery: Battery,
     predictor: Predicting<S>,
-    rail: Nearby,
-    water: Nearby,
+    rail: Nearby<Vec<Wkb>>,
+    water: Nearby<Vec<Wkb>>,
     trace: Trace,
 }
 

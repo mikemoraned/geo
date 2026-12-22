@@ -192,7 +192,7 @@ the picture bends the edge too.
 - [x] Split `Nearby` in `platform-core/src/lines.rs` into a `Reach`, which decides when to ask and
   for which box, and a `Requests<T>`, which mints request ids and keeps the latest answer. The
   tests stay as they are
-- [ ] Make `Nearby` generic over what it shows, holding the rail as it does now
+- [x] Make `Nearby` generic over what it shows, holding the rail as it does now
 - [ ] Rename `Event::Water` to `Event::WaterFromTileSource`, carrying a `TileWkb` that accepts any
   WKB it can read
 - [ ] Test that a `TileWkb` refuses a polygon wound by the right-hand rule, and takes one wound as
