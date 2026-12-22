@@ -16,3 +16,13 @@ the rename a deliberate change rather than a silent one.
 
 A shared test helper is fine where it builds inputs, such as a registered passkey or a signed-in
 browser. The rule covers the expected side of an assertion.
+
+## A literal that stands for something gets a name
+
+A coordinate, a box corner, or any other number whose meaning is not obvious from its value goes
+in a test-local `const` named for what it is, such as `STATION_BOX_SOUTH_WEST`, beside the test
+that asserts it. The value stays a literal in the test, so the rule above still holds. A position
+is a `Point` with its longitude and latitude together, asserted through one helper such as
+`assert_corners`. Bare numbers stay only inside a captured string, such as the JSON a bridge test
+dispatches, where they pin the wire format. On 22 December 2026, the user asked twice for
+bare box corners in the water tests to be named.
