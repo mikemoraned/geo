@@ -149,8 +149,11 @@ mod tests {
     use crux_core::Core;
     use domain::places::DRESDEN_HBF;
     use domain::{Gps, Precision, Sample};
+    use geo_traits::to_geo::ToGeoGeometry;
+    use geo_types::{Geometry, Polygon};
     use platform_core::{Effect, Event, Lookout};
     use predictor::{Confidence, Prediction};
+    use wkb::writer::WriteOptions;
 
     use super::*;
 
@@ -309,12 +312,50 @@ mod tests {
         assert_eq!(placed[0].at, Some(at));
     }
 
-    fn line() -> Wkb {
-        Wkb::new(vec![
-            1, 2, 0, 0, 0, 2, 0, 0, 0, 246, 40, 92, 143, 194, 117, 43, 64, 133, 235, 81, 184, 30,
-            133, 73, 64, 123, 20, 174, 71, 225, 122, 43, 64, 102, 102, 102, 102, 102, 134, 73, 64,
-        ])
-        .expect("a line in WKB")
+    const RAIL_BY_THE_STATION: [(f64, f64); 2] = [(13.73, 51.04), (13.74, 51.05)];
+
+    fn rail_by_the_station() -> Wkb {
+        Wkb::of_line(&LineString::from(RAIL_BY_THE_STATION.to_vec())).expect("a line writes")
+    }
+
+    const ANTICLOCKWISE_SQUARE: [(f64, f64); 5] = [
+        (13.73, 51.04),
+        (13.74, 51.04),
+        (13.74, 51.05),
+        (13.73, 51.05),
+        (13.73, 51.04),
+    ];
+
+    fn water_by_the_station() -> Wkb {
+        let square = Polygon::new(LineString::from(ANTICLOCKWISE_SQUARE.to_vec()), vec![]);
+        let mut bytes = Vec::new();
+        wkb::writer::write_polygon(&mut bytes, &square, &WriteOptions::default())
+            .expect("a polygon writes");
+        Wkb::new(bytes).expect("a polygon wound by the right-hand rule")
+    }
+
+    fn points(wkb: &Wkb) -> Vec<(f64, f64)> {
+        match wkb::reader::read_wkb(wkb.as_ref())
+            .expect("WKB the core wrote")
+            .to_geometry()
+        {
+            Geometry::LineString(line) => line.coords().map(|coord| (coord.x, coord.y)).collect(),
+            other => panic!("a line, not {other:?}"),
+        }
+    }
+
+    fn assert_points_near(actual: &[(f64, f64)], expected: &[(f64, f64)]) {
+        assert_eq!(
+            actual.len(),
+            expected.len(),
+            "{actual:?} is not {expected:?}"
+        );
+        for ((x, y), (expected_x, expected_y)) in actual.iter().zip(expected) {
+            assert!(
+                (x - expected_x).abs() < 1e-5 && (y - expected_y).abs() < 1e-5,
+                "{actual:?} is not {expected:?}"
+            );
+        }
     }
 
     fn a_kilometre_north() -> Gps<f64> {
@@ -349,14 +390,14 @@ mod tests {
 
         core.process_event(Event::Lines {
             id,
-            lines: vec![line()],
+            lines: vec![rail_by_the_station()],
         });
 
         assert_eq!(
             core.view().lines,
             vec![Line {
                 category: Category::Rail,
-                wkb: line(),
+                wkb: rail_by_the_station(),
             }]
         );
     }
@@ -375,10 +416,10 @@ mod tests {
 
         core.process_event(Event::Water {
             id,
-            water: vec![line()],
+            water: vec![water_by_the_station()],
         });
 
-        assert_eq!(core.view().water, vec![line()]);
+        assert_eq!(core.view().water, vec![water_by_the_station()]);
         assert!(core.view().lines.is_empty());
     }
 
@@ -392,17 +433,12 @@ mod tests {
             a_kilometre_north(),
         )));
 
-        assert_eq!(
-            core.view().lines,
-            vec![Line {
-                category: Category::Trace,
-                wkb: Wkb::new(vec![
-                    1, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 224, 226, 118, 43, 64, 0, 0, 0, 128, 40,
-                    133, 73, 64, 0, 0, 0, 224, 226, 118, 43, 64, 0, 0, 0, 64, 79, 134, 73, 64,
-                ])
-                .expect("a line in WKB"),
-            }]
-        );
+        let view = core.view();
+        let [Line { category, wkb }] = view.lines.as_slice() else {
+            panic!("one line, not {:?}", view.lines);
+        };
+        assert_eq!(*category, Category::Trace);
+        assert_points_near(&points(wkb), &[(13.7322, 51.0403), (13.7322, 51.0493)]);
     }
 
     #[test]
@@ -418,7 +454,7 @@ mod tests {
             .expect("a request for lines");
         core.process_event(Event::Lines {
             id,
-            lines: vec![line()],
+            lines: vec![rail_by_the_station()],
         });
 
         core.process_event(Event::Position(Sample::new(

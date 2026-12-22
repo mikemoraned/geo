@@ -9578,6 +9578,7 @@ dependencies = [
  "chrono",
  "crux_core",
  "domain",
+ "geo-traits",
  "geo-types",
  "platform-core",
  "predictor",

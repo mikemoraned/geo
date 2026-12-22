@@ -43,6 +43,12 @@ impl Wkb {
     }
 }
 
+impl AsRef<[u8]> for Wkb {
+    fn as_ref(&self) -> &[u8] {
+        &self.0
+    }
+}
+
 #[serde_as]
 #[derive(Serialize, Deserialize)]
 struct Encoded(#[serde_as(as = "Base64")] Vec<u8>);
