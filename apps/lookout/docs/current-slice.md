@@ -49,6 +49,15 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
   `/kiosk`). A crossing moves across the picture while its animation plays, so an animation
   anchored to it looks detached by the end. A pass or a miss explodes from the centre, and an alert
   closes in from beyond the frame onto the half-way ring.
+- **Deno runs the snapshot tests of the picture, through linkedom and pretty-format** (decided
+  2026-12-22). Deno maps the page's `/vendor/` imports through an import map, and imports npm
+  packages with no `node_modules`. pretty-format prints the markup as quarterly-clock's Vitest
+  snapshots are printed, and `deno test -- --update` rewrites a snapshot. It beats Vitest, which
+  needs `npm install` before any test run. The survey is
+  [2026-12-21-svg-snapshots.md](2026-12-21-svg-snapshots.md).
+- **`just test-no-docker` runs the snapshot tests of the picture** (decided 2026-12-22). Their
+  runner then becomes a prerequisite of every test run. It beats a recipe of their own, which a
+  run of the tests would skip.
 - **Switching the kiosk's speed carries on from the current sample** (decided 2026-12-21). It keeps
   the watcher's place in the journey. It beats beginning the journey again, which is simpler.
 - **One notice per crossing per round, the last.** A crossing alerted and passed in the same round
@@ -154,10 +163,12 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
 
 #### Snapshot tests of the picture
 
-- [ ] Survey what renders the element's SVG outside a browser: a DOM library under Node, such as
+- [x] Survey what renders the element's SVG outside a browser: a DOM library under Node, such as
   linkedom, happy-dom, or jsdom, or a headless browser such as Playwright. Note what each adds to a
-  page with no build step, and whether it runs in the sandbox
-- [ ] Decide with the user whether to adopt snapshots, where they live, and how one is updated
+  page with no build step, and whether it runs in the sandbox.
+  [2026-12-21-svg-snapshots.md](2026-12-21-svg-snapshots.md) holds the survey.
+- [x] Decide with the user whether to adopt snapshots, where they live, and how one is updated.
+  Where they live stays open, and is settled when the drawing moves into its own module
 - [ ] If adopted, move the drawing out of `LookoutPredictor` into a module that turns a view into
   SVG with no wasm loaded
 - [ ] If adopted, snapshot the picture for fixed views: no fix yet, and a fix with rail, trace, and
