@@ -78,7 +78,7 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
 
 #### What the water layer holds
 
-- [ ] Count the `water` layer's features by geometry type at zoom level 12 in `static/map.pmtiles`
+- [x] Count the `water` layer's features by geometry type at zoom level 12 in `static/map.pmtiles`
 - [ ] Measure the features and WKB bytes a request box holds along each kiosk journey, and record
   the largest under Observations
 - [ ] Decide with the user whether the water needs simplifying or capping in `crates/map`, from
