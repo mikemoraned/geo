@@ -147,8 +147,13 @@ Within the core, a polygon winds as [RFC 7946](https://datatracker.ietf.org/doc/
 and [GeoParquet](https://geoparquet.org/releases/v1.1.0/) set out: exteriors anticlockwise, holes
 clockwise. The core sits nearer the data than the display. Tiles wind the other way, as the
 [MVT](https://github.com/mapbox/vector-tile-spec/blob/master/2.1/README.md#4344-polygon-geometry-type)
-and [MLT](https://maplibre.org/maplibre-tile-spec/specification/v1/) specifications require, so
-`tiles.js` converts at the boundary. The core refuses water wound otherwise.
+and [MLT](https://maplibre.org/maplibre-tile-spec/specification/v1/) specifications require. Water
+reaches the core as `Event::WaterFromTileSource`, wound as its tiles wind it. The event names where
+the water came from, and so what it needs. The core rewinds each polygon by the right-hand rule,
+then unions the polygons, into a `Water` that holds decoded geometry rather than bytes.
+
+`Nearby` decides when to ask and for which box, mints request ids, and keeps the latest answer, all
+in one struct. It splits into a `Reach` and a `Requests<T>` before water gets a type of its own.
 
 A third anomaly is a long edge. The picture places only its two ends, so it stays straight where
 the scale bends the ground around it. The core densifies each water geometry after the union,
@@ -167,6 +172,8 @@ the picture bends the edge too.
 - [x] Reverse each ring in `tiles.js` as it decodes a polygon, so the water it hands the core
   winds exteriors anticlockwise and holes clockwise. The grouping of a `MULTIPOLYGON`'s rings
   still reads the winding in tile coordinates, before the reversal
+  - Undone 2026-12-22: the core rewinds water from a tile source itself, as the tasks that
+    normalise water in the core set out.
 - [x] Stub a check in `platform-core` that a water polygon winds as the core expects, accepting
   every polygon
   - The check sits in `Wkb::new`, where the core already refuses unreadable WKB, so it covers
@@ -176,14 +183,33 @@ the picture bends the edge too.
 - [x] Refuse such an event, as the core refuses unreadable WKB
   - A ring that encloses no area has no winding, and the core accepts it. The MLT specification
     lets such a ring wind either way, and a tile's clipping can leave one.
+  - Undone 2026-12-22: `Wkb` returns to plain transport, and a `TileWkb` refuses water wound
+    otherwise than its tiles wind it.
 - [x] Describe the winding the core expects in "Lines around the fix" in the `platform-core`
   README, citing RFC 7946 and GeoParquet. Add a "Ring winding" section to the `map` README, citing
   the MVT and MLT specifications, and stating that `tiles.js` reverses each ring for the core
-- [ ] Stub a union of the polygons `Event::Water` carries in `platform-core`, returning them as
-  they came
-- [ ] Test that two overlapping water areas show as one, that a hole survives, and that a water
-  line shows unchanged
-- [ ] Union them with `geo`'s `unary_union` before `Model::water()` shows them
+  - Both READMEs are rewritten once the core normalises water from a tile source.
+- [ ] Split `Nearby` in `platform-core/src/lines.rs` into a `Reach`, which decides when to ask and
+  for which box, and a `Requests<T>`, which mints request ids and keeps the latest answer. The
+  tests stay as they are
+- [ ] Make `Nearby` generic over what it shows, holding the rail as it does now
+- [ ] Rename `Event::Water` to `Event::WaterFromTileSource`, carrying a `TileWkb` that accepts any
+  WKB it can read
+- [ ] Test that a `TileWkb` refuses a polygon wound by the right-hand rule, and takes one wound as
+  the MVT specification sets out
+- [ ] Refuse such a polygon in `TileWkb`
+- [ ] Drop the winding check from `Wkb::new`, with `RefusedWkb::LeftHanded` and its tests
+- [ ] Stop reversing rings in `tiles.js`, and dispatch `WaterFromTileSource` from
+  `lookout-predictor.js`
+- [ ] Stub a `Water` in `platform-core/src/water.rs`, holding areas and lines, which
+  `Water::from_tiles` builds from `TileWkb` as they came. The water `Nearby` holds it,
+  `Model::water()` returns it, and the web view writes it as WKB
+- [ ] Test that `Water::from_tiles` winds each area by the right-hand rule, shows two overlapping
+  areas as one, keeps a hole, and keeps a water line unchanged
+- [ ] Rewind each polygon with `geo`'s `Orient` in `Water::from_tiles`, then union the polygons
+  with `unary_union`
+- [ ] Rewrite the winding in the `platform-core` README, for water normalised from a tile source,
+  and in the `map` README's "Ring winding", which no longer has the tile reader reverse rings
 - [ ] Measure the wasm bundle's size before and after, and record both under Observations
 - [ ] Decide the maximum segment length with the user, from the picture's scale and from how much
   densifying grows the largest box's water and rail WKB, measured along the kiosk journeys
