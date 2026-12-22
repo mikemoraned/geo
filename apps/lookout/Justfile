@@ -13,7 +13,7 @@ prerequisites:
     cargo install cargo-audit
     cargo install --git https://github.com/maplibre/maplibre-tile-spec mlt
     rustup target add wasm32-unknown-unknown
-    brew install duckdb proj jq tippecanoe
+    brew install duckdb proj jq tippecanoe deno
 
 # Report every pinned version with a newer release: crates, uv projects, SedonaDB, and the ESP toolchain.
 outdated:
@@ -130,14 +130,14 @@ evaluate *args:
     cargo run --release -p evaluation --features cli --bin evaluate -- {{args}}
 
 # Every test: the Rust workspace, Docker ones included, and the Python ones.
-test: test-python test-rust
+test: test-python test-js test-rust
 
 # Every Rust test, doctests included.
 test-rust: test-doc
     INSTA_UPDATE=unseen cargo nextest run --workspace
 
 # Every test but the Docker ones. The sandbox-safe run.
-test-no-docker: test-python test-doc
+test-no-docker: test-python test-js test-doc
     INSTA_UPDATE=unseen cargo nextest run --workspace --profile no-docker
 
 # Clippy over every crate and target, tests included.
@@ -151,6 +151,10 @@ test-geo:
 # The doctests alone. nextest cannot run them, so cargo does.
 test-doc:
     cargo test --doc --workspace
+
+# The snapshot tests of the browser's picture. `just test-js --update` rewrites the snapshots.
+test-js *args:
+    cd crates/server/tests-js && deno test --allow-read --allow-write=__snapshots__ --allow-env=NODE_ENV -- {{args}}
 
 # The Python tests. Each extension rebuilds when a rust crate it wraps changes.
 test-python:

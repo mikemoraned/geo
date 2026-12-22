@@ -172,9 +172,12 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
   server serves nothing and cargo looks for nothing
 - [x] If adopted, move the drawing out of `LookoutPredictor` into a module that turns a view into
   SVG with no wasm loaded
-- [ ] If adopted, snapshot the picture for fixed views: no fix yet, and a fix with rail, trace, and
+- [x] If adopted, snapshot the picture for fixed views: no fix yet, and a fix with rail, trace, and
   a crossing in each state
-- [ ] If adopted, add a recipe that runs the snapshots, and include it in `just test-no-docker`
+- [x] If adopted, add a recipe that runs the snapshots, and include it in `just test-no-docker`
+
+- [ ] Add the packages in `tests-js/deno.json` to `just outdated` through `deno outdated`, and to
+  `just audit` through `deno audit`, and name them in `.claude/rules/lookout-upgrades.md`
 
 #### Wrap-up
 

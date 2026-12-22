@@ -1,0 +1,9 @@
+{
+  "imports": {
+    "/vendor/": "../static/vendor/",
+    "/picture.js": "../static/picture.js",
+    "@std/testing/snapshot": "jsr:@std/testing@1.0.21/snapshot",
+    "linkedom": "npm:linkedom@0.18.12",
+    "pretty-format": "npm:pretty-format@30.2.0"
+  }
+}
