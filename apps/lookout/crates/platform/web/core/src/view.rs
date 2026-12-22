@@ -2,6 +2,7 @@ use chrono::{DateTime, Utc};
 use domain::{CrossingCompact, CrossingCompactId, StateKind};
 use geo_types::{LineString, Point};
 use platform_core::lines::Wkb;
+use platform_core::rail::Rail;
 use platform_core::water::Water;
 use platform_core::{Float, Model, Shell};
 use predictor::{Crossings, Predictions};
@@ -91,12 +92,12 @@ impl Shell for Browser {
                 .map(|crossings| located(crossings, model.predictions(), |id| model.state(id)))
                 .unwrap_or_default(),
             lines: model
-                .lines()
+                .rail()
                 .into_iter()
-                .flatten()
-                .map(|wkb| Line {
+                .flat_map(Rail::lines)
+                .map(|line| Line {
                     category: Category::Rail,
-                    wkb: wkb.clone(),
+                    wkb: Wkb::of_line(line),
                 })
                 .chain(traced(model))
                 .collect(),

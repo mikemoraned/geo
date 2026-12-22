@@ -91,12 +91,6 @@ impl From<TileWkb> for Encoded {
     }
 }
 
-impl From<TileWkb> for Wkb {
-    fn from(tile: TileWkb) -> Self {
-        Self(tile.bytes)
-    }
-}
-
 impl AsRef<[u8]> for Wkb {
     fn as_ref(&self) -> &[u8] {
         &self.0
@@ -305,10 +299,6 @@ pub(crate) mod fixtures {
             LineString::from(RAIL_BY_THE_STATION.to_vec()).into(),
         ))
         .expect("a line")
-    }
-
-    pub(crate) fn rail_by_the_station() -> Wkb {
-        Wkb::of_line(&LineString::from(RAIL_BY_THE_STATION.to_vec()))
     }
 }
 

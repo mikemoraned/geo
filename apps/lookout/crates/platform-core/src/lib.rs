@@ -3,6 +3,7 @@ pub mod battery;
 pub mod lines;
 pub mod notice;
 pub mod pointset;
+pub mod rail;
 mod trace;
 pub mod water;
 
