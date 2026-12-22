@@ -168,8 +168,9 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
   page with no build step, and whether it runs in the sandbox.
   [2026-12-21-svg-snapshots.md](2026-12-21-svg-snapshots.md) holds the survey.
 - [x] Decide with the user whether to adopt snapshots, where they live, and how one is updated.
-  Where they live stays open, and is settled when the drawing moves into its own module
-- [ ] If adopted, move the drawing out of `LookoutPredictor` into a module that turns a view into
+  They live in `crates/server/tests-js/`, with their snapshots in its `__snapshots__/`, where the
+  server serves nothing and cargo looks for nothing
+- [x] If adopted, move the drawing out of `LookoutPredictor` into a module that turns a view into
   SVG with no wasm loaded
 - [ ] If adopted, snapshot the picture for fixed views: no fix yet, and a fix with rail, trace, and
   a crossing in each state
@@ -182,4 +183,6 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
 - [ ] Replace "The transitions between states stay in the core" in the `platform-core` README with
   how a shell receives notices
 - [x] Replace "the canvas draws a position" in the `platform/web` README
+- [ ] Fold what still holds of [2026-12-21-svg-snapshots.md](2026-12-21-svg-snapshots.md) into
+  `docs/web.md` and the server's README, then delete it
 - [ ] Run `just test-no-docker` and clippy, and check `/kiosk` and `/live` under `just serve`

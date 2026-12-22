@@ -1,10 +1,6 @@
 import init, { process_event, view } from "/wasm/lookout.js";
-import { geoAzimuthalEquidistant, geoDistance } from "/vendor/d3-geo-3.1.1.js";
-import { scaleSymlog } from "/vendor/d3-scale-4.0.2.js";
-import { select } from "/vendor/d3-selection-3.0.1.js";
-import "/vendor/d3-transition-3.0.2.js";
-import { WKBLoader } from "/vendor/loaders-gl-wkt-4.5.4.js";
 import { PMTiles } from "/vendor/pmtiles-4.5.0.js";
+import { picture, SIZE } from "/picture.js";
 import { layerLines } from "/tiles.js";
 
 const loaded = init();
@@ -12,42 +8,12 @@ const loaded = init();
 const CROSSINGS = "/crossings.json";
 const MAP = "/map.pmtiles";
 const RAIL_ZOOM = 12;
-const LINEAR_WITHIN_METRES = 500;
-const SIZE = 320;
-const MIDDLE = SIZE / 2;
-const RADIUS = MIDDLE - 4;
-const EARTH_RADIUS_METRES = 6_371_008.8;
 
 let map;
 
 function base64(bytes) {
   return btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""));
 }
-
-function geometry(wkb) {
-  const bytes = Uint8Array.from(atob(wkb), (character) => character.charCodeAt(0));
-  return WKBLoader.parseSync(bytes.buffer);
-}
-
-function polylines({ type, coordinates }) {
-  return type === "MultiLineString" ? coordinates : [coordinates];
-}
-const HERE_RADIUS = 3;
-const DOT_RADIUS = 3;
-const NOTICE_MS = 800;
-const NOTICE_OPACITY = 0.6;
-const FRAME_RADIUS = Math.hypot(MIDDLE, MIDDLE);
-const HALF_WAY_RADIUS = RADIUS / 2;
-const BURSTING = [
-  { r: HERE_RADIUS, width: 0, opacity: NOTICE_OPACITY },
-  { r: FRAME_RADIUS, width: 0, opacity: 0 },
-];
-const CLOSING = [annulus(FRAME_RADIUS, 0), annulus(HALF_WAY_RADIUS, NOTICE_OPACITY)];
-
-function annulus(outer, opacity) {
-  return { r: (outer + HALF_WAY_RADIUS) / 2, width: outer - HALF_WAY_RADIUS, opacity };
-}
-const RINGED = new Set(["alerted_pass", "actual_pass"]);
 
 function speed(metres_per_second) {
   if (metres_per_second === null || metres_per_second === undefined) return "no speed yet";
@@ -81,26 +47,17 @@ class LookoutPredictor extends HTMLElement {
         .status { margin: .6rem 0 0; white-space: pre-line; }
       </style>
       <div class="screen">
-        <svg viewBox="0 0 ${SIZE} ${SIZE}">
-          <clipPath id="reach"><circle cx="${MIDDLE}" cy="${MIDDLE}" r="${RADIUS}"></circle></clipPath>
-          <circle class="ring-guide" cx="${MIDDLE}" cy="${MIDDLE}" r="${RADIUS}"></circle>
-          <circle class="ring-guide" cx="${MIDDLE}" cy="${MIDDLE}" r="${RADIUS / 2}"></circle>
-          <g class="lines" clip-path="url(#reach)"></g>
-          <g class="passing"></g>
-          <g class="crossings"></g>
-          <g class="centre"></g>
-          <g class="notices"></g>
-        </svg>
+        <svg></svg>
         <p class="status">…</p>
       </div>`;
     this.#screen = root.querySelector(".status");
-    this.#picture = select(root.querySelector("svg"));
+    this.#picture = picture(root.querySelector("svg"));
 
     this.ready = loaded;
   }
 
   async dispatch(event) {
-    if (event === "Reset") this.#picture.select(".notices").selectAll("*").interrupt().remove();
+    if (event === "Reset") this.#picture.silence();
     const requests = JSON.parse(process_event(JSON.stringify(event)));
     let moved = false;
     const notices = [];
@@ -111,7 +68,7 @@ class LookoutPredictor extends HTMLElement {
       if ("Notify" in request.effect) notices.push(...request.effect.Notify);
     }
     if (moved) this.#paint();
-    this.#play(notices);
+    this.#picture.play(notices);
   }
 
   async #fetchCrossings() {
@@ -142,10 +99,9 @@ class LookoutPredictor extends HTMLElement {
   }
 
   #paint() {
-    const {
-      now, crossings, radius_metres, pass_radius_metres, here, predicted, lines, trace_unwritten,
-    } = JSON.parse(view());
-    this.#draw(here, predicted, lines, radius_metres, pass_radius_metres);
+    const projected = JSON.parse(view());
+    const { now, crossings, radius_metres, here, predicted, trace_unwritten } = projected;
+    this.#picture.draw(projected);
     if (trace_unwritten) console.error(`could not draw the trace: ${trace_unwritten}`);
     this.#screen.textContent = [
       now ? new Date(now).toLocaleTimeString() : "no time yet",
@@ -155,112 +111,6 @@ class LookoutPredictor extends HTMLElement {
         : `${crossings.toLocaleString()} crossings`,
     ].join("\n");
   }
-
-  #draw(here, predicted, lines, maximum, passing) {
-    const reach = scaleSymlog()
-      .domain([0, maximum])
-      .range([0, RADIUS])
-      .constant(LINEAR_WITHIN_METRES)
-      .clamp(true);
-    const beyond = reach.copy().clamp(false);
-    const { at, metres } = here ? placing(here) : {};
-
-    const paths = here
-      ? lines.flatMap(({ category, wkb }) =>
-        polylines(geometry(wkb)).map((polyline) => ({
-          category,
-          d: `M${polyline.map((point) => at(point, beyond(metres(point)))).join("L")}`,
-        })))
-      : [];
-    this.#picture
-      .select(".lines")
-      .selectAll("path")
-      .data(paths)
-      .join("path")
-      .attr("class", ({ category }) => category)
-      .attr("d", ({ d }) => d);
-
-    this.#picture
-      .select(".passing")
-      .selectAll("circle")
-      .data(here ? [reach(passing)] : [])
-      .join("circle")
-      .attr("class", "pass")
-      .attr("cx", MIDDLE)
-      .attr("cy", MIDDLE)
-      .attr("r", (r) => r);
-
-    const placed = here
-      ? predicted.map(({ position, metres, state }) => {
-        const [x, y] = at([position.x, position.y], reach(metres));
-        return { x, y, state };
-      })
-      : [];
-    const crossings = this.#picture.select(".crossings");
-    crossings
-      .selectAll(".dot")
-      .data(placed)
-      .join("circle")
-      .attr("class", "dot")
-      .attr("cx", ({ x }) => x)
-      .attr("cy", ({ y }) => y)
-      .attr("r", DOT_RADIUS);
-    crossings
-      .selectAll(".ring")
-      .data(placed.filter(({ state }) => RINGED.has(state)))
-      .join("circle")
-      .attr("class", ({ state }) => `ring ${state}`)
-      .attr("cx", ({ x }) => x)
-      .attr("cy", ({ y }) => y)
-      .attr("r", 6);
-
-    this.#picture
-      .select(".centre")
-      .selectAll("circle")
-      .data(here ? [here] : [])
-      .join("circle")
-      .attr("class", "here")
-      .attr("cx", MIDDLE)
-      .attr("cy", MIDDLE)
-      .attr("r", HERE_RADIUS);
-  }
-
-  #play(notices) {
-    for (const { kind } of notices) {
-      const [from, to] = kind === "alerted" ? CLOSING : BURSTING;
-      this.#picture
-        .select(".notices")
-        .append("circle")
-        .attr("class", `notice ${kind}`)
-        .attr("cx", MIDDLE)
-        .attr("cy", MIDDLE)
-        .attr("r", from.r)
-        .attr("stroke-width", from.width)
-        .style("opacity", from.opacity)
-        .transition()
-        .duration(NOTICE_MS)
-        .attr("r", to.r)
-        .attr("stroke-width", to.width)
-        .style("opacity", to.opacity)
-        .remove();
-    }
-  }
-}
-
-function placing(here) {
-  const centre = [here.position.x, here.position.y];
-  const project = geoAzimuthalEquidistant()
-    .rotate([-centre[0], -centre[1]])
-    .translate([0, 0])
-    .scale(1);
-  return {
-    at(point, out) {
-      const [x, y] = project(point);
-      const angle = Math.atan2(x, -y);
-      return [MIDDLE + out * Math.sin(angle), MIDDLE - out * Math.cos(angle)];
-    },
-    metres: (point) => geoDistance(centre, point) * EARTH_RADIUS_METRES,
-  };
 }
 
 customElements.define("lookout-predictor", LookoutPredictor);
