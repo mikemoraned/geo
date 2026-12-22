@@ -99,19 +99,22 @@ shell, and a shell with no battery to read never sends one.
 
 ## Lines around the fix
 
-A shell says whether it draws lines. Only a shell that does is asked for them, or keeps a trace.
-The device's panel is text, so its core asks for nothing and keeps no trace.
+A shell says whether it draws lines. Only a shell that does is asked for the rail and the water
+around the fix, or keeps a trace. The device's panel is text, so its core asks for nothing and
+keeps no trace.
 
-Once a fix moves, the core asks for the lines within a box reaching three radii from the fix. It
-asks again once the area two radii around the fix leaves that box. A radius then still separates
+Once a fix moves, the core asks for the rail and the water within a box reaching three radii from
+the fix, in two requests: `GetLines` for the rail, and `GetWater` for the water. It asks again
+once the area two radii around the fix leaves that box. A radius then still separates
 what the predictor reaches from the box's edge while the shell answers. The core places the box's
 edges with [`geo`'s haversine
 `Destination`](https://docs.rs/geo/0.32.0/geo/algorithm/line_measures/trait.Destination.html). An
 area that is no single box, across the antimeridian or over a pole, is not asked for, in the same
 way that a fix off the globe is refused.
 
-A request carries an id, and the shell answers with that id and the lines. The core keeps the
-lines answering its latest request and drops any other answer. A shell answers at its own pace,
+A request carries an id, and the shell answers with that id and the rail or the water. The core
+tracks the rail and the water apart, each with ids of its own. It keeps the answer to the latest
+request of each kind and drops any other answer. A shell answers at its own pace,
 and a moving fix can outrun it. The core draws a random
 [UUIDv4](https://www.rfc-editor.org/rfc/rfc9562#section-5.4) when it starts and on each `Reset`.
 A request's id is the [UUIDv5](https://www.rfc-editor.org/rfc/rfc9562#section-5.5) of its count,
