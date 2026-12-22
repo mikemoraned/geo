@@ -126,7 +126,7 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
   with an `AbortController` of their own
 - [x] Draw water areas in `picture.js` in a group under the rail, clipped at the outer ring, filled
   with a blue cross-hatch pattern and `fill-rule: evenodd`, with no stroke
-- [ ] Draw a water feature packed as a line as a blue stroke
+- [x] Draw a water feature packed as a line as a blue stroke
 - [ ] Turn `.rail` to grey dashes in `lookout-predictor.js`
 - [ ] Snapshot a view with a water area and a water line in `tests-js/picture_test.js`, and update
   the snapshot

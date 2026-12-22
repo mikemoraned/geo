@@ -38,7 +38,14 @@ function geometry(wkb) {
 }
 
 function polylines({ type, coordinates }) {
-  return type === "MultiLineString" ? coordinates : [coordinates];
+  switch (type) {
+    case "LineString":
+      return [coordinates];
+    case "MultiLineString":
+      return coordinates;
+    default:
+      return [];
+  }
 }
 
 function polygons({ type, coordinates }) {
@@ -132,18 +139,22 @@ function drawn(
   const { at, metres } = here ? placing(here) : {};
   const place = (point) => at(point, beyond(metres(point)));
 
-  const areas = here
-    ? water.flatMap((wkb) =>
-      polygons(geometry(wkb)).map((rings) =>
-        rings.map((ring) => `M${ring.map(place).join("L")}Z`).join("")
-      )
-    )
-    : [];
+  const waters = here ? water.map(geometry) : [];
+  const areas = waters.flatMap((shape) =>
+    polygons(shape).map((rings) => ({
+      kind: "area",
+      d: rings.map((ring) => `M${ring.map(place).join("L")}Z`).join(""),
+    }))
+  );
+  const courses = waters.flatMap((shape) =>
+    polylines(shape).map((polyline) => ({ kind: "line", d: `M${polyline.map(place).join("L")}` }))
+  );
   watered
     .selectAll("path")
-    .data(areas)
+    .data([...areas, ...courses])
     .join("path")
-    .attr("d", (d) => d);
+    .attr("class", ({ kind }) => kind)
+    .attr("d", ({ d }) => d);
 
   const paths = here
     ? lines.flatMap(({ category, wkb }) =>
