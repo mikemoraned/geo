@@ -246,9 +246,11 @@ fn around(centre: Point<f64>, metres: f64) -> Result<Bbox, BboxError> {
 
 #[cfg(test)]
 pub(crate) mod fixtures {
+    use geo::Distance;
+
     use super::*;
 
-    pub(crate) const RAIL_BY_THE_STATION: [(f64, f64); 2] = [(13.73, 51.04), (13.74, 51.05)];
+    pub(crate) const RAIL_BY_THE_STATION: [(f64, f64); 2] = [(13.73, 51.04), (13.731, 51.041)];
     pub(crate) const ANTICLOCKWISE_SQUARE: [(f64, f64); 5] = [
         (13.73, 51.04),
         (13.74, 51.04),
@@ -284,6 +286,12 @@ pub(crate) mod fixtures {
             Polygon::new(reversed(ANTICLOCKWISE_SQUARE), vec![]).into(),
         ))
         .expect("a polygon wound as tiles wind it")
+    }
+
+    pub(crate) fn longest_segment_metres(line: &LineString<f64>) -> f64 {
+        line.lines()
+            .map(|segment| Haversine.distance(segment.start_point(), segment.end_point()))
+            .fold(0.0, f64::max)
     }
 
     pub(crate) fn base64(bytes: Vec<u8>) -> String {

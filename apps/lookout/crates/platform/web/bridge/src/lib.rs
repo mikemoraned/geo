@@ -46,7 +46,7 @@ mod tests {
 
     use super::*;
 
-    const RAIL_BY_THE_STATION: [(f64, f64); 2] = [(13.73, 51.04), (13.74, 51.05)];
+    const RAIL_BY_THE_STATION: [(f64, f64); 2] = [(13.73, 51.04), (13.731, 51.041)];
     const CLOCKWISE_SQUARE: [(f64, f64); 5] = [
         (13.73, 51.04),
         (13.73, 51.05),

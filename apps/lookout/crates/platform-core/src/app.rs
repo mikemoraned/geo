@@ -400,7 +400,7 @@ mod tests {
     use domain::Gps;
     use domain::places::DRESDEN_HBF;
     use geo::{Distance, Haversine};
-    use geo_types::{Coord, Point, Polygon};
+    use geo_types::{Coord, Geometry, LineString, Point, Polygon};
     use test_predictor::{Fix, captured};
 
     use super::*;
@@ -1137,7 +1137,15 @@ mod tests {
             serde_json::to_string(&id).expect("serialize"),
             r#""6ba7b810-9dad-51d1-80b4-00c04fd430c8""#
         );
-        assert_eq!(lines, vec![tile_rail_by_the_station()]);
+        let geometries: Vec<Geometry<f64>> =
+            lines.into_iter().map(TileWkb::into_geometry).collect();
+        assert_eq!(
+            geometries,
+            vec![Geometry::LineString(LineString::from(vec![
+                (13.73, 51.04),
+                (13.74, 51.05)
+            ]))]
+        );
     }
 
     #[test]

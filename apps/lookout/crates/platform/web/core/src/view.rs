@@ -317,7 +317,7 @@ mod tests {
         assert_eq!(placed[0].at, Some(at));
     }
 
-    const RAIL_BY_THE_STATION: [(f64, f64); 2] = [(13.73, 51.04), (13.74, 51.05)];
+    const RAIL_BY_THE_STATION: [(f64, f64); 2] = [(13.73, 51.04), (13.731, 51.041)];
 
     fn rail_by_the_station() -> Wkb {
         Wkb::of_line(&LineString::from(RAIL_BY_THE_STATION.to_vec()))

@@ -236,9 +236,11 @@ the picture bends the edge too.
   - The rail first became a `Rail` of decoded lines, as the water is a `Water`, so the core can
     densify it. Writing WKB became infallible on the way, and the view dropped `trace_unwritten`
     and `water_unwritten`. Water densifies after the union, so the union never sees the points.
-- [ ] Test that a long edge of a water area, of a water line, and of a rail line gains points no
+- [x] Test that a long edge of a water area, of a water line, and of a rail line gains points no
   further apart than the maximum, and that its ends stay where they were
-- [ ] Densify with `geo`'s `Densify` trait, as `Haversine.densify(&geometry, max_segment_length)`
+- [x] Densify with `geo`'s `Densify` trait, as `Haversine.densify(&geometry, max_segment_length)`
+  - The tests that follow lines through to the view used lines longer than 200 m, which now gain
+    points. They use lines under 200 m instead, since densifying has tests of its own.
 - [ ] Watch `/kiosk` with the user over the Firth of Forth, across a tile edge, beside a large
   lake, and along a long straight rail line
 

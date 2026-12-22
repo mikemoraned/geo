@@ -73,8 +73,15 @@ mod tests {
         (13.735, 51.05),
         (13.735, 51.04),
     ];
-    const STREAM_WEST_OF_THE_STATION: [(f64, f64); 3] =
-        [(13.72, 51.035), (13.725, 51.042), (13.722, 51.05)];
+    const LAKE_TWO_KILOMETRES_ACROSS: [(f64, f64); 5] = [
+        (13.72, 51.03),
+        (13.72, 51.05),
+        (13.75, 51.05),
+        (13.75, 51.03),
+        (13.72, 51.03),
+    ];
+    const STREAM_A_KILOMETRE_LONG: [(f64, f64); 2] = [(13.72, 51.04), (13.72, 51.049)];
+    const SHORT_STREAM: [(f64, f64); 3] = [(13.72, 51.04), (13.7205, 51.0405), (13.721, 51.041)];
 
     fn tile(geometry: Geometry<f64>) -> TileWkb {
         TileWkb::new(written(geometry)).expect("a geometry wound as tiles wind it")
@@ -134,8 +141,48 @@ mod tests {
     }
 
     #[test]
+    fn a_long_edge_of_an_area_gains_points_no_further_than_200_m_apart() {
+        let lake = LineString::from(LAKE_TWO_KILOMETRES_ACROSS.to_vec());
+
+        let water = Water::from_tiles(vec![tile(Polygon::new(lake, vec![]).into())]);
+
+        let [area] = water.areas().0.as_slice() else {
+            panic!("one area, not {:?}", water.areas());
+        };
+        assert!(longest_segment_metres(area.exterior()) <= 200.0, "{area:?}");
+        for (x, y) in LAKE_TWO_KILOMETRES_ACROSS {
+            assert!(
+                area.exterior()
+                    .coords()
+                    .any(|coord| (coord.x - x).abs() < 1e-6 && (coord.y - y).abs() < 1e-6),
+                "({x}, {y}) is no longer a corner of {area:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_long_water_line_gains_points_no_further_than_200_m_apart_between_its_ends() {
+        let stream = LineString::from(STREAM_A_KILOMETRE_LONG.to_vec());
+
+        let water = Water::from_tiles(vec![tile(stream.into())]);
+
+        let [line] = water.lines() else {
+            panic!("one line, not {:?}", water.lines());
+        };
+        assert!(longest_segment_metres(line) <= 200.0, "{line:?}");
+        assert_eq!(
+            line.0.first().map(|coord| (coord.x, coord.y)),
+            Some((13.72, 51.04))
+        );
+        assert_eq!(
+            line.0.last().map(|coord| (coord.x, coord.y)),
+            Some((13.72, 51.049))
+        );
+    }
+
+    #[test]
     fn a_water_line_is_kept_unchanged() {
-        let stream = LineString::from(STREAM_WEST_OF_THE_STATION.to_vec());
+        let stream = LineString::from(SHORT_STREAM.to_vec());
 
         let water = Water::from_tiles(vec![tile(stream.clone().into())]);
 
