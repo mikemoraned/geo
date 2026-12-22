@@ -124,6 +124,15 @@ event holding bytes that [`wkb`](https://docs.rs/wkb/0.9.2/wkb/) cannot read. Ot
 the bytes as they came and hands them to the view unread, so where the lines came from stays the
 shell's business.
 
+A polygon follows the right-hand rule of
+[RFC 7946](https://datatracker.ietf.org/doc/html/rfc7946#section-3.1.6): its exterior runs
+anticlockwise and each hole clockwise. [GeoParquet's
+`orientation`](https://geoparquet.org/releases/v1.1.0/) names the same rule, so a polygon in the
+core winds as the data it came from does, rather than as a display format does. The core refuses
+an event holding a polygon wound the other way, judged by [`geo`'s
+`Winding`](https://docs.rs/geo/0.32.0/geo/algorithm/winding_order/trait.Winding.html), as it
+refuses bytes it cannot read. A ring that encloses no area has no winding, and the core accepts it.
+
 The trace is the fixes of the last two minutes, oldest first. A fix the predictor refuses never
 joins it. A span of time, rather than a count of fixes, covers the same stretch of track at any
 fix rate.

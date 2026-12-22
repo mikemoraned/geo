@@ -176,7 +176,7 @@ the picture bends the edge too.
 - [x] Refuse such an event, as the core refuses unreadable WKB
   - A ring that encloses no area has no winding, and the core accepts it. The MLT specification
     lets such a ring wind either way, and a tile's clipping can leave one.
-- [ ] Describe the winding the core expects in "Lines around the fix" in the `platform-core`
+- [x] Describe the winding the core expects in "Lines around the fix" in the `platform-core`
   README, citing RFC 7946 and GeoParquet. Add a "Ring winding" section to the `map` README, citing
   the MVT and MLT specifications, and stating that `tiles.js` reverses each ring for the core
 - [ ] Stub a union of the polygons `Event::Water` carries in `platform-core`, returning them as

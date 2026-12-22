@@ -35,6 +35,21 @@ covering the box its core asks for. [`tippecanoe`](https://github.com/felt/tippe
 at a tile's edge and carries it on into the tile's buffer, so the pieces from neighbouring tiles
 overlap there. A reader drawing them needs no join.
 
+## Ring winding
+
+A tile winds its polygons as the [MVT
+specification](https://github.com/mapbox/vector-tile-spec/blob/master/2.1/README.md#4344-polygon-geometry-type)
+requires. An exterior ring has a positive area by the surveyor's formula in tile coordinates, and
+a hole a negative one. A tile's y axis points down, so an exterior runs clockwise on the ground.
+[MapLibre Tile](https://maplibre.org/maplibre-tile-spec/specification/v1/) keeps the same rule,
+and lets a decoder rely on it. A ring that encloses no area winds either way.
+
+The data the map is packed from, and the core that reads it, wind the other way, by the right-hand
+rule of [RFC 7946](https://datatracker.ietf.org/doc/html/rfc7946#section-3.1.6). The browser's
+tile reader therefore reverses each ring of a polygon it decodes. It first groups a multipolygon's
+rings into polygons by their winding in tile coordinates, since the decoder returns them as one
+list.
+
 ## Where the base map comes from
 
 The rail and water are the features the water crossings name, whole, across every country. Each
