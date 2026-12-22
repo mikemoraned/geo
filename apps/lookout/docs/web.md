@@ -24,8 +24,8 @@ The wasm load sits at module scope, so several elements on a page share one, and
 waits on its promise: a browser cannot await `connectedCallback`.
 
 A page sends positions and time through one method, which is what lets one element serve a live
-receiver and a replay. The canvas is sized at the device's own pixel ratio, so the dots are not
-blurred on a phone.
+receiver and a replay. The picture is SVG, so it stays sharp at any pixel ratio, a phone's
+included.
 
 ## What the picture means
 
@@ -78,7 +78,20 @@ The map holds only the rail a water crossing lies on, so track far from water is
 
 Each crossing's state, as the core tracks it, decides what is drawn around its dot. A crossing
 the core alerts on has a dashed ring, and a crossing being passed has a solid ring. A crossing
-that is neither has its dot alone.
+that is neither has its dot alone. The dashes of an alerted crossing's ring turn, one dash and gap
+every half second, to show the alert is live.
+
+Three changes of state also play an animation, each lasting 0.8 seconds of wall-clock time:
+
+- **Alerted.** A green band closes in from beyond the frame onto the half-way ring, fading in.
+- **Passed.** A green disc grows from the centre dot to fill the frame, fading out.
+- **Missed.** The disc of a pass, in red. A crossing is missed when its alert is withdrawn, or when
+  it goes out of reach while alerted.
+
+Every animation is centred on us rather than on its crossing. A crossing moves across the picture
+while its animation plays, so an animation anchored to it would end away from it. Animations can
+overlap, and the fades soften the overlap. Beginning a new journey on `/kiosk` stops every
+animation still playing.
 
 The centre dot has one size, so the space around it goes to the crossings nearest us. The speed
 is written beneath the picture. The core measures in metres a second, which is what a distance
@@ -88,6 +101,22 @@ The screen shows what the core believes rather than what the browser could say f
 clock is the latest instant anything reported, and the speed is the one the arrivals were worked
 out at.
 
+## The picture is tested by its markup
+
+The drawing lives in a module of its own, which draws a view into an SVG element with no wasm
+loaded. Snapshot tests draw it for fixed views and compare the resulting markup. One view has no
+fix yet. The other has the rail, the trace, and a crossing in each state.
+
+A snapshot catches a changed shape, class, or position. It does not catch a mistake in the
+element's CSS, such as a wrong colour or a dash pattern that does not render. Only a rendered image
+shows those.
+
+Each coordinate is rounded to two decimal places. The ECMAScript specification leaves the precision
+of `Math.sin` and `Math.cos` to the engine
+([ECMAScript `Math.sin`](https://tc39.es/ecma262/#sec-math.sin)), so unrounded digits can differ
+between engine versions. Rounding keeps a snapshot stable across them, and moves no point by more
+than a hundredth of a pixel.
+
 ## The pages differ only in what they feed it
 
 `/live` reads this browser's geolocation and ticks every second, since fixes arrive seconds apart
@@ -95,20 +124,29 @@ and a countdown should shorten in between. A fix is sent under its own timestamp
 time it arrived: it says where we were when it was taken, so an arrival counted from it is counted
 from the right instant.
 
-`/kiosk` replays recorded journeys and sends no time at all — a replayed fix carries the instant
-it was recorded at, which is the clock everything in the view is measured against. Each journey is
-watched in a fixed span whatever it took to record, since a recording runs for hours and nobody
-stands in front of a screen for that.
+`/kiosk` replays recorded journeys at one of two speeds, chosen by a switch on the page. A
+replayed fix carries the instant it was recorded at, which is the clock everything in the view is
+measured against.
 
-The clock decides which sample to send, rather than a timer counting them off: each frame asks how
-far through that span it is and sends the sample that far through the journey, so a browser that
-cannot keep up skips samples instead of falling behind. A fix not sent costs nothing, since the
-one that is sent carries its own instant and the speed between them is still measured over the
-interval that really separated them.
+The default is sped up, which watches each journey in a fixed span whatever it took to record. A
+recording runs for hours, and nobody stands in front of a screen for that. Fixes then arrive often
+enough that the page sends no time of its own.
+
+Real time takes as long as the journey took to record. Fixes arrive seconds apart, so the page also
+sends a tick each second, dated by the replayed clock: the first fix's instant plus the time since
+the journey began. A tick is therefore never earlier than the fix last sent. Switching speed
+carries on from that fix rather than beginning the journey again.
+
+The clock decides which sample to send, rather than a timer counting them off. Each frame asks how
+far through the journey it is at the speed chosen, and sends the latest sample due by then. A
+browser that cannot keep up therefore skips samples instead of falling behind. A fix not sent costs
+nothing, since the one that is sent carries its own instant and the speed between them is still
+measured over the interval that really separated them.
 
 Each journey begins by telling the core to start again knowing nothing, which is what lets a
 journey from the morning follow one from that evening. The page runs them in turn for as long as
-it is left open.
+it is left open. A previous and a next button begin the journey before or after the current one,
+wrapping round at either end.
 
 The journeys come from the map, a [PMTiles](https://docs.protomaps.com/pmtiles/) file the page
 reads a tile at a time through range requests. Each journey is a line in a route layer, listed from
@@ -134,7 +172,7 @@ loads no map library.
 `/record` captures and sends; [the telemetry wire](telemetry.md) describes what it sends.
 
 Every page shows the version of the build serving it, rendered by the server, as the workspace's
-version and the git hash, such as `1.0.0-alpha.1 (54a4cbaa)`. The version names the release, and
+version and the git hash, such as `9.8.7-alpha.6 (abcd1234)`. The version names the release, and
 the hash matches what is running to the source it came from. Its footer links the
 [post introducing Lookout](https://geo.houseofmoran.io/posts/2026-11-21/) as About.
 

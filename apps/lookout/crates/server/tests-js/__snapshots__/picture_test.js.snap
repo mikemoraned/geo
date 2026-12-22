@@ -1,0 +1,143 @@
+export const snapshot = {};
+
+snapshot[`before a fix, only the rings are drawn 1`] = `
+<svg
+  viewBox="0 0 320 320"
+>
+  <clippath
+    id="reach"
+  >
+    <circle
+      cx="160"
+      cy="160"
+      r="156"
+    />
+  </clippath>
+  <circle
+    class="ring-guide"
+    cx="160"
+    cy="160"
+    r="156"
+  />
+  <circle
+    class="ring-guide"
+    cx="160"
+    cy="160"
+    r="78"
+  />
+  <g
+    class="lines"
+    clip-path="url(#reach)"
+  />
+  <g
+    class="passing"
+  />
+  <g
+    class="crossings"
+  />
+  <g
+    class="centre"
+  />
+  <g
+    class="notices"
+  />
+</svg>
+`;
+
+snapshot[`at a fix, the rail, the trace, and a crossing in each state are drawn 1`] = `
+<svg
+  viewBox="0 0 320 320"
+>
+  <clippath
+    id="reach"
+  >
+    <circle
+      cx="160"
+      cy="160"
+      r="156"
+    />
+  </clippath>
+  <circle
+    class="ring-guide"
+    cx="160"
+    cy="160"
+    r="156"
+  />
+  <circle
+    class="ring-guide"
+    cx="160"
+    cy="160"
+    r="78"
+  />
+  <g
+    class="lines"
+    clip-path="url(#reach)"
+  >
+    <path
+      class="rail"
+      d="M142.6,163.77L196.06,88.65"
+    />
+    <path
+      class="trace"
+      d="M160,208.64L160,160"
+    />
+  </g>
+  <g
+    class="passing"
+  >
+    <circle
+      class="pass"
+      cx="160"
+      cy="160"
+      r="26.38"
+    />
+  </g>
+  <g
+    class="crossings"
+  >
+    <circle
+      class="dot"
+      cx="160"
+      cy="160"
+      r="3"
+    />
+    <circle
+      class="dot"
+      cx="160"
+      cy="111.36"
+      r="3"
+    />
+    <circle
+      class="dot"
+      cx="223.6"
+      cy="58.79"
+      r="3"
+    />
+    <circle
+      class="ring actual_pass"
+      cx="160"
+      cy="160"
+      r="6"
+    />
+    <circle
+      class="ring alerted_pass"
+      cx="160"
+      cy="111.36"
+      r="6"
+    />
+  </g>
+  <g
+    class="centre"
+  >
+    <circle
+      class="here"
+      cx="160"
+      cy="160"
+      r="3"
+    />
+  </g>
+  <g
+    class="notices"
+  />
+</svg>
+`;

@@ -18,6 +18,32 @@ There should be some minimal display of map context to contextualise where you a
 the nearby trainlines and maybe the water bodies. This can be very minimal however e.g. showing the
 train line is probably enough.
 
+## Slice: Show Water bodies in the App
+
+### Target
+
+To give context on crossing points and ground them in reality, it's time to start actually showing water! As author of the App I've always understood what the crossing points mean, but as a real App it needs to be more obvious.
+
+Ideally we'd show all water bodies in the local area. However, the minimum requirement is to show the water bodies that correspond to the crossing points i.e. those which intersect.
+
+### Straw Man
+
+#### Derivation
+
+This should be do-able by adding extra layers to the existing protomap. There should be a layer which is derived from crossing ids; the id contains an embedded pointer to the GERS id from which the crossing was derived. This makes it possible to join back to the OvertureMaps extract to get the water body geometry.
+
+Some normalisation is perhaps required e.g. apply a union of all water bodies found so that we don't end up with wasted info in the map. This is where it *may* make sense to derive a normalised dataset in silver which is this normalisation applied to all water bodies in OvertureMaps for each country. It'd have to retain the one-to-many relationship to GERs id so that it could be joined to.
+
+If such a normalisation was present then it'd make it easier to have a map of all water bodies, regardless of whether they mapped to a crossing. However the priority, if there is any difficulty, is to bias towards ensuring crossing-related bodies are retained and displayed.
+
+#### Live fetching and display
+
+All display should go through the Crux Actions and View as we do now with train lines i.e. we ask for water bodies in current area and then display them view the View.
+
+The visual display should be simple e.g. a filled cross-hatched area. We shoudl probably color it blue for obvious reasons, and also now take the opportunity to the color train lines differently as well. This is needed now that we are putting more visual complexity in the display.
+
+Priority of processing and display should still be given to deriving / showing position, and making predictions.
+
 ## Slice: Blog posts describing `V1 alpha1` aiming towards Fosdem submission
 
 ### Target
@@ -705,6 +731,30 @@ Enrich the water crossings dataset with an angle relative to the train line and 
 # Unassigned
 
 Anything that doesn't clearly fit in V1 or V2.
+
+## Slice: apply major audit updates
+
+### Target
+
+`just audit` reports nothing. On 2026-12-22 `just audit-update` could clear none of what it flags,
+since each needs a major version or a dependent's upgrade:
+
+- **pyo3 0.28.3** (RUSTSEC-2026-0176, RUSTSEC-2026-0177), fixed in 0.29. The Python extension
+  crates and pyo3-arrow 0.16 hold it. "Slice: SedonaDB 0.5.0 and the arrow generation" finds that
+  only SedonaDB 0.6.0's arrow 59 reaches a pyo3-arrow on pyo3 0.29.
+- **quick-xml 0.38.4** (RUSTSEC-2026-0194, RUSTSEC-2026-0195), fixed in 0.41. object_store 0.12
+  holds it, through datafusion 52 and SedonaDB 0.4.1.
+- **heapless 0.8.0**, unsound (RUSTSEC-2026-0574 to RUSTSEC-2026-0582), fixed in 0.9.4. rstar 0.12
+  and 0.13 hold it, through geo 0.31 in SedonaDB and geo 0.32 in the workspace. rstar 0.14 is on
+  heapless 0.9.4. `Cargo.lock` also holds rstar 0.8 to 0.11, with heapless 0.6.1 and 0.7.17, which
+  no build compiles.
+- **css-what 6.2.2** (GHSA-2xp8-p559-r942, GHSA-4x64-245j-54h4, GHSA-9j36-46c5-8qff), fixed in
+  8.1. css-select 5.2.2 holds it, through linkedom 0.18.12 in the Deno snapshot tests.
+- **The unmaintained crates** with no fixed release, such as chrono, bincode, and paste. Each needs
+  a replacement, or a reason to keep it written into the audit's configuration.
+
+pyo3, quick-xml, and heapless all move with SedonaDB and the arrow and geo generations, so this
+slice follows that one or joins it.
 
 ## Slice: make the store operable at size
 

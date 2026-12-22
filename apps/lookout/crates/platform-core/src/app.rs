@@ -12,13 +12,14 @@ use geo_types::Point;
 use predictor::{
     Crossings, CrowFlies, DEFAULT_HALF_WIDTH, DEFAULT_PASS_RADIUS, DEFAULT_RADII,
     DEFAULT_STILL_WITHIN, DetectPasses, Event as Observed, LastMove, LightCone, OnlineDetector,
-    OutOfOrder, Parser, Predict, Predictions, Sentence, Tracker,
+    OutOfOrder, Parser, Predict, Predictions, Sentence, Tracker, Transition,
 };
 use serde::{Deserialize, Serialize};
 
 use crate::Float;
 use crate::battery::{Battery, Charge};
 use crate::lines::{Nearby, RequestId, Wkb};
+use crate::notice::{Notice, Notify, noticed};
 use crate::trace::Trace;
 
 static NO_PREDICTIONS: Predictions<Float> = Predictions::new();
@@ -33,6 +34,8 @@ pub trait Shell: Sized + 'static {
     fn received(points: Vec<CrossingCompact<f64>>) -> Option<Self::Crossings>;
 
     fn draws_lines() -> bool;
+
+    fn draws_notices() -> bool;
 
     fn project(model: &Model<Self>) -> Self::ViewModel;
 }
@@ -72,7 +75,7 @@ impl<C: Crossings<Float> + Clone> Tracking<C> {
         }
     }
 
-    fn observe(&mut self, event: Observed<Float>) -> Result<(), OutOfOrder> {
+    fn observe(&mut self, event: Observed<Float>) -> Result<Vec<Transition>, OutOfOrder> {
         let at = match event {
             Observed::Sampled(sample) => sample.t,
             Observed::Elapsed(now) => now,
@@ -80,8 +83,7 @@ impl<C: Crossings<Float> + Clone> Tracking<C> {
         self.predictor.observe(event)?;
         self.detector.observe(event)?;
         self.tracker
-            .track(at, self.predictor.predictions(), self.detector.passing())?;
-        Ok(())
+            .track(at, self.predictor.predictions(), self.detector.passing())
     }
 }
 
@@ -178,6 +180,7 @@ pub enum Effect {
     Render(RenderOperation),
     Crossings(GetCrossings),
     Lines(GetLines),
+    Notify(Notify),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -197,10 +200,20 @@ impl Operation for GetLines {
     type Output = ();
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub(crate) enum Change {
-    Moved,
+    Moved { notices: Vec<Notice> },
     Unchanged,
+}
+
+impl Change {
+    pub(crate) fn moved() -> Self {
+        Self::moved_with_notices(Vec::new())
+    }
+
+    pub(crate) fn moved_with_notices(notices: Vec<Notice>) -> Self {
+        Self::Moved { notices }
+    }
 }
 
 pub struct Lookout<S: Shell>(PhantomData<S>);
@@ -228,13 +241,18 @@ impl<S: Shell> Lookout<S> {
             Observed::Elapsed(_) => None,
         };
         match tracking.observe(event) {
-            Ok(()) => {
+            Ok(transitions) => {
+                let notices = if S::draws_notices() {
+                    noticed(&transitions, tracking.predictor.crow_flies().crossings())
+                } else {
+                    Vec::new()
+                };
                 if let Some(sample) = sampled
                     && S::draws_lines()
                 {
                     model.trace.followed(sample);
                 }
-                Change::Moved
+                Change::moved_with_notices(notices)
             }
             Err(_) => Change::Unchanged,
         }
@@ -275,7 +293,7 @@ impl<S: Shell> App for Lookout<S> {
             Event::Crossings(points) => match (&model.predictor, S::received(points)) {
                 (Predicting::Waiting, Some(crossings)) => {
                     model.predictor = Predicting::Ready(Box::new(Tracking::new(crossings)));
-                    Change::Moved
+                    Change::moved()
                 }
                 _ => Change::Unchanged,
             },
@@ -292,18 +310,22 @@ impl<S: Shell> App for Lookout<S> {
                 if model.battery.charge() == before {
                     Change::Unchanged
                 } else {
-                    Change::Moved
+                    Change::moved()
                 }
             }
         };
 
         match change {
-            Change::Moved => match self.lines_to_ask_for(model) {
-                Some(request) => {
-                    Command::all([render::render(), Command::notify_shell(request).into()])
-                }
-                None => render::render(),
-            },
+            Change::Moved { notices } => Command::all(
+                [
+                    Some(render::render()),
+                    self.lines_to_ask_for(model)
+                        .map(|request| Command::notify_shell(request).into()),
+                    (!notices.is_empty()).then(|| Command::notify_shell(Notify(notices)).into()),
+                ]
+                .into_iter()
+                .flatten(),
+            ),
             Change::Unchanged => Command::done(),
         }
     }
@@ -325,12 +347,16 @@ mod tests {
     use test_predictor::{Fix, captured};
 
     use super::*;
+    use crate::notice::NoticeKind;
 
     #[derive(Debug, Default, Clone, Copy)]
     struct Bare;
 
     #[derive(Debug, Default, Clone, Copy)]
     struct Late;
+
+    #[derive(Debug, Default, Clone, Copy)]
+    struct Noticing;
 
     #[derive(Debug, PartialEq)]
     struct State {
@@ -365,16 +391,12 @@ mod tests {
             false
         }
 
+        fn draws_notices() -> bool {
+            false
+        }
+
         fn project(model: &Model<Self>) -> State {
-            State {
-                now: model.now(),
-                latitude: model.fix().map(Sample::latitude),
-                speed_mps: model.speed_mps(),
-                charge: model.charge(),
-                predicted: model.predictions().len(),
-                traced: model.trace().count(),
-                states: states(model),
-            }
+            observed(model)
         }
     }
 
@@ -394,16 +416,49 @@ mod tests {
             false
         }
 
+        fn draws_notices() -> bool {
+            false
+        }
+
         fn project(model: &Model<Self>) -> State {
-            State {
-                now: model.now(),
-                latitude: model.fix().map(Sample::latitude),
-                speed_mps: model.speed_mps(),
-                charge: model.charge(),
-                predicted: model.predictions().len(),
-                traced: model.trace().count(),
-                states: states(model),
-            }
+            observed(model)
+        }
+    }
+
+    impl Shell for Noticing {
+        type ViewModel = State;
+        type Crossings = Vec<CrossingCompact<Float>>;
+
+        fn carried() -> Option<Self::Crossings> {
+            None
+        }
+
+        fn received(points: Vec<CrossingCompact<f64>>) -> Option<Self::Crossings> {
+            Some(taken(points))
+        }
+
+        fn draws_lines() -> bool {
+            false
+        }
+
+        fn draws_notices() -> bool {
+            true
+        }
+
+        fn project(model: &Model<Self>) -> State {
+            observed(model)
+        }
+    }
+
+    fn observed<S: Shell<Crossings = Vec<CrossingCompact<Float>>>>(model: &Model<S>) -> State {
+        State {
+            now: model.now(),
+            latitude: model.fix().map(Sample::latitude),
+            speed_mps: model.speed_mps(),
+            charge: model.charge(),
+            predicted: model.predictions().len(),
+            traced: model.trace().count(),
+            states: states(model),
         }
     }
 
@@ -423,6 +478,10 @@ mod tests {
         }
 
         fn draws_lines() -> bool {
+            true
+        }
+
+        fn draws_notices() -> bool {
             true
         }
 
@@ -493,6 +552,17 @@ mod tests {
 
     fn waiting() -> Core<Lookout<Late>> {
         Core::new()
+    }
+
+    fn noticing() -> Core<Lookout<Noticing>> {
+        Core::new()
+    }
+
+    fn notified(effects: &[Effect]) -> Option<Vec<Notice>> {
+        effects.iter().find_map(|effect| match effect {
+            Effect::Notify(request) => Some(request.operation.0.clone()),
+            _ => None,
+        })
     }
 
     fn instant() -> DateTime<Utc> {
@@ -572,6 +642,64 @@ mod tests {
                 (4, StateKind::OutOfReach),
             ]
         );
+    }
+
+    #[test]
+    fn arriving_at_a_crossing_notices_it_passed_and_the_one_ahead_alerted() {
+        let core = noticing();
+        core.process_event(Event::Reset);
+        core.process_event(Event::Crossings(vec![
+            crossing(1, DRESDEN_HBF),
+            crossing(2, north_of_the_station(0.005)),
+        ]));
+
+        let [approaching, arriving] =
+            arriving_at_the_station(instant()).map(|event| core.process_event(event));
+
+        assert_eq!(
+            [notified(&approaching), notified(&arriving)],
+            [
+                None,
+                Some(vec![
+                    Notice {
+                        position: Point::new(13.7322, 51.0403),
+                        kind: NoticeKind::Passed,
+                    },
+                    Notice {
+                        position: Point::new(13.7322, 51.0453),
+                        kind: NoticeKind::Alerted,
+                    },
+                ])
+            ]
+        );
+    }
+
+    #[test]
+    fn a_round_with_notices_asks_to_render_and_to_notify() {
+        let core = noticing();
+        core.process_event(Event::Reset);
+        core.process_event(Event::Crossings(vec![crossing(1, DRESDEN_HBF)]));
+
+        let [approaching, arriving] =
+            arriving_at_the_station(instant()).map(|event| core.process_event(event));
+
+        assert!(matches!(approaching.as_slice(), [Effect::Render(_)]));
+        assert!(matches!(
+            arriving.as_slice(),
+            [Effect::Render(_), Effect::Notify(_)]
+        ));
+    }
+
+    #[test]
+    fn a_shell_that_draws_no_notices_is_never_notified() {
+        let core = waiting();
+        core.process_event(Event::Reset);
+        core.process_event(Event::Crossings(vec![crossing(1, DRESDEN_HBF)]));
+
+        let [approaching, arriving] =
+            arriving_at_the_station(instant()).map(|event| core.process_event(event));
+
+        assert_eq!([notified(&approaching), notified(&arriving)], [None, None]);
     }
 
     #[test]

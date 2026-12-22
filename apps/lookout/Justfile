@@ -13,9 +13,11 @@ prerequisites:
     cargo install cargo-audit
     cargo install --git https://github.com/maplibre/maplibre-tile-spec mlt
     rustup target add wasm32-unknown-unknown
-    brew install duckdb proj jq tippecanoe
+    brew install duckdb proj jq tippecanoe deno
 
-# Report every pinned version with a newer release: crates, uv projects, SedonaDB, and the ESP toolchain.
+tests_js_dir := "crates/server/tests-js"
+
+# Report every pinned version with a newer release: crates, uv projects, Deno packages, SedonaDB, and the ESP toolchain.
 outdated:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -31,6 +33,8 @@ outdated:
             echo "## uv project $(dirname "$pyproject")"
             uv tree --quiet --directory "$(dirname "$pyproject")" --outdated --depth 1 | grep 'latest:' || echo "up to date"
         done
+    echo "## Deno packages in {{tests_js_dir}}"
+    (cd {{tests_js_dir}} && NO_COLOR=1 deno outdated)
     echo "## SedonaDB"
     echo "pinned: $(grep -o 'apache-sedona-db-[0-9.]*"' Cargo.toml | head -1 | tr -d '"')"
     echo "newest: $(newest_release https://github.com/apache/sedona-db apache-sedona-db-)"
@@ -46,7 +50,7 @@ crs-definitions:
     projinfo -o PROJJSON -q "EPSG:25830" | jq . > crates/medallion/src/etrs89_utm30n.projjson.json
 
 # Serve on http://localhost:3000 (override with PORT), logging samples and keeping sign-ins in memory.
-serve:
+serve: wasm crossings kiosk-map
     BUILD_GIT_HASH={{git_hash}} cargo run -p server -- --store in-memory
 
 # List, allow or revoke the passkeys that can sign in, with the redis URL from 1Password.
@@ -58,7 +62,7 @@ local-redis:
     docker run --rm --name lookout-redis -p 6379:6379 redis:7-alpine
 
 # As `serve`, with the redis `local-redis` runs, so passkeys wait for `passkeys-local allow`.
-serve-local-redis:
+serve-local-redis: wasm crossings kiosk-map
     BUILD_GIT_HASH={{git_hash}} LOOKOUT_REDIS_URL={{local_redis_url}} cargo run -p server -- --store redis
 
 # As `passkeys`, against the redis `local-redis` runs.
@@ -76,6 +80,8 @@ wasm:
 vendor_dir := "crates/server/static/vendor"
 d3_geo_version := "3.1.1"
 d3_scale_version := "4.0.2"
+d3_selection_version := "3.0.1"
+d3_transition_version := "3.0.2"
 loaders_gl_wkt_version := "4.5.4"
 maplibre_mlt_version := "1.3.0"
 maplibre_gl_version := "6.18.0"
@@ -86,6 +92,9 @@ vendor:
     rm -f {{vendor_dir}}/*
     just _vendor-bundle d3-geo {{d3_geo_version}} d3-geo d3-geo
     just _vendor-bundle d3-scale {{d3_scale_version}} d3-scale d3-scale
+    just _vendor-bundle d3-selection {{d3_selection_version}} d3-selection d3-selection
+    just _vendor-bundle d3-transition {{d3_transition_version}} d3-transition d3-transition
+    perl -pi -e 's|"/d3-selection@[^"]*"|"/vendor/d3-selection-{{d3_selection_version}}.js"|' {{vendor_dir}}/d3-transition-{{d3_transition_version}}.js
     just _vendor-bundle @loaders.gl/wkt {{loaders_gl_wkt_version}} wkt loaders-gl-wkt
     just _vendor-bundle @maplibre/mlt {{maplibre_mlt_version}} mlt maplibre-mlt
     just _vendor-bundle pmtiles {{pmtiles_version}} pmtiles pmtiles
@@ -124,18 +133,15 @@ kiosk-map:
 evaluate *args:
     cargo run --release -p evaluation --features cli --bin evaluate -- {{args}}
 
-# Serve on http://localhost:3000 with the wasm and the data freshly copied.
-serve-web: wasm crossings kiosk-map serve
-
 # Every test: the Rust workspace, Docker ones included, and the Python ones.
-test: test-python test-rust
+test: test-python test-js test-rust
 
 # Every Rust test, doctests included.
 test-rust: test-doc
     INSTA_UPDATE=unseen cargo nextest run --workspace
 
 # Every test but the Docker ones. The sandbox-safe run.
-test-no-docker: test-python test-doc
+test-no-docker: test-python test-js test-doc
     INSTA_UPDATE=unseen cargo nextest run --workspace --profile no-docker
 
 # Clippy over every crate and target, tests included.
@@ -150,6 +156,10 @@ test-geo:
 test-doc:
     cargo test --doc --workspace
 
+# The snapshot tests of the browser's picture. `just test-js --update` rewrites the snapshots.
+test-js *args:
+    cd {{tests_js_dir}} && deno test --allow-read --allow-write=__snapshots__ --allow-env=NODE_ENV -- {{args}}
+
 # The Python tests. Each extension rebuilds when a rust crate it wraps changes.
 test-python:
     uv run --directory crates/medallion-py pytest -q
@@ -158,9 +168,13 @@ test-python:
     uv run --directory crates/evaluation-py pytest -q
     uv run --directory notebooks/water_crossings pytest -q
 
-# Check every crate in Cargo.lock against the RustSec advisory database.
+# Check every crate in Cargo.lock against the RustSec advisory database, and every Deno package against npm's.
 audit:
-    cargo audit
+    #!/usr/bin/env bash
+    status=0
+    cargo audit || status=1
+    (cd {{tests_js_dir}} && NO_COLOR=1 deno audit) || status=1
+    exit $status
 
 flagged_update_args := '''
     [.vulnerabilities.list[], .warnings[][]]
@@ -171,10 +185,11 @@ flagged_update_args := '''
     | .[]
 '''
 
-# Update each crate the audit flags to its newest compatible release, then list what still needs a bigger move.
+# Update each crate and Deno package the audit flags to its newest compatible release, then list what still needs a bigger move.
 audit-update:
     CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow cargo update $(cargo audit --json | jq -r '{{ flagged_update_args }}')
-    cargo audit
+    -cd {{tests_js_dir}} && deno audit --fix
+    just audit
 
 # Mutation-test the Rust this branch changes from origin/main. Extra arguments go to cargo-mutants.
 mutants-on-diff *args:

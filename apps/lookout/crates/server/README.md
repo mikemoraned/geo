@@ -33,6 +33,26 @@ leaves a stored copy behind.
 [heuristic]: https://www.rfc-editor.org/rfc/rfc9111#name-calculating-heuristic-fresh
 [no-store]: https://www.rfc-editor.org/rfc/rfc9111#name-no-store-2
 
+## The picture's snapshot tests run under Deno
+
+`tests-js/` holds the snapshot tests of the browser's picture, and `tests-js/__snapshots__/` holds
+their snapshots. The server serves nothing from either, and cargo looks for nothing there.
+[The browser](../../docs/web.md#the-picture-is-tested-by-its-markup) describes what a snapshot
+covers.
+
+[Deno](https://deno.com) runs the tests, with [linkedom](https://github.com/WebReflection/linkedom)
+as the DOM. Deno imports an npm package by its specifier, so the tests need no `package.json` and no
+`node_modules`. The import map in `tests-js/deno.json` maps the pages' `/vendor/` imports to the
+vendored files in `static/` ([Deno modules](https://docs.deno.com/runtime/fundamentals/modules/)).
+
+[pretty-format](https://github.com/jestjs/jest/tree/main/packages/pretty-format) prints each
+snapshot, one element per line and one attribute per line, with the attributes sorted by name. A
+changed coordinate therefore shows as a one-line diff, and the order linkedom writes attributes in
+never shows.
+
+`just test-js` runs the tests, and `just test-no-docker` includes them. `just test-js --update`
+rewrites the snapshots.
+
 ## The queue sits behind a trait, so tests drive the real handler
 
 The handler pushes to a `SampleSink` rather than to redis, so a test can swap in a recording sink

@@ -1,6 +1,7 @@
 pub mod app;
 pub mod battery;
 pub mod lines;
+pub mod notice;
 pub mod pointset;
 mod trace;
 

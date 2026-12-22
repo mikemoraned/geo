@@ -124,6 +124,23 @@ mod tests {
             .map(|line| line["category"].as_str().unwrap())
             .collect();
         assert_eq!(categories, vec!["rail", "trace"]);
+
+        dispatch(r#""Reset""#).unwrap();
+        dispatch(r#"{"Crossings":[[7,51.0403,13.7322],[8,51.0453,13.7322]]}"#).unwrap();
+        let approaching = dispatch(
+            r#"{"Position":{"t":"2026-07-26T20:50:00Z","gps":{"lat":51.0378,"lon":13.7322,"alt":null,"acc":5.0,"speed":27.8,"heading":null}}}"#,
+        );
+        let arriving = dispatch(
+            r#"{"Position":{"t":"2026-07-26T20:50:10Z","gps":{"lat":51.0403,"lon":13.7322,"alt":null,"acc":5.0,"speed":27.8,"heading":null}}}"#,
+        );
+
+        assert!(!approaching.unwrap().contains("Notify"));
+        assert!(
+            arriving.unwrap().contains(
+                r#"{"Notify":[{"position":{"x":13.7322,"y":51.0403},"kind":"passed"},{"position":{"x":13.7322,"y":51.0453},"kind":"alerted"}]}"#
+            ),
+            "arriving notices the crossing passed and the one ahead alerted"
+        );
     }
 
     #[test]
