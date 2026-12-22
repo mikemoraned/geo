@@ -854,3 +854,35 @@ DE. Those settings score lower on GB on every measure, and the apps keep LightCo
 - **A sample of 5,000 sessions stands for a whole run.** On GB, the sample and the week overlap
   on every measure's interval. The sample takes about a minute, and the week about half an hour,
   within this machine's memory.
+
+## Slice: Simple notifications in the App
+
+The browser's picture now marks a crossing changing state, but only with a short animation. This is because, whilst we still have a precision hovering around 0.6 or 0.7 we probably don't want to be doing very pro-active notifications e.g. like a pop-up or similar. 
+
+The picture moved from a canvas to SVG, and is tested by snapshot.
+
+### Notices
+
+- **The core sends a notice when a crossing is alerted, passed, or missed**, as a new effect beside
+  the render.
+- **Only a shell that draws notices gets them**, so the board gets none.
+
+### The picture
+
+- **The picture is SVG, animated with d3-transition**, in place of a canvas and a hand-written
+  animation loop.
+- **Every animation is centred on us.** A pass bursts green from the centre, a miss bursts red, and
+  an alert closes in onto the half-way ring.
+- **An alerted crossing's dashed ring turns**, to show the alert is live.
+
+### The kiosk
+
+- **Previous and next buttons step between journeys.**
+- **A switch plays a journey sped up or in real time.**
+
+### Snapshot tests
+
+- **Deno runs snapshot tests of the picture's markup**, with linkedom as the DOM and pretty-format
+  printing the snapshots.
+- **The drawing moved into a module of its own**, which draws a view with no wasm loaded.
+- **`just outdated` and `just audit` cover the Deno packages.**
