@@ -886,3 +886,34 @@ The picture moved from a canvas to SVG, and is tested by snapshot.
   printing the snapshots.
 - **The drawing moved into a module of its own**, which draws a view with no wasm loaded.
 - **`just outdated` and `just audit` cover the Deno packages.**
+
+## Slice: Show Water bodies in the App
+
+The browser's picture now draws the water the crossings name, under the rail, and the rail turned
+grey so that green stays with the crossings and our own position. Water comes from the map's
+existing water layer, with no new dataset in silver.
+
+### Drawing water
+
+- **An area is a blue cross-hatch with no outline**, and water mapped as a line is a blue stroke.
+- **The core asks for water beside the rail**, in a request of its own, tracked and dropped apart
+  from the rail's.
+- **The rail is grey dashes**, lighter than the kiosk map's so that it shows on the dark screen.
+
+### Display subtleties
+
+- **The map unions the named water areas across every country before tiling**, since Overture's
+  features overlap and neighbouring extracts share some. The packed map shrank to 12.8 MB.
+- **The core unions the water of each answer too**, since a tile repeats its neighbour's pieces in
+  its buffer. On `/kiosk` the hatch no longer doubles.
+- **The core densifies water and rail to segments of at most 200 m**, so a long edge bends with
+  the picture's scale. That keeps the error under half a pixel, for a fifth more points.
+
+### Winding
+
+- **Within the core, a polygon winds by the right-hand rule of RFC 7946**, as the source data does.
+  Tiles wind the other way, as the MVT and MLT specifications require.
+- **Rail and water arrive in events that name their tile source.** The core refuses tile water
+  wound otherwise, then rewinds it.
+- **The core holds rail and water as decoded geometry**, and the view writes WKB at its boundary,
+  where writing is now infallible.
