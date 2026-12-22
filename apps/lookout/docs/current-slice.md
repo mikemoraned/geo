@@ -102,12 +102,15 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
 
 #### Water in the core (`platform-core`)
 
-- [ ] Stub `Effect::Water(GetWater)` and `Event::Water { id, water }`, with a water `Nearby` that
+- [x] Stub `Effect::Water(GetWater)` and `Event::Water { id, water }`, with a water `Nearby` that
   asks for nothing
+  - The stub holds no water `Nearby`, since a field nothing reads fails `dead_code`. Instead,
+    `water_to_ask_for` returns `None`, `Model::water()` returns nothing, and `Event::Water` changes
+    nothing. The field arrives when the core asks for water.
 - [ ] Test that a moved fix asks for water by the rail's box rule, that the latest answer is kept
   and any other dropped, and that a shell that draws no lines is never asked
 - [ ] Ask for water from the second `Nearby`, and expose what it holds through `Model::water()`
-- [ ] Add a do-nothing `Effect::Water` arm in `m5plus.rs`, and ask the user to run
+- [x] Add a do-nothing `Effect::Water` arm in `m5plus.rs`, and ask the user to run
   `just m5plus-build`, since a firmware build runs outside the sandbox
 
 #### Water in the view and the bridge (`platform/web`)

@@ -159,6 +159,10 @@ impl<S: Shell> Model<S> {
         self.rail.shown()
     }
 
+    pub fn water(&self) -> &[Wkb] {
+        &[]
+    }
+
     pub fn trace(&self) -> impl Iterator<Item = Point<Float>> + '_ {
         self.trace.positions()
     }
@@ -173,6 +177,7 @@ pub enum Event {
     Position(Sample<f64>),
     Battery(u16),
     Lines { id: RequestId, lines: Vec<Wkb> },
+    Water { id: RequestId, water: Vec<Wkb> },
 }
 
 #[effect(typegen)]
@@ -180,6 +185,7 @@ pub enum Effect {
     Render(RenderOperation),
     Crossings(GetCrossings),
     Lines(GetLines),
+    Water(GetWater),
     Notify(Notify),
 }
 
@@ -197,6 +203,16 @@ pub struct GetLines {
 }
 
 impl Operation for GetLines {
+    type Output = ();
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct GetWater {
+    pub id: RequestId,
+    pub area: Bbox,
+}
+
+impl Operation for GetWater {
     type Output = ();
 }
 
@@ -258,6 +274,10 @@ impl<S: Shell> Lookout<S> {
         }
     }
 
+    fn water_to_ask_for(&self, _model: &mut Model<S>) -> Option<GetWater> {
+        None
+    }
+
     fn lines_to_ask_for(&self, model: &mut Model<S>) -> Option<GetLines> {
         if !S::draws_lines() {
             return None;
@@ -304,6 +324,7 @@ impl<S: Shell> App for Lookout<S> {
                 Err(_) => Change::Unchanged,
             },
             Event::Lines { id, lines } => model.rail.received(id, lines),
+            Event::Water { .. } => Change::Unchanged,
             Event::Battery(millivolts) => {
                 let before = model.battery.charge();
                 model.battery.measured(millivolts);
@@ -320,6 +341,8 @@ impl<S: Shell> App for Lookout<S> {
                 [
                     Some(render::render()),
                     self.lines_to_ask_for(model)
+                        .map(|request| Command::notify_shell(request).into()),
+                    self.water_to_ask_for(model)
                         .map(|request| Command::notify_shell(request).into()),
                     (!notices.is_empty()).then(|| Command::notify_shell(Notify(notices)).into()),
                 ]
