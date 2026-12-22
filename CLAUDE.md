@@ -65,6 +65,10 @@ kinds of device build write there, so each runs outside the sandbox. One is the 
 installs ESP-IDF. The other is the first to run the `esp-idf-sys` build script after a new pip
 release, since that script upgrades pip in ESP-IDF's Python environment.
 
+Deno's cache, `~/Library/Caches/deno`, is granted read/write, so every worktree shares one copy
+of the packages the JS tests import. Deno writes there whenever it compiles a module or fetches a
+package the cache lacks.
+
 ## Prose: invoke the two writing skills before drafting
 
 Any turn that will write or edit prose a human reads starts by invoking both skills with the Skill
