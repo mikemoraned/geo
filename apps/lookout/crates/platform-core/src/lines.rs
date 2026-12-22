@@ -149,9 +149,65 @@ fn around(centre: Point<f64>, metres: f64) -> Result<Bbox, BboxError> {
 }
 
 #[cfg(test)]
+pub(crate) mod fixtures {
+    use super::*;
+
+    pub(crate) const RAIL_BY_THE_STATION: [(f64, f64); 2] = [(13.73, 51.04), (13.74, 51.05)];
+    pub(crate) const ANTICLOCKWISE_SQUARE: [(f64, f64); 5] = [
+        (13.73, 51.04),
+        (13.74, 51.04),
+        (13.74, 51.05),
+        (13.73, 51.05),
+        (13.73, 51.04),
+    ];
+    pub(crate) const CLOCKWISE_HOLE: [(f64, f64); 5] = [
+        (13.734, 51.044),
+        (13.734, 51.046),
+        (13.736, 51.046),
+        (13.736, 51.044),
+        (13.734, 51.044),
+    ];
+
+    pub(crate) fn ring(points: [(f64, f64); 5]) -> LineString<f64> {
+        LineString::from(points.to_vec())
+    }
+
+    pub(crate) fn reversed(points: [(f64, f64); 5]) -> LineString<f64> {
+        LineString::from(points.into_iter().rev().collect::<Vec<_>>())
+    }
+
+    pub(crate) fn written(geometry: Geometry<f64>) -> Vec<u8> {
+        let mut bytes = Vec::new();
+        wkb::writer::write_geometry(&mut bytes, &geometry, &WriteOptions::default())
+            .expect("a geometry writes");
+        bytes
+    }
+
+    pub(crate) fn base64(bytes: Vec<u8>) -> String {
+        serde_json::to_value(Encoded(bytes))
+            .expect("bytes encode")
+            .as_str()
+            .expect("base64 is a string")
+            .to_string()
+    }
+
+    pub(crate) fn water_by_the_station() -> Wkb {
+        Wkb::new(written(
+            Polygon::new(ring(ANTICLOCKWISE_SQUARE), vec![]).into(),
+        ))
+        .expect("a polygon wound by the right-hand rule")
+    }
+
+    pub(crate) fn rail_by_the_station() -> Wkb {
+        Wkb::of_line(&LineString::from(RAIL_BY_THE_STATION.to_vec())).expect("a line writes")
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use geo_types::MultiPolygon;
 
+    use super::fixtures::*;
     use super::*;
 
     #[test]
@@ -172,36 +228,6 @@ mod tests {
             serde_json::to_string(&wkb).expect("serialize"),
             r#""AQIAAAACAAAA9ihcj8J1K0CF61G4HoVJQHsUrkfheitAZmZmZmaGSUA=""#
         );
-    }
-
-    const ANTICLOCKWISE_SQUARE: [(f64, f64); 5] = [
-        (13.73, 51.04),
-        (13.74, 51.04),
-        (13.74, 51.05),
-        (13.73, 51.05),
-        (13.73, 51.04),
-    ];
-    const CLOCKWISE_HOLE: [(f64, f64); 5] = [
-        (13.734, 51.044),
-        (13.734, 51.046),
-        (13.736, 51.046),
-        (13.736, 51.044),
-        (13.734, 51.044),
-    ];
-
-    fn ring(points: [(f64, f64); 5]) -> LineString<f64> {
-        LineString::from(points.to_vec())
-    }
-
-    fn reversed(points: [(f64, f64); 5]) -> LineString<f64> {
-        LineString::from(points.into_iter().rev().collect::<Vec<_>>())
-    }
-
-    fn written(geometry: Geometry<f64>) -> Vec<u8> {
-        let mut bytes = Vec::new();
-        wkb::writer::write_geometry(&mut bytes, &geometry, &WriteOptions::default())
-            .expect("a geometry writes");
-        bytes
     }
 
     #[test]

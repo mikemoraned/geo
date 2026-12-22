@@ -394,10 +394,11 @@ mod tests {
     use domain::Gps;
     use domain::places::DRESDEN_HBF;
     use geo::{Distance, Haversine};
-    use geo_types::{Coord, Point};
+    use geo_types::{Coord, Point, Polygon};
     use test_predictor::{Fix, captured};
 
     use super::*;
+    use crate::lines::fixtures::*;
     use crate::notice::NoticeKind;
 
     #[derive(Debug, Default, Clone, Copy)]
@@ -550,14 +551,6 @@ mod tests {
         Core::new()
     }
 
-    fn line() -> Wkb {
-        Wkb::new(vec![
-            1, 2, 0, 0, 0, 2, 0, 0, 0, 246, 40, 92, 143, 194, 117, 43, 64, 133, 235, 81, 184, 30,
-            133, 73, 64, 123, 20, 174, 71, 225, 122, 43, 64, 102, 102, 102, 102, 102, 134, 73, 64,
-        ])
-        .expect("a line in WKB")
-    }
-
     fn asked(effects: &[Effect]) -> Option<GetLines> {
         effects.iter().find_map(|effect| match effect {
             Effect::Lines(request) => Some(request.operation),
@@ -682,7 +675,7 @@ mod tests {
         north_of_the_station(0.01)
     }
 
-    fn up_the_line() -> Point<f64> {
+    fn up_the_rail_by_the_station() -> Point<f64> {
         north_of_the_station(1.0)
     }
 
@@ -710,7 +703,7 @@ mod tests {
             crossing(1, DRESDEN_HBF),
             crossing(2, north_of_the_station(0.005)),
             crossing(3, near_the_station()),
-            crossing(4, up_the_line()),
+            crossing(4, up_the_rail_by_the_station()),
         ]));
 
         for event in arriving_at_the_station(instant()) {
@@ -817,9 +810,12 @@ mod tests {
 
         core.process_event(reported(
             instant() + TimeDelta::seconds(10),
-            Gps::at(up_the_line().y(), up_the_line().x())
-                .expect("on the globe")
-                .with_speed_mps(Some(27.8)),
+            Gps::at(
+                up_the_rail_by_the_station().y(),
+                up_the_rail_by_the_station().x(),
+            )
+            .expect("on the globe")
+            .with_speed_mps(Some(27.8)),
         ));
 
         assert_eq!(
@@ -989,12 +985,16 @@ mod tests {
         core.process_event(reported(
             sentence.t() + TimeDelta::seconds(1),
             Gps {
-                position: up_the_line(),
+                position: up_the_rail_by_the_station(),
                 ..at_the_station()
             },
         ));
 
-        assert!((core.view().latitude.expect("a fix") - up_the_line().y() as Float).abs() < 1e-4);
+        assert!(
+            (core.view().latitude.expect("a fix") - up_the_rail_by_the_station().y() as Float)
+                .abs()
+                < 1e-4
+        );
     }
 
     #[test]
@@ -1023,12 +1023,16 @@ mod tests {
         core.process_event(reported(
             instant() - TimeDelta::seconds(3_600),
             Gps {
-                position: up_the_line(),
+                position: up_the_rail_by_the_station(),
                 ..at_the_station()
             },
         ));
 
-        assert!((core.view().latitude.expect("a fix") - up_the_line().y() as Float).abs() < 1e-4);
+        assert!(
+            (core.view().latitude.expect("a fix") - up_the_rail_by_the_station().y() as Float)
+                .abs()
+                < 1e-4
+        );
     }
 
     #[test]
@@ -1039,7 +1043,7 @@ mod tests {
         let effects = core.process_event(reported(
             instant() - TimeDelta::seconds(1),
             Gps {
-                position: up_the_line(),
+                position: up_the_rail_by_the_station(),
                 ..at_the_station()
             },
         ));
@@ -1127,14 +1131,18 @@ mod tests {
             serde_json::to_string(&id).expect("serialize"),
             r#""6ba7b810-9dad-51d1-80b4-00c04fd430c8""#
         );
-        assert_eq!(lines, vec![line()]);
+        assert_eq!(lines, vec![rail_by_the_station()]);
     }
 
     #[test]
     fn water_wound_by_the_left_hand_is_refused_as_an_event() {
-        let event: Result<Event, _> = serde_json::from_str(
-            r#"{"Water":{"id":"6ba7b810-9dad-51d1-80b4-00c04fd430c8","water":["AQMAAAABAAAABQAAAPYoXI/CdStAhetRuB6FSUD2KFyPwnUrQGZmZmZmhklAexSuR+F6K0BmZmZmZoZJQHsUrkfheitAhetRuB6FSUD2KFyPwnUrQIXrUbgehUlA"]}}"#,
-        );
+        let clockwise_square = base64(written(
+            Polygon::new(reversed(ANTICLOCKWISE_SQUARE), vec![]).into(),
+        ));
+
+        let event: Result<Event, _> = serde_json::from_str(&format!(
+            r#"{{"Water":{{"id":"6ba7b810-9dad-51d1-80b4-00c04fd430c8","water":["{clockwise_square}"]}}}}"#
+        ));
 
         assert!(event.is_err(), "{event:?}");
     }
@@ -1201,10 +1209,10 @@ mod tests {
 
         let effects = core.process_event(Event::Lines {
             id: request.id,
-            lines: vec![line()],
+            lines: vec![rail_by_the_station()],
         });
 
-        assert_eq!(core.view().lines, vec![line()]);
+        assert_eq!(core.view().lines, vec![rail_by_the_station()]);
         assert!(matches!(effects.as_slice(), [Effect::Render(_)]));
     }
 
@@ -1220,7 +1228,7 @@ mod tests {
 
         let effects = core.process_event(Event::Lines {
             id: earlier.id,
-            lines: vec![line()],
+            lines: vec![rail_by_the_station()],
         });
 
         assert!(core.view().lines.is_empty());
@@ -1234,7 +1242,7 @@ mod tests {
             .expect("a request for lines");
         core.process_event(Event::Lines {
             id: request.id,
-            lines: vec![line()],
+            lines: vec![rail_by_the_station()],
         });
 
         core.process_event(Event::Reset);
@@ -1254,7 +1262,7 @@ mod tests {
 
         let effects = core.process_event(Event::Lines {
             id: before.id,
-            lines: vec![line()],
+            lines: vec![rail_by_the_station()],
         });
 
         assert!(core.view().lines.is_empty());
@@ -1306,10 +1314,10 @@ mod tests {
 
         let effects = core.process_event(Event::Water {
             id: request.id,
-            water: vec![line()],
+            water: vec![water_by_the_station()],
         });
 
-        assert_eq!(core.view().water, vec![line()]);
+        assert_eq!(core.view().water, vec![water_by_the_station()]);
         assert!(core.view().lines.is_empty());
         assert!(matches!(effects.as_slice(), [Effect::Render(_)]));
     }
@@ -1326,7 +1334,7 @@ mod tests {
 
         let effects = core.process_event(Event::Water {
             id: earlier.id,
-            water: vec![line()],
+            water: vec![water_by_the_station()],
         });
 
         assert!(core.view().water.is_empty());
@@ -1341,7 +1349,7 @@ mod tests {
 
         let effects = core.process_event(Event::Water {
             id: lines.id,
-            water: vec![line()],
+            water: vec![water_by_the_station()],
         });
 
         assert!(core.view().water.is_empty());
@@ -1355,7 +1363,7 @@ mod tests {
             .expect("a request for water");
         core.process_event(Event::Water {
             id: request.id,
-            water: vec![line()],
+            water: vec![water_by_the_station()],
         });
 
         core.process_event(Event::Reset);
