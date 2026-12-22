@@ -174,12 +174,13 @@ mod tests {
             .iter()
             .find_map(|request| request["effect"].get("Water"))
             .expect("a fix asks for water");
-        let fields: Vec<&str> = water_request
+        let mut fields: Vec<&str> = water_request
             .as_object()
             .unwrap()
             .keys()
             .map(String::as_str)
             .collect();
+        fields.sort_unstable();
         assert_eq!(fields, vec!["area", "id"]);
         assert_corners(
             &water_request["area"],
