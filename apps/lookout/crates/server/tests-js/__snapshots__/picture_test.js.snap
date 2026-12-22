@@ -175,3 +175,92 @@ snapshot[`at a fix, the rail, the trace, and a crossing in each state are drawn 
   />
 </svg>
 `;
+
+snapshot[`at a fix, a water area and a water line are drawn under the rail 1`] = `
+<svg
+  viewBox="0 0 320 320"
+>
+  <clippath
+    id="reach"
+  >
+    <circle
+      cx="160"
+      cy="160"
+      r="156"
+    />
+  </clippath>
+  <pattern
+    class="hatch"
+    height="6"
+    id="hatch"
+    patternTransform="rotate(45)"
+    patternUnits="userSpaceOnUse"
+    width="6"
+  >
+    <path
+      d="M3 0V6M0 3H6"
+    />
+  </pattern>
+  <circle
+    class="ring-guide"
+    cx="160"
+    cy="160"
+    r="156"
+  />
+  <circle
+    class="ring-guide"
+    cx="160"
+    cy="160"
+    r="78"
+  />
+  <g
+    class="water"
+    clip-path="url(#reach)"
+    fill-rule="evenodd"
+  >
+    <path
+      class="area"
+      d="M142.6,163.77L149.38,85.51L196.06,88.65L207.95,162.93L142.6,163.77ZM171.81,121.38L184.1,122.68L181.75,108.11L170.51,107.06L171.81,121.38Z"
+    />
+    <path
+      class="line"
+      d="M99.9,201.52L115.53,143.3L114.19,90.69"
+    />
+  </g>
+  <g
+    class="lines"
+    clip-path="url(#reach)"
+  >
+    <path
+      class="rail"
+      d="M142.6,163.77L196.06,88.65"
+    />
+  </g>
+  <g
+    class="passing"
+  >
+    <circle
+      class="pass"
+      cx="160"
+      cy="160"
+      r="26.38"
+    />
+  </g>
+  <g
+    class="crossings"
+  />
+  <g
+    class="centre"
+  >
+    <circle
+      class="here"
+      cx="160"
+      cy="160"
+      r="3"
+    />
+  </g>
+  <g
+    class="notices"
+  />
+</svg>
+`;
