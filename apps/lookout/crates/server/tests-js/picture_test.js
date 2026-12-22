@@ -18,7 +18,7 @@ const serializer = (svg) => format(svg, { plugins: [plugins.DOMElement], escapeS
 Deno.test("before a fix, only the rings are drawn", async (t) => {
   await assertSnapshot(
     t,
-    drawn({ here: null, predicted: [], lines: [], radius_metres: 0, pass_radius_metres: 0 }),
+    drawn({ here: null, predicted: [], lines: [], water: [], radius_metres: 0, pass_radius_metres: 0 }),
     { serializer },
   );
 });
@@ -34,6 +34,7 @@ Deno.test("at a fix, the rail, the trace, and a crossing in each state are drawn
         { position: { x: 13.7522, y: 51.0603 }, metres: 2_640, state: "candidate_pass" },
       ],
       lines: [{ category: "rail", wkb: RAIL }, { category: "trace", wkb: TRACE }],
+      water: [],
       radius_metres: 5_000,
       pass_radius_metres: 250,
     }),

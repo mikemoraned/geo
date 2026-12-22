@@ -13,6 +13,18 @@ snapshot[`before a fix, only the rings are drawn 1`] = `
       r="156"
     />
   </clippath>
+  <pattern
+    class="hatch"
+    height="6"
+    id="hatch"
+    patternTransform="rotate(45)"
+    patternUnits="userSpaceOnUse"
+    width="6"
+  >
+    <path
+      d="M3 0V6M0 3H6"
+    />
+  </pattern>
   <circle
     class="ring-guide"
     cx="160"
@@ -24,6 +36,11 @@ snapshot[`before a fix, only the rings are drawn 1`] = `
     cx="160"
     cy="160"
     r="78"
+  />
+  <g
+    class="water"
+    clip-path="url(#reach)"
+    fill-rule="evenodd"
   />
   <g
     class="lines"
@@ -57,6 +74,18 @@ snapshot[`at a fix, the rail, the trace, and a crossing in each state are drawn 
       r="156"
     />
   </clippath>
+  <pattern
+    class="hatch"
+    height="6"
+    id="hatch"
+    patternTransform="rotate(45)"
+    patternUnits="userSpaceOnUse"
+    width="6"
+  >
+    <path
+      d="M3 0V6M0 3H6"
+    />
+  </pattern>
   <circle
     class="ring-guide"
     cx="160"
@@ -68,6 +97,11 @@ snapshot[`at a fix, the rail, the trace, and a crossing in each state are drawn 
     cx="160"
     cy="160"
     r="78"
+  />
+  <g
+    class="water"
+    clip-path="url(#reach)"
+    fill-rule="evenodd"
   />
   <g
     class="lines"

@@ -34,6 +34,8 @@ class LookoutPredictor extends HTMLElement {
         .screen { display: inline-block; padding: 1rem; background: #032; }
         svg { display: block; width: ${SIZE}px; height: ${SIZE}px; }
         .ring-guide, .pass { fill: none; stroke: #175; }
+        .water { fill: url(#hatch); }
+        .hatch path { stroke: #39f; stroke-width: 1.5; }
         .lines path { fill: none; }
         .rail { stroke: #3a6; stroke-width: 1.5; stroke-dasharray: 3 2; }
         .trace { stroke: rgba(204, 255, 221, 0.6); stroke-width: 2; }

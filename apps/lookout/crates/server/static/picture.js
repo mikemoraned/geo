@@ -12,6 +12,7 @@ const EARTH_RADIUS_METRES = 6_371_008.8;
 const HERE_RADIUS = 3;
 const DOT_RADIUS = 3;
 const RING_RADIUS = 6;
+const HATCH = 6;
 const RINGED = new Set(["alerted_pass", "actual_pass"]);
 const NOTICE_MS = 800;
 const NOTICE_OPACITY = 0.6;
@@ -40,6 +41,17 @@ function polylines({ type, coordinates }) {
   return type === "MultiLineString" ? coordinates : [coordinates];
 }
 
+function polygons({ type, coordinates }) {
+  switch (type) {
+    case "Polygon":
+      return [coordinates];
+    case "MultiPolygon":
+      return coordinates;
+    default:
+      return [];
+  }
+}
+
 export function picture(element) {
   const svg = select(element).attr("viewBox", `0 0 ${SIZE} ${SIZE}`);
   svg
@@ -49,6 +61,16 @@ export function picture(element) {
     .attr("cx", MIDDLE)
     .attr("cy", MIDDLE)
     .attr("r", RADIUS);
+  svg
+    .append("pattern")
+    .attr("id", "hatch")
+    .attr("class", "hatch")
+    .attr("patternUnits", "userSpaceOnUse")
+    .attr("width", HATCH)
+    .attr("height", HATCH)
+    .attr("patternTransform", "rotate(45)")
+    .append("path")
+    .attr("d", `M${HATCH / 2} 0V${HATCH}M0 ${HATCH / 2}H${HATCH}`);
   for (const r of [RADIUS, HALF_WAY_RADIUS]) {
     svg
       .append("circle")
@@ -57,6 +79,11 @@ export function picture(element) {
       .attr("cy", MIDDLE)
       .attr("r", r);
   }
+  const water = svg
+    .append("g")
+    .attr("class", "water")
+    .attr("clip-path", "url(#reach)")
+    .attr("fill-rule", "evenodd");
   const lines = svg.append("g").attr("class", "lines").attr("clip-path", "url(#reach)");
   const passing = svg.append("g").attr("class", "passing");
   const crossings = svg.append("g").attr("class", "crossings");
@@ -65,7 +92,7 @@ export function picture(element) {
 
   return {
     draw(view) {
-      drawn(view, { lines, passing, crossings, centre });
+      drawn(view, { water, lines, passing, crossings, centre });
     },
     play(noticed) {
       for (const { kind } of noticed) {
@@ -93,8 +120,8 @@ export function picture(element) {
 }
 
 function drawn(
-  { here, predicted, lines, radius_metres, pass_radius_metres },
-  { lines: lined, passing, crossings, centre },
+  { here, predicted, lines, water, radius_metres, pass_radius_metres },
+  { water: watered, lines: lined, passing, crossings, centre },
 ) {
   const reach = scaleSymlog()
     .domain([0, radius_metres])
@@ -103,12 +130,26 @@ function drawn(
     .clamp(true);
   const beyond = reach.copy().clamp(false);
   const { at, metres } = here ? placing(here) : {};
+  const place = (point) => at(point, beyond(metres(point)));
+
+  const areas = here
+    ? water.flatMap((wkb) =>
+      polygons(geometry(wkb)).map((rings) =>
+        rings.map((ring) => `M${ring.map(place).join("L")}Z`).join("")
+      )
+    )
+    : [];
+  watered
+    .selectAll("path")
+    .data(areas)
+    .join("path")
+    .attr("d", (d) => d);
 
   const paths = here
     ? lines.flatMap(({ category, wkb }) =>
       polylines(geometry(wkb)).map((polyline) => ({
         category,
-        d: `M${polyline.map((point) => at(point, beyond(metres(point)))).join("L")}`,
+        d: `M${polyline.map(place).join("L")}`,
       })))
     : [];
   lined
