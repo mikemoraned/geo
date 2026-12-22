@@ -98,8 +98,8 @@ Decisions taken before starting, as each changes what gets built (confirmed 2026
 - [ ] Test that a moved fix asks for water by the rail's box rule, that the latest answer is kept
   and any other dropped, and that a shell that draws no lines is never asked
 - [ ] Ask for water from the second `Nearby`, and expose what it holds through `Model::water()`
-- [ ] Add a do-nothing `Effect::Water` arm in `m5plus.rs`. Not built, since a firmware build runs
-  outside the sandbox
+- [ ] Add a do-nothing `Effect::Water` arm in `m5plus.rs`, and ask the user to run
+  `just m5plus-build`, since a firmware build runs outside the sandbox
 
 #### Water in the view and the bridge (`platform/web`)
 
