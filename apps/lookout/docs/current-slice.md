@@ -167,7 +167,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed on 2
   with `paths: apps/lookout/**/*.rs`
 - [x] Split `.claude/memory/working-with-claude.md` by section, keeping geo's sections in
   `.claude/memory/working-on-geo.md`
-- [ ] Replace the lookout examples in `test-expectations.md`, `docs-style.md` and
+- [x] Replace the lookout examples in `test-expectations.md`, `docs-style.md` and
   `python-conventions.md` with neutral ones
 - [ ] Copy `SKILL.md` and `LICENSE` from rnorth/technical-writing into
   `.claude/shared/skills/technical-writing/`, and link it into `.claude/skills/`
