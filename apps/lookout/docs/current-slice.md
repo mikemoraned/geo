@@ -174,8 +174,9 @@ The notebooks' `ST_Intersects`, `ST_Dump`, and `ST_LineLocatePoint` run in DuckD
 
 #### The lat/lon geometry named as the standards name it
 
-- [ ] Rename `GeographyRow`, `write_geography_rows`, and `write_geography_rows_by_country` in
-      `medallion` to lat/lon names, such as `LatLonRow`, with their callers.
+- [x] Rename `GeographyRow`, `write_geography_rows`, and `write_geography_rows_by_country` in
+      `medallion` to lat/lon names, such as `LatLonRow`, with their callers. The row's
+      `geography` field became `geometry`, the name of the column it fills.
 - [ ] Rename `ZonedGeometry::geography`, the `geography` parameters of `Projector`, and the local
       `geography` names in `derive.rs` and `geo.rs` to the same lat/lon name.
 - [ ] Rewrite the "geography" of `crates/medallion/README.md` and of the geometry section of

@@ -81,7 +81,7 @@ mod tests {
     use super::*;
     use crate::country::Country;
     use crate::dataset::DatasetSpec;
-    use crate::derive::{GeographyRow, write_geography_rows, write_rows};
+    use crate::derive::{LatLonRow, write_lat_lon_rows, write_rows};
     use crate::layer::layers;
     use crate::path::Root;
     use crate::query::Query;
@@ -198,16 +198,16 @@ mod tests {
 
     async fn stored(dir: &Path, readings: &[Reading]) -> Root {
         let root = Root::new(dir);
-        let rows: Vec<GeographyRow<Reading, geo_types::Point<f64>>> = readings
+        let rows: Vec<LatLonRow<Reading, geo_types::Point<f64>>> = readings
             .iter()
             .cloned()
-            .map(|row| GeographyRow {
+            .map(|row| LatLonRow {
                 row,
-                geography: BERLIN,
+                geometry: BERLIN,
                 country: Country::Germany,
             })
             .collect();
-        write_geography_rows(&root, &rows)
+        write_lat_lon_rows(&root, &rows)
             .await
             .expect("write the readings");
         root

@@ -142,7 +142,7 @@ language derived a dataset does not change what is stored.
 
 Either way the caller supplies rows and the definition supplies the rest. The date a row is stored
 under is read from the row itself, so a partition key and the column feeding it are paired where
-the dataset is defined. A `GeographyRow` holds a row's lat/lon and its country, and the store
+the dataset is defined. A `LatLonRow` holds a row's lat/lon and its country, and the store
 derives the row's geometry. The zone a country's metres are in is the store's choice, and deriving
 it here is what stops a caller projecting into one zone while the file declares another. A caller
 that needs those metres itself asks `Projector` for a `ZonedGeometry`, and hands that over in a

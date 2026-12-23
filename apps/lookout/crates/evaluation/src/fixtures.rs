@@ -6,8 +6,7 @@ use domain::places::DRESDEN_HBF;
 use domain::{CrossingCompactId, CrossingId, Percentage, SessionId, Span};
 use geo_types::{Geometry, LineString, Point, polygon};
 use medallion::{
-    Country, GeographyRow, Root, Row, write_geography_rows, write_geography_rows_by_country,
-    write_rows,
+    Country, LatLonRow, Root, Row, write_lat_lon_rows, write_lat_lon_rows_by_country, write_rows,
 };
 use medallion_model::{
     CaptureMethod, FloatType, TrainSessionCrossingRowV1, TrainSessionRowV4,
@@ -35,19 +34,19 @@ pub fn crossing(n: u32) -> CrossingId {
 }
 
 pub async fn write_crossings(root: &Root, placed: &[(u32, f64, f64)]) {
-    let rows: Vec<GeographyRow<WaterCrossingRowV2, Point<f64>>> = placed
+    let rows: Vec<LatLonRow<WaterCrossingRowV2, Point<f64>>> = placed
         .iter()
-        .map(|&(n, lat, lon)| GeographyRow {
+        .map(|&(n, lat, lon)| LatLonRow {
             row: WaterCrossingRowV2 {
                 crossing_id: crossing(n),
                 crossing_compact_id: CrossingCompactId::new(n),
                 ..WaterCrossingRowV2::example()
             },
-            geography: Point::new(lon, lat),
+            geometry: Point::new(lon, lat),
             country: Country::Germany,
         })
         .collect();
-    write_geography_rows_by_country(root, &rows)
+    write_lat_lon_rows_by_country(root, &rows)
         .await
         .expect("write the crossings");
 }
@@ -56,8 +55,8 @@ pub async fn store(dir: &Path, sessions: usize) -> Root {
     let root = Root::new(dir);
     let (lon, lat) = DRESDEN_HBF.x_y();
     let line = LineString::from(vec![(lon, lat), (lon, lat + 0.01)]);
-    let session_rows: Vec<GeographyRow<TrainSessionRowV4, LineString<f64>>> =
-        Vec::from_fn(sessions, |n| GeographyRow {
+    let session_rows: Vec<LatLonRow<TrainSessionRowV4, LineString<f64>>> =
+        Vec::from_fn(sessions, |n| LatLonRow {
             row: TrainSessionRowV4 {
                 session_id: session(n),
                 source_method: CaptureMethod::Polled,
@@ -66,15 +65,15 @@ pub async fn store(dir: &Path, sessions: usize) -> Root {
                 realtime_percentage: Percentage::new(100.0).expect("a percentage"),
                 ..TrainSessionRowV4::example()
             },
-            geography: line.clone(),
+            geometry: line.clone(),
             country: Country::Germany,
         });
-    write_geography_rows(&root, &session_rows)
+    write_lat_lon_rows(&root, &session_rows)
         .await
         .expect("write the sessions");
-    let samples: Vec<GeographyRow<TrainSessionSampleRowV3, Point<f64>>> = (0..sessions)
+    let samples: Vec<LatLonRow<TrainSessionSampleRowV3, Point<f64>>> = (0..sessions)
         .flat_map(|n| {
-            (0..=60).map(move |step| GeographyRow {
+            (0..=60).map(move |step| LatLonRow {
                 row: TrainSessionSampleRowV3 {
                     session_id: session(n),
                     t: instant(step * 10),
@@ -83,12 +82,12 @@ pub async fn store(dir: &Path, sessions: usize) -> Root {
                     lon,
                     ..TrainSessionSampleRowV3::example()
                 },
-                geography: DRESDEN_HBF,
+                geometry: DRESDEN_HBF,
                 country: Country::Germany,
             })
         })
         .collect();
-    write_geography_rows(&root, &samples)
+    write_lat_lon_rows(&root, &samples)
         .await
         .expect("write the samples");
     let passes: Vec<TrainSessionCrossingRowV1> = (0..sessions)

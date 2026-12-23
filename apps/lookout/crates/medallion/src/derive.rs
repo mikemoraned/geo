@@ -19,9 +19,9 @@ use crate::table::{
 };
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct GeographyRow<R, G> {
+pub struct LatLonRow<R, G> {
     pub row: R,
-    pub geography: G,
+    pub geometry: G,
     pub country: Country,
 }
 
@@ -31,9 +31,9 @@ pub struct GeometryRow<R, G> {
     pub geometry: ZonedGeometry<G>,
 }
 
-pub async fn write_geography_rows<R, G>(
+pub async fn write_lat_lon_rows<R, G>(
     root: &Root,
-    rows: &[GeographyRow<R, G>],
+    rows: &[LatLonRow<R, G>],
 ) -> Result<TableWritten, TableError>
 where
     R: Dated<Layer = layers::Silver> + Clone,
@@ -47,12 +47,12 @@ where
         let projector = projectors.for_country(partition.0)?;
         let projected: Vec<G> = day
             .iter()
-            .map(|placed| projector.project(&placed.geography))
+            .map(|placed| projector.project(&placed.geometry))
             .collect::<Result<_, _>>()?;
         let rows: Vec<&R> = day.iter().map(|placed| &placed.row).collect();
         let batch = geo_day(
             &rows,
-            day.iter().map(|placed| &placed.geography),
+            day.iter().map(|placed| &placed.geometry),
             &projected,
             partition.0,
         )?;
@@ -62,9 +62,9 @@ where
     writer.finish().await
 }
 
-pub async fn write_geography_rows_by_country<R, G>(
+pub async fn write_lat_lon_rows_by_country<R, G>(
     root: &Root,
-    rows: &[GeographyRow<R, G>],
+    rows: &[LatLonRow<R, G>],
 ) -> Result<TableWritten, TableError>
 where
     R: Row<Layer = layers::Silver> + Clone,
@@ -82,17 +82,17 @@ where
     let countries: Vec<Country> = rows.iter().map(|placed| placed.country).collect();
     let mut written = Replaced::default();
     for (country, indices) in group(&countries) {
-        let placed: Vec<&GeographyRow<R, G>> =
+        let placed: Vec<&LatLonRow<R, G>> =
             indices.iter().map(|row| &rows[*row as usize]).collect();
         let projector = projectors.for_country(country)?;
         let projected: Vec<G> = placed
             .iter()
-            .map(|placed| projector.project(&placed.geography))
+            .map(|placed| projector.project(&placed.geometry))
             .collect::<Result<_, _>>()?;
         let own: Vec<&R> = placed.iter().map(|placed| &placed.row).collect();
         let batch = geo_day(
             &own,
-            placed.iter().map(|placed| &placed.geography),
+            placed.iter().map(|placed| &placed.geometry),
             &projected,
             country,
         )?;
@@ -637,13 +637,13 @@ mod tests {
         Utc.with_ymd_and_hms(2026, 7, day, 9, 0, 0).unwrap()
     }
 
-    fn track(id: &str, day: u32, country: Country) -> GeographyRow<TrackRow, LineString<f64>> {
-        GeographyRow {
+    fn track(id: &str, day: u32, country: Country) -> LatLonRow<TrackRow, LineString<f64>> {
+        LatLonRow {
             row: TrackRow {
                 track_id: id.to_string(),
                 seen_at: at(day),
             },
-            geography: LineString::from(vec![BERLIN, BERLIN]),
+            geometry: LineString::from(vec![BERLIN, BERLIN]),
             country,
         }
     }
@@ -660,7 +660,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let root = Root::new(tmp.path());
 
-        let written = write_geography_rows(
+        let written = write_lat_lon_rows(
             &root,
             &[
                 track("a", 21, Country::Germany),
@@ -684,7 +684,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let root = Root::new(tmp.path());
 
-        let written = write_geography_rows(
+        let written = write_lat_lon_rows(
             &root,
             &[
                 track("a", 21, Country::Germany),
@@ -712,12 +712,12 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let root = Root::new(tmp.path());
         let nowhere = Point::new(f64::NAN, f64::NAN);
-        let unprojectable = GeographyRow {
-            geography: LineString::from(vec![nowhere, nowhere]),
+        let unprojectable = LatLonRow {
+            geometry: LineString::from(vec![nowhere, nowhere]),
             ..track("b", 22, Country::Germany)
         };
 
-        let err = write_geography_rows(&root, &[track("a", 21, Country::Germany), unprojectable])
+        let err = write_lat_lon_rows(&root, &[track("a", 21, Country::Germany), unprojectable])
             .await
             .unwrap_err();
 
@@ -733,7 +733,7 @@ mod tests {
     async fn the_projected_column_holds_the_countrys_metres() {
         let tmp = tempfile::tempdir().unwrap();
         let root = Root::new(tmp.path());
-        write_geography_rows(&root, &[track("a", 21, Country::Germany)])
+        write_lat_lon_rows(&root, &[track("a", 21, Country::Germany)])
             .await
             .unwrap();
 
@@ -762,7 +762,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let root = Root::new(tmp.path());
 
-        let err = write_geography_rows(
+        let err = write_lat_lon_rows(
             &root,
             &[
                 track("a", 21, Country::Germany),
@@ -835,11 +835,11 @@ mod tests {
     async fn a_dataset_carrying_no_geometry_refuses_rows_with_it() {
         let tmp = tempfile::tempdir().unwrap();
 
-        let err = write_geography_rows(
+        let err = write_lat_lon_rows(
             &Root::new(tmp.path()),
-            &[GeographyRow {
+            &[LatLonRow {
                 row: pass("a", 21),
-                geography: BERLIN,
+                geometry: BERLIN,
                 country: Country::Germany,
             }],
         )
@@ -856,11 +856,11 @@ mod tests {
     async fn no_rows_sweep_what_is_there() {
         let tmp = tempfile::tempdir().unwrap();
         let root = Root::new(tmp.path());
-        write_geography_rows(&root, &[track("a", 21, Country::Germany)])
+        write_lat_lon_rows(&root, &[track("a", 21, Country::Germany)])
             .await
             .unwrap();
 
-        let written = write_geography_rows::<TrackRow, LineString<f64>>(&root, &[])
+        let written = write_lat_lon_rows::<TrackRow, LineString<f64>>(&root, &[])
             .await
             .unwrap();
 
@@ -887,12 +887,12 @@ mod tests {
         }
     }
 
-    fn landmark(id: &str, country: Country) -> GeographyRow<LandmarkRow, Point<f64>> {
-        GeographyRow {
+    fn landmark(id: &str, country: Country) -> LatLonRow<LandmarkRow, Point<f64>> {
+        LatLonRow {
             row: LandmarkRow {
                 landmark_id: id.to_string(),
             },
-            geography: BERLIN,
+            geometry: BERLIN,
             country,
         }
     }
@@ -902,7 +902,7 @@ mod tests {
         let tmp = tempfile::tempdir().expect("a temporary directory");
         let root = Root::new(tmp.path());
 
-        let written = write_geography_rows_by_country(
+        let written = write_lat_lon_rows_by_country(
             &root,
             &[
                 landmark("a", Country::Germany),
@@ -934,13 +934,13 @@ mod tests {
     #[tokio::test]
     async fn a_dataset_laid_out_by_date_is_refused_by_the_write_by_country() {
         let tmp = tempfile::tempdir().expect("a temporary directory");
-        let sighting = GeographyRow {
+        let sighting = LatLonRow {
             row: SightingRow::example(),
-            geography: BERLIN,
+            geometry: BERLIN,
             country: Country::Germany,
         };
 
-        let refused = write_geography_rows_by_country(&Root::new(tmp.path()), &[sighting]).await;
+        let refused = write_lat_lon_rows_by_country(&Root::new(tmp.path()), &[sighting]).await;
 
         assert!(
             matches!(refused, Err(TableError::UnsupportedLayout { .. })),
@@ -952,7 +952,7 @@ mod tests {
     async fn rows_naming_one_id_twice_are_refused_by_the_write_by_country() {
         let tmp = tempfile::tempdir().expect("a temporary directory");
 
-        let refused = write_geography_rows_by_country(
+        let refused = write_lat_lon_rows_by_country(
             &Root::new(tmp.path()),
             &[
                 landmark("a", Country::Germany),

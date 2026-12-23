@@ -63,8 +63,8 @@ pub use country::{COUNTRY, Countries, Country, UnknownCountry};
 pub use datafusion::scalar::ScalarValue;
 pub use dataset::{DatasetInfo, DatasetSpec};
 pub use derive::{
-    GeographyRow, GeometryRow, GeometryRowWriter, write_geography_rows,
-    write_geography_rows_by_country, write_rows,
+    GeometryRow, GeometryRowWriter, LatLonRow, write_lat_lon_rows, write_lat_lon_rows_by_country,
+    write_rows,
 };
 pub use fingerprint::{Fingerprint, FingerprintError, fingerprint_in};
 pub use geo::{

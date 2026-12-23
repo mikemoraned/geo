@@ -134,7 +134,7 @@ mod tests {
     use chrono::{DateTime, TimeDelta, Utc};
     use domain::SessionId;
     use geo_types::LineString;
-    use medallion::{GeographyRow, Row, write_geography_rows};
+    use medallion::{LatLonRow, Row, write_lat_lon_rows};
 
     use super::*;
     use domain::places::DRESDEN_HBF;
@@ -168,18 +168,18 @@ mod tests {
 
     async fn stored(dir: &Path, sessions: Vec<TrainSessionRowV4>) -> Root {
         let root = Root::new(dir);
-        let rows: Vec<GeographyRow<TrainSessionRowV4, LineString<f64>>> = sessions
+        let rows: Vec<LatLonRow<TrainSessionRowV4, LineString<f64>>> = sessions
             .into_iter()
-            .map(|row| GeographyRow {
+            .map(|row| LatLonRow {
                 row,
-                geography: LineString::from(vec![
+                geometry: LineString::from(vec![
                     DRESDEN_HBF.x_y(),
                     (DRESDEN_HBF.x() + 0.01, DRESDEN_HBF.y() + 0.01),
                 ]),
                 country: Country::Germany,
             })
             .collect();
-        write_geography_rows(&root, &rows)
+        write_lat_lon_rows(&root, &rows)
             .await
             .expect("write the sessions");
         root
