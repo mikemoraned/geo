@@ -265,6 +265,6 @@ distinct shapes take 68 MB in one geometry column, which the writer holds until 
 - [x] Fold what holds of `2026-12-23-intermediate-tables.md` into `medallion.md` and
       `crates/medallion/README.md`: the versions principle, and the rules for `Row`, `DatasetRow`,
       and `Projection`. Delete the note.
-- [ ] Point the durations bullet of `medallion.md`'s column conventions at the views.
+- [x] Point the durations bullet of `medallion.md`'s column conventions at the views.
 - [ ] Run `just test`, `just clippy`, and `just test-python`.
 
