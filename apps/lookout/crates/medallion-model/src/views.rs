@@ -2,7 +2,12 @@
 
 use std::path::{Path, PathBuf};
 
-use medallion::{Country, DatasetRow, Layer, duckdb_country_view, duckdb_view, duckdb_zone_macro};
+use chrono::DateTime;
+use geo_types::Point;
+use medallion::{
+    COUNTRY, Country, DatasetRow, Geometry, Layer, Projector, RUN_ID, Root, duckdb_country_view,
+    duckdb_view, duckdb_zone_macro, geo_batch, geometry_fields, layers,
+};
 
 use crate::{
     ALL, AccelReadingRowV2, DeviceSessionRowV2, EvaluationEpisodeRowV1, EvaluationOutcomeRowV3,
@@ -13,7 +18,14 @@ use crate::{
     TrainSessionRowV4, TrainSessionSampleRowV3, WaterCrossingRowV2,
 };
 
-fn views_of<T: DatasetRow>(root: &Path) -> (&'static str, String) {
+struct Views {
+    dataset: &'static str,
+    sql: String,
+    durations: &'static [&'static str],
+    geometry: Geometry,
+}
+
+fn views_of<T: DatasetRow>(root: &Path) -> Views {
     let views: Vec<String> = std::iter::once(duckdb_view::<T>(root))
         .chain(
             Country::ALL
@@ -21,10 +33,15 @@ fn views_of<T: DatasetRow>(root: &Path) -> (&'static str, String) {
                 .filter_map(|country| duckdb_country_view::<T>(root, country)),
         )
         .collect();
-    (T::DATASET.name, views.join("\n"))
+    Views {
+        dataset: T::DATASET.name,
+        sql: views.join("\n"),
+        durations: T::DURATIONS,
+        geometry: T::GEOMETRY,
+    }
 }
 
-pub(crate) fn views(root: &Path) -> Vec<(&'static str, String)> {
+fn views(root: &Path) -> Vec<Views> {
     vec![
         views_of::<RawSampleRow>(root),
         views_of::<GpsReadingRowV2>(root),
@@ -52,10 +69,10 @@ pub(crate) fn views(root: &Path) -> Vec<(&'static str, String)> {
     ]
 }
 
-pub(crate) fn views_sql(root: &Path) -> String {
+fn views_sql(root: &Path) -> String {
     let zones: String = Country::ALL.into_iter().map(duckdb_zone_macro).collect();
     std::iter::once(zones)
-        .chain(views(root).into_iter().map(|(_, views)| views))
+        .chain(views(root).into_iter().map(|views| views.sql))
         .collect::<Vec<_>>()
         .join("\n")
 }
@@ -68,7 +85,7 @@ fn checked_in() -> PathBuf {
 fn every_dataset_outside_landing_has_a_view() {
     let mut viewed: Vec<&str> = views(Path::new("data/medallion"))
         .into_iter()
-        .map(|(name, _)| name)
+        .map(|views| views.dataset)
         .collect();
     let mut defined: Vec<&str> = ALL
         .iter()
@@ -93,5 +110,182 @@ fn the_checked_in_views_are_those_the_row_types_generate() {
             "{} differed from the views the row types generate, and now holds them",
             path.display()
         );
+    }
+}
+
+const DAY: &str = "2026-11-06";
+const RUN: &str = "00000000-0000-0000-0000-000000000001";
+
+fn berlin() -> Point<f64> {
+    Point::new(13.405, 52.52)
+}
+
+fn edinburgh() -> Point<f64> {
+    Point::new(-3.189, 55.953)
+}
+
+fn point_in(country: Country) -> Point<f64> {
+    match country {
+        Country::Germany => berlin(),
+        Country::UnitedKingdom => edinburgh(),
+    }
+}
+
+async fn append_example<T: DatasetRow>(root: &Root) {
+    let dataset =
+        T::DATASET
+            .partition_levels()
+            .into_iter()
+            .fold(root.rows_of::<T>(), |dataset, key| {
+                let value = if key == RUN_ID { RUN } else { DAY };
+                dataset.partition(key, value).expect("a partition")
+            });
+    let batch = medallion::batch(&[T::example()]).expect("a batch of the example");
+    dataset
+        .append(DateTime::UNIX_EPOCH, &[batch])
+        .await
+        .expect("the example appended");
+}
+
+async fn write_geometry_examples<R: DatasetRow<Layer = layers::Silver>>(root: &Root) {
+    for country in Country::ALL {
+        let lat_lon = point_in(country);
+        let projected = Projector::for_country(country)
+            .expect("a projector for the country")
+            .project(&lat_lon)
+            .expect("the point projected");
+        let [lat_lon_field, projected_field] =
+            geometry_fields(country).expect("the country's geometry fields");
+        let batch = geo_batch(
+            &[R::example()],
+            &[
+                (lat_lon_field, &[lat_lon][..]),
+                (projected_field, &[projected][..]),
+            ],
+        )
+        .expect("a batch of the example");
+        let dataset = R::DATASET
+            .partition_levels()
+            .into_iter()
+            .filter(|key| *key != COUNTRY)
+            .fold(
+                root.rows_of::<R>()
+                    .partition(COUNTRY, country)
+                    .expect("a country partition"),
+                |dataset, key| dataset.partition(key, DAY).expect("a partition"),
+            );
+        dataset
+            .replace_with_geo(&[batch])
+            .await
+            .expect("the example written in the country");
+    }
+}
+
+fn type_of(connection: &duckdb::Connection, view: &str, column: &str) -> String {
+    connection
+        .query_row(
+            &format!("SELECT typeof(\"{column}\") FROM {view} LIMIT 1"),
+            [],
+            |row| row.get(0),
+        )
+        .unwrap_or_else(|error| panic!("{view}.{column}: {error}"))
+}
+
+fn columns_of(connection: &duckdb::Connection, view: &str) -> Vec<String> {
+    let mut statement = connection
+        .prepare(&format!("SELECT column_name FROM (DESCRIBE {view})"))
+        .expect("a description of the view");
+    statement
+        .query_map([], |row| row.get(0))
+        .expect("the view's columns")
+        .collect::<Result<_, _>>()
+        .expect("each column's name")
+}
+
+fn epsg_of(geometry_type: &str) -> serde_json::Value {
+    let projjson = geometry_type
+        .strip_prefix("GEOMETRY('")
+        .and_then(|rest| rest.strip_suffix("')"))
+        .unwrap_or_else(|| panic!("not a geometry with a CRS: {geometry_type}"));
+    let projjson: serde_json::Value = serde_json::from_str(projjson).expect("a PROJJSON CRS");
+    projjson["id"].clone()
+}
+
+#[tokio::test]
+async fn every_view_reads_each_duration_as_an_interval_and_each_geometry_in_its_crs() {
+    let tmp = tempfile::tempdir().expect("a temporary directory");
+    let root = Root::new(tmp.path());
+    append_example::<RawSampleRow>(&root).await;
+    append_example::<GpsReadingRowV2>(&root).await;
+    append_example::<AccelReadingRowV2>(&root).await;
+    append_example::<DeviceSessionRowV2>(&root).await;
+    append_example::<MotisSegmentRowV4>(&root).await;
+    append_example::<MotisPolylineRowV2>(&root).await;
+    append_example::<MotisSourceRowV5>(&root).await;
+    append_example::<SessionCrossingRowV3>(&root).await;
+    append_example::<TrainSessionCrossingRowV1>(&root).await;
+    append_example::<ExtractManifestRowV3>(&root).await;
+    append_example::<EvaluationRunRowV7>(&root).await;
+    append_example::<EvaluationSessionRowV3>(&root).await;
+    append_example::<EvaluationEpisodeRowV1>(&root).await;
+    append_example::<EvaluationOutcomeRowV3>(&root).await;
+    append_example::<EvaluationSummaryRowV3>(&root).await;
+    append_example::<EvaluationSkewRowV2>(&root).await;
+    append_example::<EvaluationSplitRowV1>(&root).await;
+    write_geometry_examples::<TrainSegmentRowV4>(&root).await;
+    write_geometry_examples::<SessionRowV3>(&root).await;
+    write_geometry_examples::<SessionSampleRowV3>(&root).await;
+    write_geometry_examples::<TrainSessionRowV4>(&root).await;
+    write_geometry_examples::<TrainSessionSampleRowV3>(&root).await;
+    write_geometry_examples::<WaterCrossingRowV2>(&root).await;
+
+    let connection = duckdb::Connection::open_in_memory().expect("a DuckDB connection");
+    connection
+        .execute_batch(&views_sql(tmp.path()))
+        .expect("every view created");
+
+    for views in views(tmp.path()) {
+        let dataset = views.dataset;
+        let country_views = match views.geometry {
+            Geometry::Absent => vec![],
+            Geometry::LatLonAndProjected => vec![
+                (format!("{dataset}_de"), 25832),
+                (format!("{dataset}_gb"), 25830),
+            ],
+        };
+        for view in
+            std::iter::once(dataset).chain(country_views.iter().map(|(view, _)| view.as_str()))
+        {
+            for duration in views.durations {
+                assert_eq!(
+                    type_of(&connection, view, duration),
+                    "INTERVAL",
+                    "{view}.{duration}"
+                );
+            }
+        }
+        if views.geometry == Geometry::LatLonAndProjected {
+            assert_eq!(
+                type_of(&connection, dataset, "geometry"),
+                "GEOMETRY('OGC:CRS84')",
+                "{dataset}"
+            );
+            assert!(
+                !columns_of(&connection, dataset).contains(&"geometry_projected".to_string()),
+                "{dataset} reads a projected geometry across countries"
+            );
+        }
+        for (view, code) in &country_views {
+            assert_eq!(
+                type_of(&connection, view, "geometry"),
+                "GEOMETRY('OGC:CRS84')",
+                "{view}"
+            );
+            assert_eq!(
+                epsg_of(&type_of(&connection, view, "geometry_projected")),
+                serde_json::json!({"authority": "EPSG", "code": code}),
+                "{view}"
+            );
+        }
     }
 }

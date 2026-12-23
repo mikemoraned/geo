@@ -21,10 +21,13 @@ url = "2"
 uuid = { workspace = true }
 
 [dev-dependencies]
+duckdb = { workspace = true }
 proptest = { workspace = true }
 insta = { version = "1", features = ["yaml"] }
 serde-reflection = "0.4"
 medallion = { workspace = true }
+tempfile = { workspace = true }
+tokio = { workspace = true }
 
 [lints]
 workspace = true

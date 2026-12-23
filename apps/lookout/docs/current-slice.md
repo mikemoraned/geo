@@ -252,7 +252,7 @@ distinct shapes take 68 MB in one geometry column, which the writer holds until 
       differs. The file sits at the app's root, beside `data/`, since its paths are relative to
       the directory DuckDB runs in. A failing test rewrites it, so the next run passes and the
       diff shows the change.
-- [ ] Run every view in DuckDB against a store the test writes, asserting each duration reads as an
+- [x] Run every view in DuckDB against a store the test writes, asserting each duration reads as an
       `INTERVAL` and each geometry column's CRS.
 - [ ] Read the views in `.claude/skills/choose-predictor/runs.sql`, dropping its `to_milliseconds`
       calls, and load `views.sql` in the skill's query step.

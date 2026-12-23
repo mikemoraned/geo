@@ -5301,6 +5301,7 @@ dependencies = [
  "arrow 57.3.3",
  "chrono",
  "domain",
+ "duckdb",
  "geo-types",
  "hashfn",
  "insta",
@@ -5313,7 +5314,9 @@ dependencies = [
  "serde-reflection",
  "serde_json",
  "strum 0.28.0",
+ "tempfile",
  "thiserror 2.0.21",
+ "tokio",
  "url",
  "uuid",
 ]
