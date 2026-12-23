@@ -84,7 +84,6 @@ pub use query::{Query, QueryError, countries_of, rows_of_every_country, table_re
 pub use read::Read;
 pub use rows::{
     DatasetRow, Dated, Geometry, Projection, Row, RowError, batch, fields, fields_of, from_batches,
-    projected_columns,
 };
 pub use run::{NotARunId, RUN_DATE, RUN_ID, RunError, RunId, write_run, write_run_table};
 pub use table::{GoldTarget, SilverTarget, TableError, TableWritten, write_table};

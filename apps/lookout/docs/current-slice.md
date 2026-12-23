@@ -232,7 +232,7 @@ distinct shapes take 68 MB in one geometry column, which the writer holds until 
       example row, `INSTANTS`, and `DURATIONS`, and `DatasetRow` takes `Layer`, `DATASET`,
       `GEOMETRY`, and `UNIQUE`. Bound the encoding helpers on `Row`, and the reads, writes, and
       targets on `DatasetRow`. `Dated` extends `DatasetRow`.
-- [ ] Make `Projection` a `Row` whose `Of` is a `Row`, and read projected samples in
+- [x] Make `Projection` a `Row` whose `Of` is a `Row`, and read projected samples in
       `evaluation-py` through `rows_of` in place of `from_batches`.
 - [ ] Turn `EvaluationTransitionRowV1` and `EvaluationOutcomeRowV2` into in-memory `Row`s, named
       `EvaluationTransitionRow` and `EvaluationOutcomeRow`. Drop their `DatasetSpec`s, their

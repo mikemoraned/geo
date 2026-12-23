@@ -43,18 +43,8 @@ pub trait DatasetRow: Row {
     const UNIQUE: &'static [&'static str] = &[];
 }
 
-pub trait Projection: Serialize + for<'de> Deserialize<'de> {
-    type Of: DatasetRow;
-
-    fn example() -> Self;
-}
-
-pub fn projected_columns<P: Projection>() -> Result<Vec<String>, RowError> {
-    let options = tracing_options();
-    Ok(Vec::<FieldRef>::from_samples(&[P::example()], options)?
-        .iter()
-        .map(|field| field.name().clone())
-        .collect())
+pub trait Projection: Row {
+    type Of: Row;
 }
 
 fn tracing_options() -> TracingOptions {

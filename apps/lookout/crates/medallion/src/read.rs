@@ -5,7 +5,7 @@ use datafusion::logical_expr::{Expr, SortExpr};
 use serde::Deserialize;
 
 use crate::query::QueryError;
-use crate::rows::{Projection, Row, fields, from_batches, projected_columns};
+use crate::rows::{Projection, Row, fields, from_batches};
 
 #[derive(Debug)]
 pub struct Read<T> {
@@ -38,27 +38,16 @@ impl<T: Row> Read<T> {
     }
 
     pub async fn rows(self) -> Result<Vec<T>, QueryError> {
-        rows_of(self.projected()?).await
+        rows_of(self.selected::<T>()?).await
     }
 
     pub async fn rows_as<P: Projection<Of = T>>(self) -> Result<Vec<P>, QueryError> {
-        rows_of(self.projected_as::<P>()?).await
+        rows_of(self.selected::<P>()?).await
     }
 
-    fn projected(self) -> Result<DataFrame, QueryError> {
-        let columns: Vec<String> = fields::<T>()?
-            .iter()
-            .map(|field| field.name().clone())
-            .collect();
-        self.selected(&columns)
-    }
-
-    fn projected_as<P: Projection<Of = T>>(self) -> Result<DataFrame, QueryError> {
-        self.selected(&projected_columns::<P>()?)
-    }
-
-    fn selected(self, columns: &[String]) -> Result<DataFrame, QueryError> {
-        let columns: Vec<&str> = columns.iter().map(String::as_str).collect();
+    fn selected<R: Row>(self) -> Result<DataFrame, QueryError> {
+        let fields = fields::<R>()?;
+        let columns: Vec<&str> = fields.iter().map(|field| field.name().as_str()).collect();
         Ok(self.frame.select_columns(&columns)?)
     }
 }
@@ -125,15 +114,17 @@ mod tests {
         level: f64,
     }
 
-    impl Projection for ReadingLevel {
-        type Of = Reading;
-
+    impl Row for ReadingLevel {
         fn example() -> Self {
             ReadingLevel {
                 reading_id: "example".to_string(),
                 level: 0.0,
             }
         }
+    }
+
+    impl Projection for ReadingLevel {
+        type Of = Reading;
     }
 
     #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -296,7 +287,7 @@ mod tests {
     }
 
     async fn scan_of(read: Read<Reading>, analyze: Analyze) -> String {
-        scan_of_frame(read.projected().expect("a projection"), analyze).await
+        scan_of_frame(read.selected::<Reading>().expect("a projection"), analyze).await
     }
 
     async fn scan_of_frame(frame: DataFrame, analyze: Analyze) -> String {
@@ -364,7 +355,7 @@ mod tests {
         let root = stored(tmp.path(), &readings(6)).await;
         let frame = read(root)
             .await
-            .projected_as::<ReadingLevel>()
+            .selected::<ReadingLevel>()
             .expect("a projection");
 
         let scan = scan_of_frame(frame, Analyze::No).await;

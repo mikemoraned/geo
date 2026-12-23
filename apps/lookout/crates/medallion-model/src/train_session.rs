@@ -133,8 +133,8 @@ pub struct TrainSessionSamplePositionV3 {
     pub lon: f64,
 }
 
-impl Projection for TrainSessionSamplePositionV3 {
-    type Of = TrainSessionSampleRowV3;
+impl Row for TrainSessionSamplePositionV3 {
+    const INSTANTS: &'static [&'static str] = &["t"];
 
     fn example() -> Self {
         let sample = TrainSessionSampleRowV3::example();
@@ -146,6 +146,10 @@ impl Projection for TrainSessionSamplePositionV3 {
             lon: sample.lon,
         }
     }
+}
+
+impl Projection for TrainSessionSamplePositionV3 {
+    type Of = TrainSessionSampleRowV3;
 }
 
 #[cfg(test)]
@@ -170,10 +174,7 @@ mod tests {
     #[test]
     fn a_sample_position_reads_only_columns_its_sample_holds() {
         let held = column_names::<TrainSessionSampleRowV3>();
-        let read: BTreeSet<String> = medallion::projected_columns::<TrainSessionSamplePositionV3>()
-            .expect("describe the position")
-            .into_iter()
-            .collect();
+        let read = column_names::<TrainSessionSamplePositionV3>();
 
         assert!(
             read.is_subset(&held),
