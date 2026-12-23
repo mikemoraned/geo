@@ -272,7 +272,7 @@ distinct shapes take 68 MB in one geometry column, which the writer holds until 
   - [x] In `duckdb.rs`, build a view's directories through `Root::rows_of` and
         `Dataset::partition`, in place of joining the layer, the name, and the `country=` segment
         by hand.
-  - [ ] In `duckdb.rs`, build the `EXCLUDE` and `REPLACE` clauses through one helper. Have each
+  - [x] In `duckdb.rs`, build the `EXCLUDE` and `REPLACE` clauses through one helper. Have each
         view's `match` return its finished column lists, rather than concatenating vectors.
   - [ ] Drop the second import of `Geometry` from the test module of `duckdb.rs`.
   - [ ] In `views.rs`, write gold's examples with `write_run`, in place of choosing a partition

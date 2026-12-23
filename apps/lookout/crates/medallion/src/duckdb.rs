@@ -6,14 +6,19 @@ use crate::path::Root;
 use crate::rows::{DatasetRow, Geometry};
 
 pub fn duckdb_view<T: DatasetRow>(root: &Path) -> String {
-    let (excluded, lat_lon) = match T::GEOMETRY {
-        Geometry::Absent => (vec![], vec![]),
-        Geometry::LatLonAndProjected => (vec![quoted(PROJECTED_GEOMETRY)], vec![lat_lon_crs()]),
+    let (excluded, replaced): (Vec<String>, Vec<String>) = match T::GEOMETRY {
+        Geometry::Absent => (vec![], durations::<T>().collect()),
+        Geometry::LatLonAndProjected => (
+            vec![quoted(PROJECTED_GEOMETRY)],
+            std::iter::once(lat_lon_crs())
+                .chain(durations::<T>())
+                .collect(),
+        ),
     };
     view(
         T::DATASET.name,
         &excluded,
-        &[lat_lon, durations::<T>()].concat(),
+        &replaced,
         &Root::new(root).rows_of::<T>().dir(),
     )
 }
@@ -33,11 +38,10 @@ pub fn duckdb_country_view<T: DatasetRow>(root: &Path, country: Country) -> Opti
             Some(view(
                 &format!("{}_{}", T::DATASET.name, country.code().to_lowercase()),
                 &[],
-                &[
-                    vec![lat_lon_crs(), projected_crs(country)],
-                    durations::<T>(),
-                ]
-                .concat(),
+                &[lat_lon_crs(), projected_crs(country)]
+                    .into_iter()
+                    .chain(durations::<T>())
+                    .collect::<Vec<_>>(),
                 &of_country.dir(),
             ))
         }
@@ -58,20 +62,12 @@ pub fn duckdb_zone_macro(country: Country) -> String {
 }
 
 fn view(name: &str, excluded: &[String], replaced: &[String], dir: &Path) -> String {
-    let excluded = if excluded.is_empty() {
-        String::new()
-    } else {
-        format!(" EXCLUDE ({})", excluded.join(", "))
-    };
-    let replaced = if replaced.is_empty() {
-        String::new()
-    } else {
-        format!(" REPLACE ({})", replaced.join(", "))
-    };
     format!(
         "CREATE OR REPLACE VIEW {name} AS\n\
          SELECT *{excluded}{replaced}\n\
          FROM read_parquet('{files}', hive_partitioning = true);\n",
+        excluded = clause("EXCLUDE", excluded),
+        replaced = clause("REPLACE", replaced),
         files = dir
             .join("**/*.parquet")
             .display()
@@ -99,16 +95,21 @@ fn zone_macro(country: Country) -> String {
     format!("epsg_{}", country.projected_epsg())
 }
 
-fn durations<T: DatasetRow>() -> Vec<String> {
-    T::DURATIONS
-        .iter()
-        .map(|name| {
-            format!(
-                "to_milliseconds({column}) AS {column}",
-                column = quoted(name)
-            )
-        })
-        .collect()
+fn durations<T: DatasetRow>() -> impl Iterator<Item = String> {
+    T::DURATIONS.iter().map(|name| {
+        format!(
+            "to_milliseconds({column}) AS {column}",
+            column = quoted(name)
+        )
+    })
+}
+
+fn clause(keyword: &str, columns: &[String]) -> String {
+    if columns.is_empty() {
+        String::new()
+    } else {
+        format!(" {keyword} ({})", columns.join(", "))
+    }
 }
 
 fn quoted(column: &str) -> String {
