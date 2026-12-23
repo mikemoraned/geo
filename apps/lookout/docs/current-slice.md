@@ -151,6 +151,24 @@ so it warns "No CRS exists on data" for a planar file as much as for a spherical
 The notebooks' `ST_Intersects`, `ST_Dump`, and `ST_LineLocatePoint` run in DuckDB over Overture's
 `geometry` in bronze, which this slice leaves planar.
 
+### Observations
+
+#### A dictionary over the WKB, 2026-12-23
+
+`train_segment_v4` holds 27 files in the local store, 8.17 GB on disk. Each large file holds 12 to
+23 rows per distinct shape. Silver's writer starts each geometry column with a dictionary, and
+falls back to plain encoding once the dictionary page passes 1 MB. A column of WKB passes it early.
+
+pyarrow 27.0.0 rewrote each file twice, with ZSTD at level 3, as silver writes:
+
+| Dictionary page limit | `geometry` | `geometry_projected` | All columns |
+| --- | --- | --- | --- |
+| 1 MB, the default | 3.08 GB | 4.91 GB | 8.02 GB |
+| 1 GB | 0.29 GB | 0.47 GB | 0.79 GB |
+
+A dictionary that holds every shape cuts the dataset to a tenth of its size. parquet-rs 57.3.3 sets
+the limit per column, through `set_column_dictionary_page_size_limit`.
+
 ### Tasks
 
 #### Refactors / extensions
@@ -192,7 +210,7 @@ The notebooks' `ST_Intersects`, `ST_Dump`, and `ST_LineLocatePoint` run in DuckD
 
 #### A dictionary over the WKB
 
-- [ ] Measure `train_segment_v4`'s size with Parquet dictionary encoding on both geometry columns,
+- [x] Measure `train_segment_v4`'s size with Parquet dictionary encoding on both geometry columns,
       against the plain files.
 - [ ] Decide from that measurement whether silver writes the dictionary, and set it in the writer
       options in `geo.rs`.
