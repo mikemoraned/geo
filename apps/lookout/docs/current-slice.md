@@ -153,8 +153,10 @@ Decisions taken before starting, as each changes what gets built. Confirmed on 2
   branch as prose-gate's `main`
 - [x] In prose-gate, rewrite the README's "Running it" for a standalone repo and a
   `cargo install --git` install
-- [ ] Check that `cargo install --git https://github.com/mikemoraned/prose-gate` puts `prose-gate`
+- [x] Check that `cargo install --git https://github.com/mikemoraned/prose-gate` puts `prose-gate`
   on `PATH`, outside the sandbox
+- [x] Port lookout's `outdated`, `audit` and `audit-update` recipes, and its `global-min-publish-age`,
+  to prose-gate, and run them
 - [ ] In geo, point the Stop hook in `.claude/settings.json` at `prose-gate` on `PATH`
 - [ ] In geo, change `just prerequisites` to run the `cargo install --git` line
 - [ ] In geo, delete `tools/prose-gate`, and point `CLAUDE.md`'s Prose section at the new repo
