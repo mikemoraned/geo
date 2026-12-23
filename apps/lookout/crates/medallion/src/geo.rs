@@ -92,14 +92,14 @@ pub struct Projector {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ZonedGeometry<G> {
-    geography: G,
+    lat_lon: G,
     projected: G,
     country: Country,
 }
 
 impl<G> ZonedGeometry<G> {
-    pub fn geography(&self) -> &G {
-        &self.geography
+    pub fn lat_lon(&self) -> &G {
+        &self.lat_lon
     }
 
     pub fn projected(&self) -> &G {
@@ -120,11 +120,11 @@ impl Projector {
         })
     }
 
-    pub fn project<G>(&self, geography: &G) -> Result<G, GeoError>
+    pub fn project<G>(&self, lat_lon: &G) -> Result<G, GeoError>
     where
         G: geo::MapCoords<f64, f64, Output = G>,
     {
-        geography.try_map_coords(|coord| {
+        lat_lon.try_map_coords(|coord| {
             // proj4rs takes radians for a geographic system, whatever the source states.
             let mut point = (coord.x.to_radians(), coord.y.to_radians(), 0.0);
             proj4rs::transform::transform(&self.from, &self.to, &mut point)?;
@@ -132,13 +132,13 @@ impl Projector {
         })
     }
 
-    pub fn zoned<G>(&self, geography: G) -> Result<ZonedGeometry<G>, GeoError>
+    pub fn zoned<G>(&self, lat_lon: G) -> Result<ZonedGeometry<G>, GeoError>
     where
         G: geo::MapCoords<f64, f64, Output = G>,
     {
-        let projected = self.project(&geography)?;
+        let projected = self.project(&lat_lon)?;
         Ok(ZonedGeometry {
-            geography,
+            lat_lon,
             projected,
             country: self.country,
         })
@@ -443,7 +443,7 @@ mod tests {
 
         let zoned = projector.zoned(BERLIN).unwrap();
 
-        assert_eq!(zoned.geography(), &BERLIN);
+        assert_eq!(zoned.lat_lon(), &BERLIN);
         assert_eq!(zoned.projected(), &projector.project(&BERLIN).unwrap());
         assert_eq!(zoned.country(), Country::Germany);
     }

@@ -347,7 +347,7 @@ pub(crate) fn group<T: Copy + Eq + std::hash::Hash>(values: &[T]) -> Vec<(T, Vec
 struct Columns {
     own: Vec<ArrayRef>,
     geometry: Option<ArrayRef>,
-    projected: Option<ArrayRef>,
+    geometry_projected: Option<ArrayRef>,
 }
 
 impl Columns {
@@ -361,7 +361,7 @@ impl Columns {
                 .map(taken)
                 .collect::<Result<Vec<_>, arrow::error::ArrowError>>()?,
             geometry: self.geometry.as_ref().map(taken).transpose()?,
-            projected: self.projected.as_ref().map(taken).transpose()?,
+            geometry_projected: self.geometry_projected.as_ref().map(taken).transpose()?,
         })
     }
 
@@ -374,7 +374,7 @@ impl Columns {
         let mut arrays: Vec<ArrayRef> = Vec::new();
 
         if let (Some(geometry), Some(projected), Some(country)) =
-            (&self.geometry, &self.projected, country)
+            (&self.geometry, &self.geometry_projected, country)
         {
             let [plain, projected_field] = geometry_fields(country)?;
             fields.extend([Arc::new(plain), Arc::new(projected_field)]);
@@ -405,7 +405,7 @@ fn translate(target: &SilverTarget, table: &RecordBatch) -> Result<Columns, Tabl
     Ok(Columns {
         own,
         geometry: geometry.0,
-        projected: geometry.1,
+        geometry_projected: geometry.1,
     })
 }
 

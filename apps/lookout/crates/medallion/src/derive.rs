@@ -28,7 +28,7 @@ pub struct LatLonRow<R, G> {
 #[derive(Debug, Clone, PartialEq)]
 pub struct GeometryRow<R, G> {
     pub row: R,
-    pub geometry: ZonedGeometry<G>,
+    pub zoned: ZonedGeometry<G>,
 }
 
 pub async fn write_lat_lon_rows<R, G>(
@@ -156,15 +156,15 @@ where
     where
         G: geo_traits::GeometryTrait<T = f64>,
     {
-        let days = days_of(rows, |zoned| {
-            (zoned.geometry.country(), zoned.row.partition_date())
+        let days = days_of(rows, |placed| {
+            (placed.zoned.country(), placed.row.partition_date())
         });
         for (partition, day) in days {
-            let rows: Vec<&R> = day.iter().map(|zoned| &zoned.row).collect();
+            let rows: Vec<&R> = day.iter().map(|placed| &placed.row).collect();
             let batch = geo_day(
                 &rows,
-                day.iter().map(|zoned| zoned.geometry.geography()),
-                day.iter().map(|zoned| zoned.geometry.projected()),
+                day.iter().map(|placed| placed.zoned.lat_lon()),
+                day.iter().map(|placed| placed.zoned.projected()),
                 partition.0,
             )?;
             self.write_day(partition, batch).await?;
@@ -308,7 +308,7 @@ fn days_of<T>(rows: &[T], partition_of: impl Fn(&T) -> Partition) -> Vec<(Partit
 
 fn geo_day<'a, R, G>(
     rows: &[&R],
-    geography: impl IntoIterator<Item = &'a G>,
+    lat_lon: impl IntoIterator<Item = &'a G>,
     projected: impl IntoIterator<Item = &'a G>,
     country: Country,
 ) -> Result<RecordBatch, TableError>
@@ -316,11 +316,11 @@ where
     R: Row,
     G: geo_traits::GeometryTrait<T = f64> + 'a,
 {
-    let [geography_field, projected_field] = geometry_fields(country)?;
+    let [lat_lon_field, projected_field] = geometry_fields(country)?;
     Ok(batch_with_geometry_first::<R>(
         rows,
         vec![
-            wkb_column(geography_field, geography)?,
+            wkb_column(lat_lon_field, lat_lon)?,
             wkb_column(projected_field, projected)?,
         ],
     )?)
@@ -439,7 +439,7 @@ mod tests {
                 track_id: id.to_string(),
                 seen_at: at(day),
             },
-            geometry: Projector::for_country(country)
+            zoned: Projector::for_country(country)
                 .unwrap()
                 .zoned(BERLIN)
                 .unwrap(),
@@ -576,7 +576,7 @@ mod tests {
         let projected = crate::geo::geometries(&batches[0], PROJECTED_GEOMETRY).unwrap();
         assert_eq!(
             projected,
-            [geo_types::Geometry::Point(*row.geometry.projected())]
+            [geo_types::Geometry::Point(*row.zoned.projected())]
         );
     }
 

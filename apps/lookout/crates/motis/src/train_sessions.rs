@@ -278,7 +278,7 @@ fn session_of(
         .zip(&zoned)
         .zip(speeds)
         .enumerate()
-        .map(|(seq, ((sample, geometry), implied_speed_mps))| {
+        .map(|(seq, ((sample, zoned), implied_speed_mps))| {
             let row = TrainSessionSampleRowV3 {
                 session_id: session_id.clone(),
                 source_id: trip.source_id,
@@ -291,10 +291,7 @@ fn session_of(
                 geometry_source: sample.geometry_source,
                 realtime: sample.time_source == TimeSource::Realtime,
             };
-            Ok(GeometryRow {
-                row,
-                geometry: *geometry,
-            })
+            Ok(GeometryRow { row, zoned: *zoned })
         })
         .collect::<Result<Vec<_>, IngestError>>()?;
 

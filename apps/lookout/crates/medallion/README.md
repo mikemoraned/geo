@@ -167,6 +167,10 @@ version that crate implements.
 [One projected zone per country](../../docs/medallion.md#silver), chosen here, so a dataset states
 which country's geometry it holds and never picks a zone of its own.
 
+A struct whose fields map to a file's columns names each field after its column: `geometry` for
+the lat/lon and `geometry_projected` for the country's metres. Any other struct names them
+`lat_lon` and `projected`. A field holding both, as a `ZonedGeometry` does, is named `zoned`.
+
 ## Reading the store, and summarising it
 
 A dataset is registered as a table by name, which walks its partition directories and reads its

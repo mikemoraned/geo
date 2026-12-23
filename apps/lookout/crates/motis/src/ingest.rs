@@ -123,7 +123,7 @@ async fn ingest_in_writes_of(
         if let Some(PlacedLine { line, country, .. }) = placed {
             match country {
                 Some(country) => {
-                    let geometry = match zoned_polylines.get(&leg.polyline_id) {
+                    let zoned = match zoned_polylines.get(&leg.polyline_id) {
                         Some(zoned) => zoned.clone(),
                         None => projectors
                             .for_country(country)?
@@ -131,7 +131,7 @@ async fn ingest_in_writes_of(
                     };
                     pending.push(GeometryRow {
                         row: leg.segment,
-                        geometry,
+                        zoned,
                     });
                 }
                 None => outcome.unplaceable += 1,
