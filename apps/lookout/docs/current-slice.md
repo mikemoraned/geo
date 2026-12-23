@@ -151,7 +151,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed on 2
 - [x] Create `mikemoraned/prose-gate` on GitHub, after the user confirms
 - [x] In geo, run `git subtree split --prefix=tools/prose-gate -b prose-gate-split` and push the
   branch as prose-gate's `main`
-- [ ] In prose-gate, rewrite the README's "Running it" for a standalone repo and a
+- [x] In prose-gate, rewrite the README's "Running it" for a standalone repo and a
   `cargo install --git` install
 - [ ] Check that `cargo install --git https://github.com/mikemoraned/prose-gate` puts `prose-gate`
   on `PATH`, outside the sandbox
@@ -188,7 +188,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed on 2
 
 #### claude-dev as its own repo
 
-- [ ] Create `mikemoraned/claude-dev` on GitHub, after the user confirms
+- [x] Create `mikemoraned/claude-dev` on GitHub, after the user confirms
 - [ ] On a copy of geo, run `git filter-repo` keeping `.claude/shared/` and each moved file's
   earlier paths, renamed to the repo root, and push it as claude-dev's `main`
 - [ ] Check that `git log --follow rules/rust.md` in claude-dev reaches geo's first commit of it
