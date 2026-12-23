@@ -11,8 +11,7 @@ measures the first on the round Earth and the second on a plane, but a file decl
 
 DuckDB reads each dataset through a view that medallion generates from the dataset's row type. The
 view converts what DuckDB's Parquet reader drops, such as a duration, which it reads as an integer
-of milliseconds. [2026-11-15-duckdb-types.md](2026-11-15-duckdb-types.md) holds the assessment and
-the alternatives.
+of milliseconds. [medallion.md](medallion.md) holds what survives of the assessment.
 
 ### What `edges` declares
 
@@ -260,7 +259,7 @@ distinct shapes take 68 MB in one geometry column, which the writer holds until 
 - [x] Fold what holds of `2026-11-02-geography-and-geometry-columns.md` into `medallion.md`: the
       standard terms, how the readers treat `edges`, and the dictionary measurement. Delete the
       note.
-- [ ] Fold what holds of `2026-11-15-duckdb-types.md` into `medallion.md`: the views, where they
+- [x] Fold what holds of `2026-11-15-duckdb-types.md` into `medallion.md`: the views, where they
       live, and the CRS and pruning findings. Delete the note.
 - [ ] Fold what holds of `2026-12-23-intermediate-tables.md` into `medallion.md` and
       `crates/medallion/README.md`: the versions principle, and the rules for `Row`, `DatasetRow`,

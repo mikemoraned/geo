@@ -375,6 +375,33 @@ extract: one table cannot span themes whose columns differ, and a theme and type
 extract taken, each row carrying the id of the extract it came from, so the provenance table joins
 to the rows in plain SQL. Geometry comes back as the upstream file holds it.
 
+## Reading in DuckDB
+
+DuckDB's Parquet reader reads Parquet's own types, and ignores the Arrow schema a file stores in
+its key-value metadata. Parquet has no duration type
+([ARROW-6780](https://issues.apache.org/jira/browse/ARROW-6780)), so DuckDB reads a duration as an
+integer of milliseconds. It reads a geometry column from the file's `geo` metadata, as a `GEOMETRY`
+with no CRS.
+
+`views.sql`, at the app's root, defines a view of each dataset outside landing, named after the
+dataset. A view reads the dataset's files with hive partitioning, so each partition key arrives as
+a column. It reads each duration as an `INTERVAL`, through `to_milliseconds`, and sets the lat/lon
+geometry's CRS to `OGC:CRS84`. A dataset with a projected column also has a view per country, such
+as `train_session_v4_de`, which adds the projected column in the country's zone. The view across
+countries leaves the projected column out, since a column carries one CRS.
+
+A view names a zone by its PROJJSON. DuckDB 2.0.1 knows `OGC:CRS84` by name, and refuses an EPSG
+code unless its spatial extension is loaded. A macro per zone, such as `epsg_25832()`, returns the
+zone's PROJJSON, so the file holds each zone once.
+
+A view's paths are relative to the directory DuckDB runs in. A session in the app's directory loads
+the views with `.read views.sql`. DuckDB refuses a view over a pattern that matches no files, and
+the load stops at the first such view. The file therefore loads only in a store that holds every
+dataset it views. Landing has no view, since a drain empties it.
+
+A test generates `views.sql` from the row types, and fails when the checked-in file differs. The
+failing run rewrites the file, so the next run passes and the diff shows the change.
+
 ## What a read costs
 
 A read costs the bytes it scans and the rows it holds, not the size of the dataset. When a read
