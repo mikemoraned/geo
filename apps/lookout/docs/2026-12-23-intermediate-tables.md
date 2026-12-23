@@ -142,16 +142,22 @@ Today's `Row` splits in two:
   in memory, takes a `Row`, as `rows_of` and `table_of` do.
 - **A `DatasetRow` is a `Row` that a dataset stores.** It adds its layer, dataset, geometry
   columns, and unique columns. Code that reads or writes one version on disk takes a `DatasetRow`,
-  as `write_run`, `Query::read`, and the silver and gold targets do. `Dated` extends `DatasetRow`,
-  and a `Projection` names the `DatasetRow` it reads.
+  as `write_run`, `Query::read`, and the silver and gold targets do. `Dated` extends `DatasetRow`.
+
+A `Projection` is a `Row` whose columns are a subset of another `Row`'s, as
+`trait Projection: Row { type Of: Row; }` states. It needs no dataset. The dataset enters where a
+read starts, since `Query::read` takes a `DatasetRow`, and `Read::rows_as` then selects the
+projection's columns. `evaluation-py` receives projected samples from Python as Arrow tables, and
+calls `from_batches` itself because `rows_of` takes only a `Row`. Once a projection is a `Row`,
+`rows_of` serves it.
 
 The rules:
 
 - A `Row` can live only in memory, and a `DatasetRow` is always a `Row`.
 - Where possible, one type is both, and stands for its concept.
 - Two `DatasetRow` types stand for one concept only during a migration.
-- A version suffix belongs on a `DatasetRow` type, since a version is a storage fact. A `Row` that
-  no dataset stores carries none.
+- A version suffix belongs on a type tied to one stored version: a `DatasetRow`, or a projection
+  of one. A `Row` tied to no stored version carries none.
 
 The fuller rows fit these rules with no exception. Each is an in-memory `Row`, rebuilt from a
 stored `DatasetRow`:
