@@ -241,8 +241,10 @@ distinct shapes take 68 MB in one geometry column, which the writer holds until 
 
 #### DuckDB views
 
-- [ ] Generate a view per dataset in `ALL` from its row type: `to_milliseconds` for each
-      `DURATIONS` column, and `ST_SetCRS` to `OGC:CRS84` for `geometry`.
+- [x] Generate a view per dataset in `ALL` from its row type: `to_milliseconds` for each
+      `DURATIONS` column, and `ST_SetCRS` to `OGC:CRS84` for `geometry`. Landing gets no view: a
+      drain empties it, and DuckDB refuses a view over a glob that matches no files.
+      `overture_extract` gets none either, since it has no row type.
 - [ ] Generate a view per country for each dataset with both columns, adding `geometry_projected`
       set to the zone's PROJJSON.
 - [ ] Check in `views.sql`, with a test in `medallion-model` that fails when the generated file

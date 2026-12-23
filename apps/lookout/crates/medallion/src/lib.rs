@@ -47,6 +47,7 @@ mod args;
 mod country;
 mod dataset;
 mod derive;
+mod duckdb;
 pub mod duration;
 mod fingerprint;
 mod geo;
@@ -69,6 +70,7 @@ pub use derive::{
     GeometryRow, GeometryRowWriter, LatLonRow, write_lat_lon_rows, write_lat_lon_rows_by_country,
     write_rows,
 };
+pub use duckdb::duckdb_view;
 pub use fingerprint::{Fingerprint, FingerprintError, fingerprint_in};
 pub use geo::{
     GEOMETRY, GeoError, PROJECTED_GEOMETRY, Projector, Projectors, ZonedGeometry, file_schema,
