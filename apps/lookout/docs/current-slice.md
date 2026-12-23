@@ -133,7 +133,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed on 2
 
 #### A session that can write to every repo
 
-- [ ] Add a `claude-dev-migrate` recipe to geo's `Justfile`, like `claude`, passing `--add-dirs`
+- [x] Add a `claude-dev-migrate` recipe to geo's `Justfile`, like `claude`, passing `--add-dirs`
   for the four checkouts and for the `.git` dir each worktree's commits write to
 
 #### Check the layout Claude Code reads
