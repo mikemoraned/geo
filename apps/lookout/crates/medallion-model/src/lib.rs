@@ -185,10 +185,11 @@ mod tests {
             "{} is not among the datasets defined here",
             T::DATASET.name
         );
-        check_instants_of::<T>(T::DATASET.name);
+        check_instants_of::<T>();
     }
 
-    fn check_instants_of<T: Row>(name: &str) {
+    fn check_instants_of<T: Row>() {
+        let name = std::any::type_name::<T>();
         let fields = medallion::fields::<T>().expect("describe the rows");
         for instant in T::INSTANTS {
             let field = fields
@@ -210,8 +211,8 @@ mod tests {
 
     #[test]
     fn every_in_memory_row_type_names_its_own_instant_columns() {
-        check_instants_of::<EvaluationTransitionRow>("EvaluationTransitionRow");
-        check_instants_of::<EvaluationOutcomeRow>("EvaluationOutcomeRow");
+        check_instants_of::<EvaluationTransitionRow>();
+        check_instants_of::<EvaluationOutcomeRow>();
     }
 
     #[test]

@@ -281,7 +281,7 @@ distinct shapes take 68 MB in one geometry column, which the writer holds until 
         feature in `medallion-model`'s dev-dependencies.
   - [x] In `views.rs`, assert the cross-country view's geometry inside the `LatLonAndProjected`
         arm, rather than matching on the geometry twice. Inline `checked_in`.
-  - [ ] In `check_instants_of`, in `medallion-model`'s `lib.rs`, name an in-memory row through
+  - [x] In `check_instants_of`, in `medallion-model`'s `lib.rs`, name an in-memory row through
         `std::any::type_name`, in place of a string literal.
   - [ ] Decide whether one registry of row types replaces the five lists kept by hand: `ALL`, the
         declaration test, the instants check, and the views and examples in `views.rs`. The repo's
