@@ -652,6 +652,18 @@ change of rows that moves a count, a size, or a statistic. A writer that encodes
 differently, such as after an upgrade of its compression, changes the sizes and so the fingerprint.
 A file that is not parquet does not count, and a dataset never written has no fingerprint.
 
+## Known issues
+
+**The lat/lon column is declared planar, but the code measures it on the sphere.** A file
+declares straight edges in lon/lat, the GeoParquet default. Where the code measures or
+interpolates along the column, it uses Haversine distances and great-circle paths instead. A
+reader of the column has to know to do the same, rather than treat it as planar. Over silver's
+short edges, the two readings differ by centimetres.
+
+Declaring the column spherical would gain little. Most readers ignore the declaration, and
+SedonaDB refuses measures such as `ST_Distance` on a spherical column. A lat/lon column is also
+typically declared planar, as Overture's are.
+
 ## Options considered or deferred
 
 Alternatives weighed and set aside, with what would justify revisiting each. None of this

@@ -184,8 +184,10 @@ The notebooks' `ST_Intersects`, `ST_Dump`, and `ST_LineLocatePoint` run in DuckD
       `table::Columns` became `geometry_projected`.
 - [x] Rewrite the "geography" of `crates/medallion/README.md` and of the geometry section of
       `docs/medallion.md` in the standards' terms.
-- [ ] Add a "Known issues" section to `docs/medallion.md`: the planar declaration, the
-      great-circle interpolation, the gap at silver's vertex spacing, and when to revisit.
+- [x] Add a "Known issues" section to `docs/medallion.md`: the planar declaration, the
+      great-circle interpolation, the gap at silver's vertex spacing, and when to revisit. The
+      section leaves out when to revisit, since a spherical declaration gains little and lat/lon
+      columns are typically declared planar.
 
 #### A dictionary over the WKB
 
