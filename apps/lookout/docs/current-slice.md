@@ -163,7 +163,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed on 2
 
 #### Refactors / extensions: geo's shared files under `.claude/shared/`
 
-- [ ] Move `rust.md`'s `Age` rule and its lookout examples into `.claude/rules/lookout-rust.md`,
+- [x] Move `rust.md`'s `Age` rule and its lookout examples into `.claude/rules/lookout-rust.md`,
   with `paths: apps/lookout/**/*.rs`
 - [ ] Split `.claude/memory/working-with-claude.md` by section, keeping geo's sections in
   `.claude/memory/working-on-geo.md`
