@@ -182,7 +182,7 @@ The notebooks' `ST_Intersects`, `ST_Dump`, and `ST_LineLocatePoint` run in DuckD
       `lat_lon`, under a naming convention now stated in `crates/medallion/README.md`. Under the
       same convention, `GeometryRow::geometry` became `zoned`, and the `projected` field of
       `table::Columns` became `geometry_projected`.
-- [ ] Rewrite the "geography" of `crates/medallion/README.md` and of the geometry section of
+- [x] Rewrite the "geography" of `crates/medallion/README.md` and of the geometry section of
       `docs/medallion.md` in the standards' terms.
 - [ ] Add a "Known issues" section to `docs/medallion.md`: the planar declaration, the
       great-circle interpolation, the gap at silver's vertex spacing, and when to revisit.
