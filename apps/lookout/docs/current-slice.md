@@ -27,10 +27,11 @@ two vertices:
 A point has no edges, so the key changes nothing in a column of points. It applies to the lines and
 polygons: train segments, session traces, water crossings, and water bodies.
 
-Silver's lat/lon column leaves the key unset, so a file declares it planar. The code measures the
-column with Haversine, a great-circle distance, and so treats it as spherical. A reader that honours
-the key computes from the declaration: a planar distance in lon/lat comes out in degrees, and a
-planar polygon test runs on the lon/lat grid.
+Silver's lat/lon column leaves the key unset, so a file declares it planar. Sampling and densifying
+place points between two vertices on the great circle through them, and so read the edges as
+spherical. A Haversine distance between two positions involves no edge, and reads nothing either
+way. A reader that honours the key computes from the declaration: a planar distance in lon/lat
+comes out in degrees, and a planar polygon test runs on the lon/lat grid.
 
 Between two vertices, the arc and the straight lon/lat line separate by about L²·tan(φ)/(8R), for
 an edge of length L at latitude φ on an Earth of radius R. At 52°N:
@@ -43,26 +44,32 @@ an edge of length L at latitude φ on an Earth of radius R. At 52°N:
 
 Silver's vertices come from Motis polylines and from GPS fixes about a second apart, so most edges
 run tens to hundreds of metres. The metric work reads the projected column, which is planar by
-right. The declaration's effect on derived results is therefore small, and the comparison in the
-first task group measures it. The gap grows for a long edge, such as a large water body's boundary
-or a bbox. A great-circle edge bulges past the box of its endpoints.
+right. The difference between the two readings of an edge is therefore centimetres. The gap grows
+for a long edge, such as a large water body's boundary or a bbox. A great-circle edge bulges past
+the box of its endpoints.
 
-The declaration costs reader support. SedonaDB reads a spherical column as a geography, a separate
-type, and its source matches geometry-only functions 42 times against 22 for either type. A query
-running a geometry-only `ST_` function on the lat/lon column then fails to plan. DuckDB, geopandas,
-and lonboard are unchecked. The first task group is therefore a gate.
+A spherical declaration costs reader support. SedonaDB, as silver builds it, reads a spherical
+column as a geography, and refuses `ST_Intersects`, `ST_Distance`, and `ST_Length` on it. The other
+readers ignore the declaration. The Investigation records each reader.
 
 ### Decisions
 
-Decisions taken before starting, as each changes what gets built. Confirmed 2026-12-22.
+Decisions taken before starting, as each changes what gets built. Confirmed 2026-12-22, and
+revised 2026-12-23 after the readers were tested.
 
-- **The columns are renamed whether or not the readers allow spherical edges.** `geography` and
-  `geometry` name what the code assumes of each column. If a reader refuses spherical edges,
-  `medallion.md` records that the file still declares planar ones. Holding the rename until every
-  reader accepts spherical edges would tie the names to readers outside this project's control.
-- **The rename and the edges declaration share one new version of each dataset.** Each change
-  alone makes a new version, and each dataset re-derives from bronze, so one version costs one
-  derivation and one move of the readers.
+- **Silver keeps planar edges, and the lat/lon column keeps the name `geometry`.** PostGIS,
+  GeoJSON, Parquet, GeoParquet, and Iceberg all call a lon/lat column with straight edges a
+  geometry. Overture's files declare theirs so. A spherical declaration today improves no reader's
+  answer, and becomes a type change in DuckDB once a release carries `GEOGRAPHY`.
+  [2026-11-02-geography-and-geometry-columns.md](2026-11-02-geography-and-geometry-columns.md)
+  holds the evidence.
+- **The code and docs stop calling the lat/lon geometry a "geography".** `GeographyRow`,
+  `write_geography_rows`, `ZonedGeometry::geography`, and `medallion.md` use the word for lat/lon
+  measured on the round Earth. The standards use it for a type whose edges follow the Earth. A
+  lat/lon name, such as `LatLonRow`, says what the value holds without that claim.
+- **The edges go into a "Known issues" section of `medallion.md`.** A file declares planar edges,
+  and sampling and densifying interpolate on great circles. At silver's vertex spacing the two
+  differ by centimetres. The section states when spherical edges are worth revisiting.
 - **The generated views live in one checked-in `views.sql`.** A test in `medallion-model`
   generates the file from the row types and fails when the checked-in copy differs, as the
   declaration snapshots do. A DuckDB session loads it with `.read`, and a diff shows each change to
@@ -77,13 +84,13 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
   CRS.
 - **`train_session_v3` is deleted first.** The store holds no files of it, so only the exploration
   notebooks still name it, and their queries already fail. "Demonstrable Behaviour" removes those
-  notebooks. Deleting the dataset first keeps the rename to six datasets.
+  notebooks.
 - **A view names a zone by its PROJJSON, not its EPSG code.** DuckDB 2.0.1 knows `OGC:CRS84` by
   name, and refuses `EPSG:25832` unless the spatial extension is loaded. The PROJJSON files
   medallion already bundles need no extension.
-- **The GeoArrow-native measurement moves to "SedonaDB 0.5.0 and the arrow generation".** SedonaDB
-  0.4.1 refuses every encoding but WKB, and that slice moves SedonaDB. This slice measures the
-  dictionary over the WKB, which every reader reads unchanged.
+- **The GeoArrow-native measurement is dropped.** GeoParquet 2.0 removes the GeoArrow encodings,
+  so silver keeps WKB. This slice measures the dictionary over the WKB, which every reader reads
+  unchanged.
 
 #### Settled since the assessments
 
@@ -106,17 +113,41 @@ Both assessments predate several slices. Checked on 2026-12-22:
 
 #### Rejected / deferred
 
-- **GeoArrow-native encoding in this slice.** It waits on a SedonaDB release that reads it, as the
-  decision above sets out.
+- **Renaming the columns to `geography` and `geometry`.** GeoParquet's guidance reserves the name
+  `geography` for spherical edges. The rename would also hand `geometry` to the projected column,
+  so a query reading `geometry` would receive metres with no error. A geography column, if silver
+  adds one, sits beside `geometry`.
+- **Declaring spherical edges.** Every reader but SedonaDB ignores the declaration, and SedonaDB, as
+  silver builds it, then refuses the measures. It returns when a derivation needs a predicate or a
+  measure along lat/lon edges, and the readers in use carry geography functions.
+- **GeoArrow-native encoding.** GeoParquet 2.0 removes it.
 - **Loading DuckDB's spatial extension for EPSG codes.** PROJJSON makes it unnecessary. It returns
   if a view needs a function only the extension provides.
 
-#### Open questions
+### Investigation
 
-- If spherical edges change a derived dataset, which result is right, and whether a derivation
-  changes to match. The comparison in the first group decides.
-- Whether the exploration notebooks under `notebooks/evaluation` move to the new versions, or keep
-  reading the old ones until those are deleted.
+#### Reading a spherical column, 2026-12-23
+
+`multi_engine.rs` writes the lat/lon column with `edges: spherical`, and reads it with each engine.
+
+- **SedonaDB 0.4.1** reads the column as a geography. `ST_AsBinary`, `ST_X`, and `ST_Y` accept it,
+  and these are the only functions the derivations and `query_silver`'s callers apply to the
+  column. `ST_Intersects`, `ST_Distance`, and `ST_Length` refuse it with "No kernel matching
+  arguments". Silver builds SedonaDB without its `s2geography` feature, which holds those kernels.
+- **DuckDB 2.0.1** ignores `edges`, and reads the column as `GEOMETRY`, as it reads a planar one.
+  `ST_AsWKB` and `ST_SetCRS` accept it. `ST_X` needs the spatial extension for either declaration.
+- **georust** decodes the WKB, which `edges` leaves unchanged.
+- **geopandas 1.2.1** reads the column as planar, and warns that it ignores spherical edges.
+  `test_spherical_edges.py` in `medallion-py` asserts the warning.
+- **lonboard 0.16.0** draws the column with `PathLayer` and `viz`, and takes no account of
+  `edges`.
+
+A file's `geo` metadata is the only place `edges` and the CRS reach. The Arrow schema the file
+stores names the GeoArrow extension but carries no metadata for it. lonboard reads the Arrow schema,
+so it warns "No CRS exists on data" for a planar file as much as for a spherical one.
+
+The notebooks' `ST_Intersects`, `ST_Dump`, and `ST_LineLocatePoint` run in DuckDB over Overture's
+`geometry` in bronze, which this slice leaves planar.
 
 ### Tasks
 
@@ -127,46 +158,39 @@ Both assessments predate several slices. Checked on 2026-12-22:
 
 #### Spherical edges on the lat/lon column
 
-- [ ] Pass `Edges::Spherical` to `Metadata::new` in a test copy of `wkb_field`, and assert the
+- [x] Pass `Edges::Spherical` to `Metadata::new` in a test copy of `wkb_field`, and assert the
       `edges` key reaches the file's `geo` metadata.
-- [ ] Read that file in `multi_engine.rs` with SedonaDB, DuckDB, and georust. Record which `ST_`
+- [x] Read that file in `multi_engine.rs` with SedonaDB, DuckDB, and georust. Record which `ST_`
       functions the derivations call that each engine refuses.
-- [ ] Read the same file with geopandas in `medallion-py`'s tests, and with lonboard in
-      `notebooks/maps`.
-- [ ] Decide from those reads whether silver declares spherical edges.
+- [x] Read the same file with geopandas in `medallion-py`'s tests, and with lonboard in
+      `notebooks/maps`. A probe script checked lonboard instead, since no test environment holds
+      it.
+- [x] Decide from those reads whether silver declares spherical edges.
 
-#### New versions with `geography` and `geometry`
+#### The lat/lon geometry named as the standards name it
 
-- [ ] Rename `GEOMETRY` and `PROJECTED_GEOMETRY` in `crates/medallion/src/geo.rs` to the columns
-      `geography` and `geometry`, setting `edges` as the first group decided. Overture's
-      `geometry` column in bronze keeps its name.
-- [ ] Add the next version of each of the six datasets in `medallion-model`, with its declaration
-      snapshot.
-- [ ] Re-derive each new version from bronze, and compare it with its predecessor, column for
-      column.
-- [ ] Move the Rust writers and readers of silver to the new versions: `motis`, `recorder`,
-      `session_crossings`, `crossings`, and `map`.
-- [ ] Move the Python callers: `session-crossings-py`, and the tests of `medallion-py`,
-      `evaluation-py`, and `rerun-py`, with the READMEs that name the columns.
-- [ ] Move `notebooks/session_crossings/passes.py` and `notebooks/water_crossings/v10.py`, and the
-      evaluation notebooks as the open question settles.
-- [ ] Delete the predecessors' files and definitions, only after nothing reads them.
+- [ ] Rename `GeographyRow`, `write_geography_rows`, and `write_geography_rows_by_country` in
+      `medallion` to lat/lon names, such as `LatLonRow`, with their callers.
+- [ ] Rename `ZonedGeometry::geography`, the `geography` parameters of `Projector`, and the local
+      `geography` names in `derive.rs` and `geo.rs` to the same lat/lon name.
+- [ ] Rewrite the "geography" of `crates/medallion/README.md` and of the geometry section of
+      `docs/medallion.md` in the standards' terms.
+- [ ] Add a "Known issues" section to `docs/medallion.md`: the planar declaration, the
+      great-circle interpolation, the gap at silver's vertex spacing, and when to revisit.
 
 #### A dictionary over the WKB
 
-- [ ] Measure the new `train_segment` version's size with Parquet dictionary encoding on both
-      geometry columns, against the plain files.
+- [ ] Measure `train_segment_v4`'s size with Parquet dictionary encoding on both geometry columns,
+      against the plain files.
 - [ ] Decide from that measurement whether silver writes the dictionary, and set it in the writer
       options in `geo.rs`.
 
 #### DuckDB views
 
-Only after the rename lands, so the views name the new columns.
-
 - [ ] Generate a view per dataset in `ALL` from its row type: `to_milliseconds` for each
-      `DURATIONS` column, and `ST_SetCRS` to `OGC:CRS84` for `geography`.
-- [ ] Generate a view per country for each dataset with both columns, adding `geometry` set to the
-      zone's PROJJSON.
+      `DURATIONS` column, and `ST_SetCRS` to `OGC:CRS84` for `geometry`.
+- [ ] Generate a view per country for each dataset with both columns, adding `geometry_projected`
+      set to the zone's PROJJSON.
 - [ ] Check in `views.sql`, with a test in `medallion-model` that fails when the generated file
       differs.
 - [ ] Run every view in DuckDB against a store the test writes, asserting each duration reads as an
@@ -177,7 +201,8 @@ Only after the rename lands, so the views name the new columns.
 #### Wrap-up
 
 - [ ] Fold what holds of `2026-11-02-geography-and-geometry-columns.md` into `medallion.md`: the
-      column names, the `edges` outcome, and the dictionary measurement. Delete the note.
+      standard terms, how the readers treat `edges`, and the dictionary measurement. Delete the
+      note.
 - [ ] Fold what holds of `2026-11-15-duckdb-types.md` into `medallion.md`: the views, where they
       live, and the CRS and pruning findings. Delete the note.
 - [ ] Point the durations bullet of `medallion.md`'s column conventions at the views.

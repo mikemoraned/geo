@@ -463,9 +463,6 @@ pins current, and gets the arrow generation off 57 before more code depends on i
 - **geo moves to 0.33, the version `sedona-geo` resolves at 0.5.0.** `crates/domain` and
   `crates/predictor` pin `geo` themselves, at 0.32. Until they move too, the lock fails. The
   device build depends on both, so the move needs a device build.
-- **The slice measures GeoArrow-native encoding of silver's geometry columns against WKB**, once
-  the SedonaDB it moves to reads that encoding. "Rationalise Medallion Types" passed the
-  measurement here, since SedonaDB 0.4.1 refuses every encoding but WKB.
 
 #### Open questions
 
@@ -879,3 +876,60 @@ What "Slice: MOTIS as ground truth for the UK" learned beyond
 - **The evaluation's pick.** A run picks sessions with `--realtime-at-least`, and Germany's runs
   passed 90. Sessions from the UK capture hold no realtime, so they pass only at 0. Sessions with
   realtime would let a UK run pick as Germany's runs do.
+
+## Slice: GeoParquet 2.0
+
+### Target
+
+Silver writes GeoParquet 2.0. Each geometry column holds Parquet's native `GEOMETRY` type, with its
+CRS in the Parquet schema. Every reader in use reads the files, and finds each column's CRS.
+
+### Starting points
+
+- **The format.** GeoParquet 2.0.0, released on 5 November 2026, requires the native types and
+  removes the GeoArrow encodings. The Parquet `crs` property holds the CRS, and the `geo` metadata
+  restates it. The [release](https://github.com/opengeospatial/geoparquet/releases) does not say
+  whether a 1.1 file remains valid.
+- **The writer.** arrow-rs 57 writes `GEOMETRY` from a GeoArrow WKB field under its `geospatial`
+  feature, which silver does not enable. The GeoParquet encoder's output schema keeps the
+  extension's name and drops its metadata. The writer therefore receives no CRS for either column.
+- **The readers.** Arrow C++ from 21.0.0, parquet-java from 1.16.0, arrow-rs from 57.0.0, and DuckDB
+  from 1.4.0 support the native types
+  ([implementation status](https://parquet.apache.org/docs/file-format/implementationstatus/)).
+  SedonaDB 0.4.0 writes GeoParquet 2.0, and geopandas 1.2.0 reads and writes it. DuckDB 2.0.1 writes
+  the native type when `GEOPARQUET_VERSION` is `V2` or `BOTH`. Overture writes it beside GeoParquet
+  1.1 metadata.
+- **The gap it addresses.** lonboard reads the Arrow schema, and warns "No CRS exists on data" for
+  every silver file. No test shows whether the native type ends the warning.
+- **The store's rule.** `medallion.md` lists the native types as unused until every reader in use
+  reads them, and this slice revisits that entry.
+
+## Slice: measure distances on a local plane
+
+### Target
+
+Lat/lon distances and bearings come from a local plane, scaled by WGS84's radii at a reference
+latitude, in place of Haversine. The device, the predictor, and the evaluation all measure this way.
+Sampling and densifying interpolate linearly in lon/lat, as the store's files declare planar edges.
+
+### Starting points
+
+- **Priority.** Low. A spatial index over the carried crossings, such as a tree, shrinks the
+  device's work another way. A fix then measures only the crossings near it. The plane's accuracy
+  gain holds either way.
+- **Accuracy at 52°N, against the WGS84 geodesic.** Haversine errs by 0.32% at every distance, since
+  its sphere stands in for the ellipsoid. A local plane on WGS84's radii at the fix errs by 0.004% at
+  1 km, and 0.019% at 5 km. Raw degrees err by 62%, and reverse an order: a point 1,200 m north
+  measures nearer than one 900 m east.
+- **The device's work.** Each fix measures the Haversine distance to all 10,254 carried crossings
+  twice, in `f32`. One scan finds the crossings within 5 km to watch, and the other a pass within
+  250 m. A fix arrives once a second. Each call makes two sines, two cosines, a square root, and an
+  arcsine. The ESP32's floating point unit handles single precision only. The time per fix is
+  unmeasured, so the slice measures it first.
+- **The edges.** Sampling and densifying interpolate on great circles, while the store's files
+  declare planar edges. Interpolating linearly in lon/lat removes the departure.
+- **The costs.** geo 0.32 has no local-plane measure. The Rust port of
+  [cheap-ruler](https://github.com/mapbox/cheap-ruler), `cheap-ruler` 0.4.0, has had no release
+  since November 2023. Every distance the predictor reports moves by up to 0.32%. The device's
+  nearest-crossing test, 2.3 km from Dresden, allows 1 m, and the distance moves by up to 7.5 m.
+  Evaluation runs before and after the change differ for that reason alone.
