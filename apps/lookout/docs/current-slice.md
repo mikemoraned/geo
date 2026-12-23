@@ -166,6 +166,10 @@ The notebooks' `ST_Intersects`, `ST_Dump`, and `ST_LineLocatePoint` run in DuckD
       `notebooks/maps`. A probe script checked lonboard instead, since no test environment holds
       it.
 - [x] Decide from those reads whether silver declares spherical edges.
+- [ ] Remove the spherical-edges tests, since silver keeps planar edges: the `spherical` helper and
+      its four tests from `multi_engine.rs`, with the fixture back to one field, and
+      `test_spherical_edges.py` from `medallion-py`. Where the research doc and the Investigation
+      name the tests, cite commit `4591d99b`, which holds them.
 
 #### The lat/lon geometry named as the standards name it
 
