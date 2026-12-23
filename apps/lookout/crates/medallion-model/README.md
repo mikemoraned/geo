@@ -128,11 +128,6 @@ survives. Only the modes [motis](../motis/README.md#what-counts-as-a-train) coun
 kept. [motis.md](../../docs/motis.md#a-legs-identity-is-its-source-trip-departure-stop-and-scheduled-departure)
 sets out what makes two captures one leg.
 
-#### `train_session_v3`
-
-A train's trip, shaped as a [recorded session](#session_v3) is, as derived before a session
-carried its source's method. [`train_session_v4`](#train_session_v4) takes its place.
-
 #### `train_session_v4`
 
 A train's trip, shaped as a [recorded session](#session_v3) is, so whatever replays a recorded

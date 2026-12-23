@@ -122,7 +122,7 @@ Both assessments predate several slices. Checked on 2026-12-22:
 
 #### Refactors / extensions
 
-- [ ] Delete `train_session_v3` from `medallion-model`: `TrainSessionRowV3`, its entry in `ALL`
+- [x] Delete `train_session_v3` from `medallion-model`: `TrainSessionRowV3`, its entry in `ALL`
       and the silver targets, its declaration snapshot, and its section of the README.
 
 #### Spherical edges on the lat/lon column

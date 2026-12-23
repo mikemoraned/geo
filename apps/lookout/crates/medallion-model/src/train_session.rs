@@ -7,9 +7,6 @@ use uuid::Uuid;
 
 use crate::{CaptureMethod, Label, MotisSourceId, MotisSourceRowV5, TrainSegmentRowV4, TripId};
 
-pub const TRAIN_SESSION_V3: DatasetSpec<layers::Silver> =
-    DatasetSpec::partitioned("train_session_v3", "start_date");
-
 pub const TRAIN_SESSION_V4: DatasetSpec<layers::Silver> =
     DatasetSpec::partitioned("train_session_v4", "start_date");
 
@@ -27,50 +24,6 @@ pub fn train_session_id(source_id: &MotisSourceId, trip_id: &TripId) -> SessionI
 pub enum GeometrySource {
     Stop,
     Interpolated,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct TrainSessionRowV3 {
-    pub session_id: SessionId,
-    pub source_id: MotisSourceId,
-    pub source_label: Option<Label>,
-    pub trip_id: TripId,
-    #[serde(with = "chrono::serde::ts_milliseconds")]
-    pub started_at: DateTime<Utc>,
-    #[serde(with = "chrono::serde::ts_milliseconds")]
-    pub ended_at: DateTime<Utc>,
-    pub sample_count: u32,
-    pub realtime_percentage: Percentage,
-    pub bbox: Bbox,
-}
-
-impl Row for TrainSessionRowV3 {
-    type Layer = layers::Silver;
-    const DATASET: DatasetSpec<Self::Layer> = TRAIN_SESSION_V3;
-    const GEOMETRY: Geometry = Geometry::LatLonAndProjected;
-    const INSTANTS: &'static [&'static str] = &["started_at", "ended_at"];
-    const UNIQUE: &'static [&'static str] = &["session_id"];
-
-    fn example() -> Self {
-        let session = TrainSessionRowV4::example();
-        Self {
-            session_id: session.session_id,
-            source_id: session.source_id,
-            source_label: session.source_label,
-            trip_id: session.trip_id,
-            started_at: session.started_at,
-            ended_at: session.ended_at,
-            sample_count: session.sample_count,
-            realtime_percentage: session.realtime_percentage,
-            bbox: session.bbox,
-        }
-    }
-}
-
-impl Dated for TrainSessionRowV3 {
-    fn partition_date(&self) -> NaiveDate {
-        self.started_at.date_naive()
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

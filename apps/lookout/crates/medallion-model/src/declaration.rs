@@ -16,7 +16,7 @@ use crate::{
     MotisPollRowV3, MotisPolylineRowV2, MotisSegmentRowV4, MotisSourceId, MotisSourceRowV5,
     MotisVersion, NotificationClass, OVERTURE_EXTRACT, OutcomeKind, OverlapKind, OvertureRelease,
     PredictorName, RailMode, RawSampleRow, SessionCrossingRowV3, SessionRowV3, SessionSampleRowV3,
-    TrainSegmentRowV4, TrainSessionCrossingRowV1, TrainSessionRowV3, TrainSessionRowV4,
+    TrainSegmentRowV4, TrainSessionCrossingRowV1, TrainSessionRowV4,
     TrainSessionSampleRowV3, WaterCrossingRowV2,
 };
 
@@ -316,7 +316,6 @@ fn every_dataset_keeps_its_recorded_declaration() {
         declaration::<TrainSegmentRowV4>(&known),
         declaration::<SessionRowV3>(&known),
         declaration::<SessionSampleRowV3>(&known),
-        declaration::<TrainSessionRowV3>(&known),
         declaration::<TrainSessionRowV4>(&known),
         declaration::<TrainSessionSampleRowV3>(&known),
         declaration::<WaterCrossingRowV2>(&known),
