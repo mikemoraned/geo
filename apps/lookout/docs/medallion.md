@@ -462,6 +462,12 @@ A new partition key makes a new version like any other change to a declaration, 
 files are all written afresh. A dataset reads under one layout, so files laid out under another key
 do not read as part of it.
 
+**A dataset's name stands for one concept, and two of its versions coexist only while readers move
+from one to the next, such as during a migration.** Rows that a reader rebuilds from a dataset, in a
+fuller layout, are no version of it. They stay in memory, as dbt's [intermediate
+models](https://docs.getdbt.com/best-practices/how-we-structure/3-intermediate) stay out of the
+schema its readers query.
+
 A reader at an earlier commit needs no support from a later version. That commit holds its own
 bronze, and its own code can rederive the silver it reads.
 

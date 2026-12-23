@@ -93,7 +93,8 @@ revised 2026-12-23 after the readers were tested and the intermediate tables wer
   DuckDB views.** Gold declares their datasets, but no run stores either, and a view over a dataset
   with no files fails to load. `Row` splits from `DatasetRow`, so that a type can have an Arrow
   encoding without a dataset.
-  [2026-12-23-intermediate-tables.md](2026-12-23-intermediate-tables.md) holds the assessment.
+  [medallion.md](medallion.md) and the `medallion` crate's README hold what survives of the
+  assessment.
 
 #### Settled since the assessments
 
@@ -261,7 +262,7 @@ distinct shapes take 68 MB in one geometry column, which the writer holds until 
       note.
 - [x] Fold what holds of `2026-11-15-duckdb-types.md` into `medallion.md`: the views, where they
       live, and the CRS and pruning findings. Delete the note.
-- [ ] Fold what holds of `2026-12-23-intermediate-tables.md` into `medallion.md` and
+- [x] Fold what holds of `2026-12-23-intermediate-tables.md` into `medallion.md` and
       `crates/medallion/README.md`: the versions principle, and the rules for `Row`, `DatasetRow`,
       and `Projection`. Delete the note.
 - [ ] Point the durations bullet of `medallion.md`'s column conventions at the views.
