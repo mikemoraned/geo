@@ -266,5 +266,30 @@ distinct shapes take 68 MB in one geometry column, which the writer holds until 
       `crates/medallion/README.md`: the versions principle, and the rules for `Row`, `DatasetRow`,
       and `Projection`. Delete the note.
 - [x] Point the durations bullet of `medallion.md`'s column conventions at the views.
-- [ ] Run `just test`, `just clippy`, and `just test-python`.
+- [x] Review the branch with `/simplify`, from four angles: reuse, simplification, efficiency, and
+      altitude. The efficiency review found nothing.
+- [ ] Apply the review's findings:
+  - [ ] In `duckdb.rs`, build a view's directories through `Root::rows_of` and
+        `Dataset::partition`, in place of joining the layer, the name, and the `country=` segment
+        by hand.
+  - [ ] In `duckdb.rs`, build the `EXCLUDE` and `REPLACE` clauses through one helper. Have each
+        view's `match` return its finished column lists, rather than concatenating vectors.
+  - [ ] Drop the second import of `Geometry` from the test module of `duckdb.rs`.
+  - [ ] In `views.rs`, write gold's examples with `write_run`, in place of choosing a partition
+        value by key name.
+  - [ ] In `views.rs`, take the two points from `domain::places`, with `domain`'s `fixtures`
+        feature in `medallion-model`'s dev-dependencies.
+  - [ ] In `views.rs`, assert the cross-country view's geometry inside the `LatLonAndProjected`
+        arm, rather than matching on the geometry twice. Inline `checked_in`.
+  - [ ] In `check_instants_of`, in `medallion-model`'s `lib.rs`, name an in-memory row through
+        `std::any::type_name`, in place of a string literal.
+  - [ ] Decide whether one registry of row types replaces the five lists kept by hand: `ALL`, the
+        declaration test, the instants check, and the views and examples in `views.rs`. The repo's
+        Rust rules admit a macro only where a function cannot do the job and the duplication costs
+        much. Three of the lists are checked against `ALL`.
+  - [-] Write the geometry examples through `write_lat_lon_rows` and
+        `write_lat_lon_rows_by_country`. Each call replaces the whole dataset, so a second
+        country's write deletes the first's. One call holding both countries breaks the uniqueness
+        check on `session_id`.
+- [ ] Run `just test`, with Docker running, and `just clippy`.
 
