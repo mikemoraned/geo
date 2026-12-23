@@ -15,6 +15,7 @@ mod silver;
 mod telemetry;
 mod testing;
 mod train_session;
+mod views;
 
 use medallion::DatasetInfo;
 

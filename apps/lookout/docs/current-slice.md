@@ -248,8 +248,10 @@ distinct shapes take 68 MB in one geometry column, which the writer holds until 
 - [x] Generate a view per country for each dataset with both columns, adding `geometry_projected`
       set to the zone's PROJJSON. A macro per zone, such as `epsg_25832()`, returns the PROJJSON,
       so each zone's 7 kB appears once rather than in every view of its country.
-- [ ] Check in `views.sql`, with a test in `medallion-model` that fails when the generated file
-      differs.
+- [x] Check in `views.sql`, with a test in `medallion-model` that fails when the generated file
+      differs. The file sits at the app's root, beside `data/`, since its paths are relative to
+      the directory DuckDB runs in. A failing test rewrites it, so the next run passes and the
+      diff shows the change.
 - [ ] Run every view in DuckDB against a store the test writes, asserting each duration reads as an
       `INTERVAL` and each geometry column's CRS.
 - [ ] Read the views in `.claude/skills/choose-predictor/runs.sql`, dropping its `to_milliseconds`
