@@ -228,8 +228,3 @@ cost.
 The principle belongs in `medallion.md`'s "Dataset versions": a dataset's name stands for one
 concept, and two versions coexist only while readers migrate from one to the next. The fuller rows
 a reader rebuilds from a dataset are not a version of it.
-
-## Open questions
-
-- Which slice takes option 1: this one, before the DuckDB views, or "Demonstrable Behaviour", which
-  removes the notebooks that read the old datasets.

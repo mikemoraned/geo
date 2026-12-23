@@ -55,7 +55,7 @@ The other readers ignore the declaration. The Investigation records each reader.
 ### Decisions
 
 Decisions taken before starting, as each changes what gets built. Confirmed 2026-12-22, and
-revised 2026-12-23 after the readers were tested.
+revised 2026-12-23 after the readers were tested and the intermediate tables were assessed.
 
 - **Silver keeps planar edges, and the lat/lon column keeps the name `geometry`.** PostGIS,
   GeoJSON, Parquet, GeoParquet, and Iceberg all call a lon/lat column with straight edges a
@@ -92,6 +92,11 @@ revised 2026-12-23 after the readers were tested.
 - **The GeoArrow-native measurement is dropped.** GeoParquet 2.0 removes the GeoArrow encodings,
   so silver keeps WKB. This slice measures the dictionary over the WKB, which every reader reads
   unchanged.
+- **`EvaluationTransitionRowV1` and `EvaluationOutcomeRowV2` become in-memory `Row`s, before the
+  DuckDB views.** Gold declares their datasets, but no run stores either, and a view over a dataset
+  with no files fails to load. `Row` splits from `DatasetRow`, so that a type can have an Arrow
+  encoding without a dataset.
+  [2026-12-23-intermediate-tables.md](2026-12-23-intermediate-tables.md) holds the assessment.
 
 #### Settled since the assessments
 
@@ -221,6 +226,19 @@ distinct shapes take 68 MB in one geometry column, which the writer holds until 
       options in `geo.rs`. The options live in `write.rs`, and only silver sets the limit, since
       bronze's Overture shapes are distinct.
 
+#### Row and DatasetRow
+
+- [ ] Split `DatasetRow` out of `Row` in `medallion` and in every row type. `Row` keeps the
+      example row, `INSTANTS`, and `DURATIONS`, and `DatasetRow` takes `Layer`, `DATASET`,
+      `GEOMETRY`, and `UNIQUE`. Bound the encoding helpers on `Row`, and the reads, writes, and
+      targets on `DatasetRow`. `Dated` extends `DatasetRow`.
+- [ ] Make `Projection` a `Row` whose `Of` is a `Row`, and read projected samples in
+      `evaluation-py` through `rows_of` in place of `from_batches`.
+- [ ] Turn `EvaluationTransitionRowV1` and `EvaluationOutcomeRowV2` into in-memory `Row`s, named
+      `EvaluationTransitionRow` and `EvaluationOutcomeRow`. Drop their `DatasetSpec`s, their
+      entries in `ALL` and gold's targets, their declaration snapshots, and their README entries,
+      and move `test_gold.py` to `evaluation_episode_v1`.
+
 #### DuckDB views
 
 - [ ] Generate a view per dataset in `ALL` from its row type: `to_milliseconds` for each
@@ -241,6 +259,9 @@ distinct shapes take 68 MB in one geometry column, which the writer holds until 
       note.
 - [ ] Fold what holds of `2026-11-15-duckdb-types.md` into `medallion.md`: the views, where they
       live, and the CRS and pruning findings. Delete the note.
+- [ ] Fold what holds of `2026-12-23-intermediate-tables.md` into `medallion.md` and
+      `crates/medallion/README.md`: the versions principle, and the rules for `Row`, `DatasetRow`,
+      and `Projection`. Delete the note.
 - [ ] Point the durations bullet of `medallion.md`'s column conventions at the views.
 - [ ] Run `just test`, `just clippy`, and `just test-python`.
 
