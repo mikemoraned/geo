@@ -11,6 +11,6 @@ fosdem_worktree := home_directory() / "Code/mine/fosdem_worktrees/fosdem-2027-pr
 claude-dev-migrate:
     safehouse --add-dirs-ro "$HOME/.espressif" --add-dirs "$HOME/Library/Caches/deno:{{prose_gate_checkout}}:{{claude_dev_checkout}}:{{bobby_worktree}}:$(git -C {{bobby_worktree}} rev-parse --path-format=absolute --git-common-dir):{{fosdem_worktree}}:$(git -C {{fosdem_worktree}} rev-parse --path-format=absolute --git-common-dir)" claude --permission-mode auto
 
-# Build the repo-wide tools an app relies on; a fresh checkout needs it once.
+# Install the repo-wide tools an app relies on, once per machine.
 prerequisites:
-    cd tools/prose-gate && just build
+    cargo install --git https://github.com/mikemoraned/prose-gate

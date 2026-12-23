@@ -157,9 +157,9 @@ Decisions taken before starting, as each changes what gets built. Confirmed on 2
   on `PATH`, outside the sandbox
 - [x] Port lookout's `outdated`, `audit` and `audit-update` recipes, and its `global-min-publish-age`,
   to prose-gate, and run them
-- [ ] In geo, point the Stop hook in `.claude/settings.json` at `prose-gate` on `PATH`
-- [ ] In geo, change `just prerequisites` to run the `cargo install --git` line
-- [ ] In geo, delete `tools/prose-gate`, and point `CLAUDE.md`'s Prose section at the new repo
+- [x] In geo, point the Stop hook in `.claude/settings.json` at `prose-gate` on `PATH`
+- [x] In geo, change `just prerequisites` to run the `cargo install --git` line
+- [x] In geo, delete `tools/prose-gate`, and point `CLAUDE.md`'s Prose section at the new repo
 
 #### Refactors / extensions: geo's shared files under `.claude/shared/`
 
