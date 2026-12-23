@@ -2,11 +2,11 @@
 
 use std::path::{Path, PathBuf};
 
-use chrono::DateTime;
+use chrono::{DateTime, NaiveDate};
 use geo_types::Point;
 use medallion::{
-    COUNTRY, Country, DatasetRow, Geometry, Layer, Projector, RUN_ID, Root, duckdb_country_view,
-    duckdb_view, duckdb_zone_macro, geo_batch, geometry_fields, layers,
+    COUNTRY, Country, DatasetRow, Geometry, Layer, Projector, Root, RunId, duckdb_country_view,
+    duckdb_view, duckdb_zone_macro, geo_batch, geometry_fields, layers, write_run,
 };
 
 use crate::{
@@ -132,19 +132,29 @@ fn point_in(country: Country) -> Point<f64> {
 }
 
 async fn append_example<T: DatasetRow>(root: &Root) {
-    let dataset =
-        T::DATASET
-            .partition_levels()
-            .into_iter()
-            .fold(root.rows_of::<T>(), |dataset, key| {
-                let value = if key == RUN_ID { RUN } else { DAY };
-                dataset.partition(key, value).expect("a partition")
-            });
+    let dataset = T::DATASET
+        .partition_levels()
+        .into_iter()
+        .fold(root.rows_of::<T>(), |dataset, key| {
+            dataset.partition(key, DAY).expect("a partition")
+        });
     let batch = medallion::batch(&[T::example()]).expect("a batch of the example");
     dataset
         .append(DateTime::UNIX_EPOCH, &[batch])
         .await
         .expect("the example appended");
+}
+
+async fn write_run_example<T: DatasetRow<Layer = layers::Gold>>(root: &Root) {
+    let run_date: NaiveDate = DAY.parse().expect("a date");
+    write_run(
+        root,
+        run_date,
+        &RunId::new(RUN).expect("a run id"),
+        &[T::example()],
+    )
+    .await
+    .expect("the example written in a run");
 }
 
 async fn write_geometry_examples<R: DatasetRow<Layer = layers::Silver>>(root: &Root) {
@@ -225,13 +235,13 @@ async fn every_view_reads_each_duration_as_an_interval_and_each_geometry_in_its_
     append_example::<SessionCrossingRowV3>(&root).await;
     append_example::<TrainSessionCrossingRowV1>(&root).await;
     append_example::<ExtractManifestRowV3>(&root).await;
-    append_example::<EvaluationRunRowV7>(&root).await;
-    append_example::<EvaluationSessionRowV3>(&root).await;
-    append_example::<EvaluationEpisodeRowV1>(&root).await;
-    append_example::<EvaluationOutcomeRowV3>(&root).await;
-    append_example::<EvaluationSummaryRowV3>(&root).await;
-    append_example::<EvaluationSkewRowV2>(&root).await;
-    append_example::<EvaluationSplitRowV1>(&root).await;
+    write_run_example::<EvaluationRunRowV7>(&root).await;
+    write_run_example::<EvaluationSessionRowV3>(&root).await;
+    write_run_example::<EvaluationEpisodeRowV1>(&root).await;
+    write_run_example::<EvaluationOutcomeRowV3>(&root).await;
+    write_run_example::<EvaluationSummaryRowV3>(&root).await;
+    write_run_example::<EvaluationSkewRowV2>(&root).await;
+    write_run_example::<EvaluationSplitRowV1>(&root).await;
     write_geometry_examples::<TrainSegmentRowV4>(&root).await;
     write_geometry_examples::<SessionRowV3>(&root).await;
     write_geometry_examples::<SessionSampleRowV3>(&root).await;
