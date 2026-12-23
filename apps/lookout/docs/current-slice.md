@@ -43,7 +43,7 @@ Claude Code comes first; other agents are secondary.
 
 ### Decisions
 
-Confirmed on 23 December 2026.
+Decisions taken before starting, as each changes what gets built. Confirmed on 23 December 2026.
 
 - **Projects take claude-dev through `git subtree`, as committed files**, so every clone and
   worktree has them with no setup.
@@ -53,6 +53,34 @@ Confirmed on 23 December 2026.
   `#[expect(clippy::unwrap_used, reason = "...")]` in bobby and fosdem too.
 - **fosdem keeps its TODO history**: each year's `todos/TODO_<year>*.md` files become a
   completed-slices doc for that year.
+- **Shared notes go in a `memory/` dir in claude-dev**, beside `rules/` and `skills/`. Each
+  project's `CLAUDE.md` indexes them as geo indexes its own notes today. Turning each note into a
+  rule would also load it without an index, but it would mix guidance on working practice with
+  rules for code.
+- **`working-with-claude.md` splits by section.** Committing, Decomposing a slice, Memos and
+  caches, Optimisations, Spikes, Reference docs, Tests, Shell, and Rejected designs move to
+  claude-dev. Flashing the M5 device, Building the firmware, Migrating the store, Notebooks,
+  External services, and Builds and disk stay in geo, as `working-on-geo.md`.
+- **claude-dev vendors the `technical-writing` skill**, with its MIT licence, as geo already
+  vendors the softaworks skill. Projects then need no plugin. The cost is that claude-dev tracks
+  [rnorth/technical-writing](https://github.com/rnorth/technical-writing) by hand. Its skill name
+  changes from `technical-writing:technical-writing` to `technical-writing` everywhere the gate
+  names it.
+- **`prose-gate` installs from its Git URL**, with
+  `cargo install --git https://github.com/mikemoraned/prose-gate`. Publishing to crates.io would
+  add a version bump and a publish to every change.
+- **geo's shared files move under `.claude/shared/` before the extraction**, so the one
+  `git filter-repo` pass reads their final layout. The pass follows each file back through its
+  earlier paths.
+
+#### Consequences elsewhere
+
+- geo's sandbox cannot read bobby or fosdem. A `just claude-dev-migrate` session started from geo
+  gets read/write access to `~/Code/mine/prose-gate`, `~/Code/mine/claude-dev`,
+  `~/Code/mine/bobby_worktrees/claude-dev-migrate/` and `~/Code/mine/fosdem_worktrees/fosdem-2027-pre/`,
+  so the whole slice runs from geo.
+- geo's Stop hook in `.claude/settings.json`, `just prerequisites`, and `CLAUDE.md` name the
+  binary's path under `tools/prose-gate`, and change once it leaves.
 
 ### How a project uses claude-dev
 
@@ -68,13 +96,23 @@ Confirmed on 23 December 2026.
   arrive with it.
 - Changes to shared files get commits of their own, since a push copies each commit message into
   claude-dev.
-- claude-dev holds only a README, `rules/` and `skills/`, since every project copies all of it.
+- claude-dev holds only a README, `memory/`, `rules/` and `skills/`, since every project copies all
+  of it.
+- A project's `CLAUDE.md` links each shared note at `.claude/shared/memory/`. Claude finds a note
+  only through its index entry, so notes need no committed link.
 
 ### Open questions
 
-- Which files move. Starting points has a proposal.
-- How projects get the `technical-writing` plugin, which geo's settings don't declare today.
-- Whether a rule with `paths:` loads through an in-repo link.
+- Whether a rule with `paths:` loads through an in-repo link. The first task answers it. If it
+  fails, each shared rule gets its own link instead of the one dir link.
+- Whether `CLAUDE.md`'s general sections move to a shared note. Prose, Test-Driven Development,
+  Committing, and Conventions / Style hold in any project, but each would then reach Claude through
+  an index link rather than `CLAUDE.md` itself.
+- Whether geo's `git subtree add` uses `--squash`. Without it, geo holds each shared file's
+  history twice: its own, and the copy `git filter-repo` rewrote.
+- What becomes of fosdem's 2027 plans and the unticked items of earlier years. A completed-slices
+  doc holds only finished work, so these can go to `docs/next-slices.md` instead.
+- Which milestones bobby's eight slices fall under. The user chooses them in bobby's session.
 
 ### Starting points
 
@@ -90,4 +128,105 @@ Confirmed on 23 December 2026.
   no milestones.
 - **fosdem:** no `.claude/`, `CLAUDE.md` or slice docs yet. Plans live in six `todos/` files,
   covering 2024 to 2027.
+
+### Tasks
+
+#### A session that can write to every repo
+
+- [ ] Add a `claude-dev-migrate` recipe to geo's `Justfile`, like `claude`, passing `--add-dirs`
+  for the four checkouts and for the `.git` dir each worktree's commits write to
+
+#### Check the layout Claude Code reads
+
+- [ ] In a scratch repo, check that Claude Code loads a `paths:` rule through a
+  `.claude/rules/shared` link to `.claude/shared/rules/`
+- [ ] In the same repo, check that a skill linked into `.claude/skills/` appears and runs
+
+#### prose-gate as its own repo
+
+- [ ] Create `mikemoraned/prose-gate` on GitHub, after the user confirms
+- [ ] In geo, run `git subtree split --prefix=tools/prose-gate -b prose-gate-split` and push the
+  branch as prose-gate's `main`
+- [ ] In prose-gate, rewrite the README's "Running it" for a standalone repo and a
+  `cargo install --git` install
+- [ ] Check that `cargo install --git https://github.com/mikemoraned/prose-gate` puts `prose-gate`
+  on `PATH`, outside the sandbox
+- [ ] In geo, point the Stop hook in `.claude/settings.json` at `prose-gate` on `PATH`
+- [ ] In geo, change `just prerequisites` to run the `cargo install --git` line
+- [ ] In geo, delete `tools/prose-gate`, and point `CLAUDE.md`'s Prose section at the new repo
+
+#### Refactors / extensions: geo's shared files under `.claude/shared/`
+
+- [ ] Move `rust.md`'s `Age` rule and its lookout examples into `.claude/rules/lookout-rust.md`,
+  with `paths: apps/lookout/**/*.rs`
+- [ ] Split `.claude/memory/working-with-claude.md` by section, keeping geo's sections in
+  `.claude/memory/working-on-geo.md`
+- [ ] Replace the lookout examples in `test-expectations.md`, `docs-style.md` and
+  `python-conventions.md` with neutral ones
+- [ ] Copy `SKILL.md` and `LICENSE` from rnorth/technical-writing into
+  `.claude/shared/skills/technical-writing/`, and link it into `.claude/skills/`
+- [ ] Drop `enabledPlugins` from `.claude/settings.json`, and change the hook's
+  `--require technical-writing:technical-writing` to `--require technical-writing`, only after the
+  copy and its link land
+- [ ] `git mv` `rust.md`, `slices.md` and `does-it-bring-joy.md` into `.claude/shared/rules/`
+- [ ] `git mv` the three slice skills and the softaworks skill into `.claude/shared/skills/`
+- [ ] `git mv` `docs-style.md`, `test-expectations.md`, `python-conventions.md`,
+  `open-source-dependencies.md` and the shared `working-with-claude.md` into
+  `.claude/shared/memory/`
+- [ ] Commit the `.claude/rules/shared` link, and a link in `.claude/skills/` for each shared skill
+- [ ] Fix the relative links inside moved files: `slices.md` to `decompose-slice`,
+  `decompose-slice` to `docs-style.md`, and `rust.md` to `does-it-bring-joy.md`
+- [ ] Point `CLAUDE.md`'s note index and its `does-it-bring-joy.md` link at the new paths, and
+  rename `technical-writing:technical-writing` there
+- [ ] Write the `claude-dev-pull` and `claude-dev-push` skills in `.claude/shared/skills/`
+- [ ] Write `.claude/shared/README.md`: what claude-dev holds, the links a project commits, and the
+  first `git subtree add` by hand
+
+#### claude-dev as its own repo
+
+- [ ] Create `mikemoraned/claude-dev` on GitHub, after the user confirms
+- [ ] On a copy of geo, run `git filter-repo` keeping `.claude/shared/` and each moved file's
+  earlier paths, renamed to the repo root, and push it as claude-dev's `main`
+- [ ] Check that `git log --follow rules/rust.md` in claude-dev reaches geo's first commit of it
+- [ ] In geo, replace `.claude/shared/` with a `git subtree add` from claude-dev, in one commit.
+  Whether to pass `--squash` waits on its open question
+- [ ] Push a one-line change with `/claude-dev-push`, and bring it into another geo worktree with
+  `/claude-dev-pull`
+
+#### bobby on claude-dev
+
+Run from a `just claude-dev-migrate` session, in `~/Code/mine/bobby_worktrees/claude-dev-migrate/`.
+
+- [ ] Run `git subtree add --prefix=.claude/shared` from claude-dev by hand, and commit the links
+- [ ] Delete bobby's `.claude/rules/rust.md` and `slices.md`, and its `choose-slice` and
+  `complete-slice` skills
+- [ ] Compare bobby's `.claude/rules/python.md` with the shared `python-conventions.md`, and keep
+  only bobby's own rules in it
+- [ ] Wire the `prose-gate` Stop hook into bobby's `.claude/settings.json`
+- [ ] Index the shared notes in bobby's `CLAUDE.md`, and drop what they now cover
+- [ ] Group the eight slices in `docs/next-slices.md` under milestones the user chooses
+- [ ] Survey bobby's code against each shared rule, and list the changes as subtasks here
+- [ ] Make the surveyed changes, only after the survey lands
+- [ ] Run bobby's `just test` and `cargo clippy`
+
+#### fosdem on claude-dev
+
+Run from a `just claude-dev-migrate` session, in `~/Code/mine/fosdem_worktrees/fosdem-2027-pre/`.
+
+- [ ] Run `git subtree add --prefix=.claude/shared` from claude-dev by hand, and commit the links
+- [ ] Write fosdem's `CLAUDE.md`, indexing the shared notes
+- [ ] Wire the `prose-gate` Stop hook into a new `.claude/settings.json`
+- [ ] Turn each year's `todos/TODO_<year>*.md` files into `docs/completed-slices-<year>.md`
+- [ ] Start `docs/current-slice.md` and `docs/next-slices.md`. What they hold waits on the 2027 open
+  question
+- [ ] Delete `todos/`, only after its content sits in the slice docs
+- [ ] Survey fosdem's code against each shared rule, and list the changes as subtasks here
+- [ ] Make the surveyed changes, only after the survey lands
+- [ ] Run fosdem's tests and `cargo clippy`
+
+#### Wrap-up
+
+- [ ] Check that no project's `.claude/` holds a file that claude-dev also holds
+- [ ] In each of geo, bobby and fosdem, change a doc, stop without the writing skills, and check
+  that `prose-gate` blocks the stop
 
