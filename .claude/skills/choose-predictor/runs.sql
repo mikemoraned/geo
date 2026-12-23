@@ -1,17 +1,7 @@
 SELECT
-    run.* EXCLUDE (fingerprints) REPLACE (
-        to_milliseconds(run.horizon) AS horizon,
-        to_milliseconds(run.last_moment) AS last_moment,
-        to_milliseconds(run.ramp) AS ramp,
-        to_milliseconds(run.warm_up) AS warm_up
-    ),
+    run.* EXCLUDE (fingerprints),
     summary.sessions AS sessions_replayed,
-    summary.* EXCLUDE (run_date, run_id, sessions) REPLACE (
-        to_milliseconds(summary.scored_duration) AS scored_duration,
-        to_milliseconds(summary.lead_p10) AS lead_p10,
-        to_milliseconds(summary.lead_median) AS lead_median,
-        to_milliseconds(summary.lead_p90) AS lead_p90
-    ),
+    summary.* EXCLUDE (run_date, run_id, sessions),
     skew.passes AS skew_passes,
     skew.seen_passes AS skew_seen_passes,
     skew.visits AS skew_visits,
@@ -22,12 +12,12 @@ SELECT
     skew.unmatched AS skew_unmatched,
     skew.unmatched_low AS skew_unmatched_low,
     skew.unmatched_high AS skew_unmatched_high,
-    to_milliseconds(skew.offset_p10) AS skew_offset_p10,
-    to_milliseconds(skew.offset_median) AS skew_offset_median,
-    to_milliseconds(skew.offset_p90) AS skew_offset_p90
-FROM read_parquet('data/medallion/gold/evaluation_run_v7/**/*.parquet', hive_partitioning = true) AS run
-JOIN read_parquet('data/medallion/gold/evaluation_summary_v3/**/*.parquet', hive_partitioning = true) AS summary
+    skew.offset_p10 AS skew_offset_p10,
+    skew.offset_median AS skew_offset_median,
+    skew.offset_p90 AS skew_offset_p90
+FROM evaluation_run_v7 AS run
+JOIN evaluation_summary_v3 AS summary
     USING (run_id)
-LEFT JOIN read_parquet('data/medallion/gold/evaluation_skew_v2/**/*.parquet', hive_partitioning = true) AS skew
+LEFT JOIN evaluation_skew_v2 AS skew
     USING (run_id)
 ORDER BY run.started_at;

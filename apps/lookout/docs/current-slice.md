@@ -254,7 +254,7 @@ distinct shapes take 68 MB in one geometry column, which the writer holds until 
       diff shows the change.
 - [x] Run every view in DuckDB against a store the test writes, asserting each duration reads as an
       `INTERVAL` and each geometry column's CRS.
-- [ ] Read the views in `.claude/skills/choose-predictor/runs.sql`, dropping its `to_milliseconds`
+- [x] Read the views in `.claude/skills/choose-predictor/runs.sql`, dropping its `to_milliseconds`
       calls, and load `views.sql` in the skill's query step.
 
 #### Wrap-up
