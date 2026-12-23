@@ -5,8 +5,9 @@ linked at each claim. Whatever survives belongs in [medallion.md](medallion.md),
 stale.*
 
 This doc covers why gold declares two datasets that no run stores, and how other practice handles
-a pipeline's intermediate tables. It then weighs three ways forward. It is for whoever takes
-`evaluation_transition_v1` and `evaluation_outcome_v2` out of gold.
+a pipeline's intermediate tables. It also covers typed dataframes, which hold such tables in memory,
+and weighs three ways forward. It is for whoever takes `evaluation_transition_v1` and
+`evaluation_outcome_v2` out of gold.
 
 ## The problem
 
@@ -39,10 +40,10 @@ The code still needs both types:
 - **Python receives the fuller rows as Arrow tables.** `evaluation-py`'s step functions return
   them, and the blog notebooks call `outcomes_of`.
 
-`py-common`'s `rows_of` and `table_of` convert through `Row`, and a `Row` names its dataset. Each
-type therefore keeps a `DatasetSpec`, an entry in `ALL` and in gold's targets, a declaration
-snapshot, and a README entry. A DuckDB view over either dataset fails to load, since DuckDB 2.0.1
-refuses a glob that matches no files.
+`py-common`'s `rows_of` and `table_of` convert through `Row`, and today a `Row` names its
+dataset. Each type therefore keeps a `DatasetSpec`, an entry in `ALL` and in gold's targets, a
+declaration snapshot, and a README entry. A DuckDB view over either dataset fails to load, since
+DuckDB 2.0.1 refuses a glob that matches no files.
 
 ## How others handle intermediate tables
 
@@ -80,31 +81,101 @@ pathway for model producers to sunset old models, and consumers the time to migr
 breaking changes"
 ([Model versions](https://docs.getdbt.com/docs/mesh/govern/model-versions)).
 
+## Typed dataframes
+
+The fuller rows need a typed dataframe: a collection of structs that an engine reads as columns.
+Spark calls it a Dataset.
+
+- **Spark pairs a typed collection with an untyped one.** "A Dataset is a strongly typed collection
+  of domain-specific objects that can be transformed in parallel using functional or relational
+  operations." "Each Dataset also has an untyped view called a `DataFrame`, which is a Dataset of
+  org.apache.spark.sql.Row." An encoder converts between the two: "The encoder maps the domain
+  specific type `T` to Spark's internal type system"
+  ([Dataset, Spark 4.3.0](https://spark.apache.org/docs/latest/api/scala/org/apache/spark/sql/Dataset.html)).
+  Spark's `Row` is the untyped row, the reverse of medallion's.
+- **DataFusion has only the untyped half.** "A DataFrame represents a logical set of rows with the
+  same named columns, similar to a Pandas DataFrame or Spark DataFrame"
+  ([DataFrame API](https://datafusion.apache.org/user-guide/dataframe.html)). A query names its
+  columns as text, and no API ties them to a Rust struct.
+
+Three crates supply the encoder. Each maps a struct to an Arrow schema, and converts between a `Vec`
+of the struct and Arrow arrays:
+
+- **`serde_arrow` traces a schema through serde.** medallion uses it. It traces from a type or from
+  sample values, and defines no trait for a struct to implement. An overwrite sets a traced field's
+  type, "e.g., to ensure a field is a `Timestamp`"
+  ([TracingOptions](https://docs.rs/serde_arrow/latest/serde_arrow/schema/struct.TracingOptions.html)).
+  `Row` carries what the tracing needs: an example row, and the columns holding instants and
+  durations.
+- **`typed-arrow` derives a schema at compile time.** `#[derive(Record)]` "Generates Arrow schema
+  traits for structs" ([typed-arrow 0.8.0](https://docs.rs/typed-arrow/latest/typed_arrow/)). A
+  feature selects one arrow-rs version, from 55 to 59. A field takes the crate's own types, such as
+  `TimestampTz<U, Z>` and `Duration<U>`, in place of chrono's. An enum becomes an Arrow union. A
+  batch reads through borrowed views, and each view converts to an owned struct. The crate has an
+  optional serde feature, and its docs do not say what the feature does.
+- **`arrow_convert` targets a later arrow.** It converts "between nested rust types and Arrow"
+  ([arrow_convert 0.12.1](https://docs.rs/crate/arrow_convert/latest)). Its latest release targets
+  arrow 59, while the store pins arrow 57, the version SedonaDB builds against.
+
+medallion's row types rely on serde in three ways, and a derived schema bypasses all three. Reading
+a row validates each checked newtype through `#[serde(try_from = "String")]`. medallion stores an
+enum as text, and `#[serde(with = ...)]` encodes each chrono instant and duration. `typed-arrow`
+would replace each of these in every row type, or run beside `serde_arrow` as a second encoder.
+
+So the concept to reuse is the encoder, not a crate's type. medallion's `Row` holds it today,
+beside what a stored version adds, and option 1 separates the two. A `Vec` of a `Row` type is then
+the typed collection and a `RecordBatch` the untyped one, as `Dataset[T]` and `DataFrame` are in
+Spark. The struct carries the type safety wherever Rust code handles the rows. A DataFusion query
+still names its columns as text.
+
 ## Ways forward
 
-### 1. Give the fuller rows plain types
+### 1. Split `Row` from `DatasetRow`, and keep the fuller rows in memory
 
-The two row types lose their `DatasetSpec`, their entries in `ALL` and gold's targets, their
-declaration snapshots, and their README entries. Each takes a name for its concept, with no version
-suffix.
+The two fuller row types stop being datasets. Each loses its `DatasetSpec`, its entries in `ALL`
+and gold's targets, its declaration snapshot, and its README entry.
 
-A narrower trait, which `Row` extends, carries what Arrow conversion needs: an example row, and
-the columns holding instants and durations. `rows_of` and `table_of` take the narrower trait.
-`medallion` already has a trait of this kind: a `Projection` describes columns without a dataset
-of its own.
+Today's `Row` splits in two:
+
+- **A `Row` is a struct with an Arrow encoding.** It gives an example row, and the columns holding
+  instants and durations. Code indifferent to where its rows came from, a dataset or a derivation
+  in memory, takes a `Row`, as `rows_of` and `table_of` do.
+- **A `DatasetRow` is a `Row` that a dataset stores.** It adds its layer, dataset, geometry
+  columns, and unique columns. Code that reads or writes one version on disk takes a `DatasetRow`,
+  as `write_run`, `Query::read`, and the silver and gold targets do. `Dated` extends `DatasetRow`,
+  and a `Projection` names the `DatasetRow` it reads.
+
+The rules:
+
+- A `Row` can live only in memory, and a `DatasetRow` is always a `Row`.
+- Where possible, one type is both, and stands for its concept.
+- Two `DatasetRow` types stand for one concept only during a migration.
+- A version suffix belongs on a `DatasetRow` type, since a version is a storage fact. A `Row` that
+  no dataset stores carries none.
+
+The fuller rows fit these rules with no exception. Each is an in-memory `Row`, rebuilt from a
+stored `DatasetRow`:
+
+| Concept | Stored, a `DatasetRow` | In memory only, a `Row` | Rebuilt by |
+| --- | --- | --- | --- |
+| Transitions | `EvaluationEpisodeRowV1` | `EvaluationTransitionRow` | `transition_rows_of`, from episodes and sessions |
+| Outcomes | `EvaluationOutcomeRowV3` | `EvaluationOutcomeRow` | `outcome_rows_of`, from compact outcomes and sessions |
+
+A run stores its outcomes because a later checkout cannot recompute them. Scoring reads the passes
+in silver's `train_session_crossing_v1` and its water crossings, and a re-derive can change both.
 
 Python callers receive the same tables. `test_gold.py`, which uses `evaluation_transition_v1` as
 its example dataset, moves to `evaluation_episode_v1`.
 
 A run still writes gold step by step, as now. Picking records the run and its sessions, and
 replaying, scoring, and summarising each write their own datasets. The fuller rows stay in memory,
-as they do today. Both of gold's writers then refuse them: `write_run` takes a gold `Row`, and
-Python's `write_gold` finds its dataset among gold's targets.
+as they do today. Both of gold's writers then refuse them: `write_run` takes a gold `DatasetRow`,
+and Python's `write_gold` finds its dataset among gold's targets.
 
 This matches dbt's ephemeral models and Lakeflow's private tables. A run's steps and the rebuilding
-functions use the fuller rows, and gold declares only what a run stores. The cost is a trait split
-in `medallion`, and renames across `medallion-model`, `evaluation`, `evaluation-py`, and
-`py-common`.
+functions use the fuller rows, and gold declares only what a run stores. The cost is mechanical but
+wide. Each of the 47 `impl Row` blocks, test types included, splits in two, and most bounds on
+`Row` become `DatasetRow`. The split touches every crate that names `Row`.
 
 ### 2. Stage each run, and promote it to gold once complete
 
@@ -140,8 +211,9 @@ generator has to skip datasets with no files.
 
 ## Assessment
 
-Option 1 fixes the cause: the fuller rows need a type, not a dataset. It matches how dbt and
-Lakeflow treat intermediate tables, and changes no file in the store.
+Option 1 fixes the cause: the fuller rows need a type, not a dataset. After the split, that type
+is a `Row` with no `DatasetRow`. It matches how dbt and Lakeflow treat intermediate tables, and
+changes no file in the store.
 
 Option 2 fixes the naming too, and adds storage for a problem the store does not have. Once a
 partial run reaches a reader, or a step needs to resume from the fuller rows, it becomes worth its
@@ -153,6 +225,5 @@ a reader rebuilds from a dataset are not a version of it.
 
 ## Open questions
 
-- The names of the two plain types.
 - Which slice takes option 1: this one, before the DuckDB views, or "Demonstrable Behaviour", which
   removes the notebooks that read the old datasets.
