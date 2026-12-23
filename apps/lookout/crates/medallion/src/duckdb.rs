@@ -1,52 +1,107 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
+use crate::country::{COUNTRY, Country};
 use crate::geo::{GEOMETRY, PROJECTED_GEOMETRY};
 use crate::rows::{DatasetRow, Geometry};
 
 pub fn duckdb_view<T: DatasetRow>(root: &Path) -> String {
-    let files = root
-        .join(T::DATASET.layer().as_str())
-        .join(T::DATASET.name)
-        .join("**/*.parquet");
-    format!(
-        "CREATE OR REPLACE VIEW {name} AS\n\
-         SELECT *{columns}\n\
-         FROM read_parquet('{files}', hive_partitioning = true);\n",
-        name = T::DATASET.name,
-        columns = converted_columns::<T>(),
-        files = files.display().to_string().replace('\'', "''"),
+    let (excluded, lat_lon) = match T::GEOMETRY {
+        Geometry::Absent => (vec![], vec![]),
+        Geometry::LatLonAndProjected => (vec![quoted(PROJECTED_GEOMETRY)], vec![lat_lon_crs()]),
+    };
+    view(
+        T::DATASET.name,
+        &excluded,
+        &[lat_lon, durations::<T>()].concat(),
+        &dataset_dir::<T>(root),
     )
 }
 
-fn converted_columns<T: DatasetRow>() -> String {
-    let (excluded, geometry) = match T::GEOMETRY {
-        Geometry::Absent => (None, None),
-        Geometry::LatLonAndProjected => (
-            Some(quoted(PROJECTED_GEOMETRY)),
-            Some(format!(
-                "ST_SetCRS({lat_lon}, 'OGC:CRS84') AS {lat_lon}",
-                lat_lon = quoted(GEOMETRY)
-            )),
-        ),
-    };
-    let replaced: Vec<String> = geometry
-        .into_iter()
-        .chain(T::DURATIONS.iter().map(|name| {
-            format!(
-                "to_milliseconds({column}) AS {column}",
-                column = quoted(name)
-            )
-        }))
+pub fn duckdb_country_view<T: DatasetRow>(root: &Path, country: Country) -> Option<String> {
+    match T::GEOMETRY {
+        Geometry::Absent => None,
+        Geometry::LatLonAndProjected => Some(view(
+            &format!("{}_{}", T::DATASET.name, country.code().to_lowercase()),
+            &[],
+            &[
+                vec![lat_lon_crs(), projected_crs(country)],
+                durations::<T>(),
+            ]
+            .concat(),
+            &dataset_dir::<T>(root).join(format!("{COUNTRY}={}", country.code())),
+        )),
+    }
+}
+
+pub fn duckdb_zone_macro(country: Country) -> String {
+    let projjson: String = country
+        .projected_projjson()
+        .lines()
+        .map(str::trim)
         .collect();
-    let excluded = excluded
-        .map(|columns| format!(" EXCLUDE ({columns})"))
-        .unwrap_or_default();
+    format!(
+        "CREATE OR REPLACE MACRO {zone}() AS '{projjson}';\n",
+        zone = zone_macro(country),
+        projjson = projjson.replace('\'', "''"),
+    )
+}
+
+fn view(name: &str, excluded: &[String], replaced: &[String], dir: &Path) -> String {
+    let excluded = if excluded.is_empty() {
+        String::new()
+    } else {
+        format!(" EXCLUDE ({})", excluded.join(", "))
+    };
     let replaced = if replaced.is_empty() {
         String::new()
     } else {
         format!(" REPLACE ({})", replaced.join(", "))
     };
-    format!("{excluded}{replaced}")
+    format!(
+        "CREATE OR REPLACE VIEW {name} AS\n\
+         SELECT *{excluded}{replaced}\n\
+         FROM read_parquet('{files}', hive_partitioning = true);\n",
+        files = dir
+            .join("**/*.parquet")
+            .display()
+            .to_string()
+            .replace('\'', "''"),
+    )
+}
+
+fn dataset_dir<T: DatasetRow>(root: &Path) -> PathBuf {
+    root.join(T::DATASET.layer().as_str()).join(T::DATASET.name)
+}
+
+fn lat_lon_crs() -> String {
+    format!(
+        "ST_SetCRS({column}, 'OGC:CRS84') AS {column}",
+        column = quoted(GEOMETRY)
+    )
+}
+
+fn projected_crs(country: Country) -> String {
+    format!(
+        "ST_SetCRS({column}, {zone}()) AS {column}",
+        column = quoted(PROJECTED_GEOMETRY),
+        zone = zone_macro(country),
+    )
+}
+
+fn zone_macro(country: Country) -> String {
+    format!("epsg_{}", country.projected_epsg())
+}
+
+fn durations<T: DatasetRow>() -> Vec<String> {
+    T::DURATIONS
+        .iter()
+        .map(|name| {
+            format!(
+                "to_milliseconds({column}) AS {column}",
+                column = quoted(name)
+            )
+        })
+        .collect()
 }
 
 fn quoted(column: &str) -> String {
@@ -59,7 +114,6 @@ mod tests {
     use serde::{Deserialize, Serialize};
 
     use super::*;
-    use crate::country::COUNTRY;
     use crate::dataset::DatasetSpec;
     use crate::layer::layers;
     use crate::rows::{Geometry, Row};
@@ -192,6 +246,67 @@ mod tests {
             "CREATE OR REPLACE VIEW stay AS\n\
              SELECT * EXCLUDE (\"geometry_projected\") REPLACE (ST_SetCRS(\"geometry\", 'OGC:CRS84') AS \"geometry\", to_milliseconds(\"duration\") AS \"duration\")\n\
              FROM read_parquet('data/medallion/silver/stay/**/*.parquet', hive_partitioning = true);\n"
+        );
+    }
+
+    #[test]
+    fn a_country_view_sets_each_geometry_to_its_crs() {
+        assert_eq!(
+            duckdb_country_view::<CrossingRow>(root(), Country::Germany).as_deref(),
+            Some(
+                "CREATE OR REPLACE VIEW crossing_de AS\n\
+                 SELECT * REPLACE (ST_SetCRS(\"geometry\", 'OGC:CRS84') AS \"geometry\", ST_SetCRS(\"geometry_projected\", epsg_25832()) AS \"geometry_projected\")\n\
+                 FROM read_parquet('data/medallion/silver/crossing/country=DE/**/*.parquet', hive_partitioning = true);\n"
+            )
+        );
+    }
+
+    #[test]
+    fn a_country_view_names_the_zone_of_its_country() {
+        assert_eq!(
+            duckdb_country_view::<CrossingRow>(root(), Country::UnitedKingdom).as_deref(),
+            Some(
+                "CREATE OR REPLACE VIEW crossing_gb AS\n\
+                 SELECT * REPLACE (ST_SetCRS(\"geometry\", 'OGC:CRS84') AS \"geometry\", ST_SetCRS(\"geometry_projected\", epsg_25830()) AS \"geometry_projected\")\n\
+                 FROM read_parquet('data/medallion/silver/crossing/country=GB/**/*.parquet', hive_partitioning = true);\n"
+            )
+        );
+    }
+
+    #[test]
+    fn a_country_view_converts_each_duration() {
+        assert_eq!(
+            duckdb_country_view::<StayRow>(root(), Country::Germany).as_deref(),
+            Some(
+                "CREATE OR REPLACE VIEW stay_de AS\n\
+                 SELECT * REPLACE (ST_SetCRS(\"geometry\", 'OGC:CRS84') AS \"geometry\", ST_SetCRS(\"geometry_projected\", epsg_25832()) AS \"geometry_projected\", to_milliseconds(\"duration\") AS \"duration\")\n\
+                 FROM read_parquet('data/medallion/silver/stay/country=DE/**/*.parquet', hive_partitioning = true);\n"
+            )
+        );
+    }
+
+    #[test]
+    fn a_dataset_without_a_projected_geometry_has_no_country_view() {
+        assert_eq!(
+            duckdb_country_view::<SkewRow>(root(), Country::Germany),
+            None
+        );
+    }
+
+    #[test]
+    fn a_zone_macro_returns_the_zone_projjson_on_one_line() {
+        let defined = duckdb_zone_macro(Country::Germany);
+
+        let projjson = defined
+            .strip_prefix("CREATE OR REPLACE MACRO epsg_25832() AS '")
+            .and_then(|rest| rest.strip_suffix("';\n"))
+            .unwrap_or_else(|| panic!("not a macro of epsg_25832: {defined}"));
+        assert!(!projjson.contains('\n'), "{projjson}");
+        let projjson: serde_json::Value = serde_json::from_str(projjson).unwrap();
+        assert_eq!(projjson["name"], "ETRS89 / UTM zone 32N");
+        assert_eq!(
+            projjson["id"],
+            serde_json::json!({"authority": "EPSG", "code": 25832})
         );
     }
 
