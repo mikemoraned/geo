@@ -7,8 +7,12 @@ use parquet::arrow::AsyncArrowWriter;
 use parquet::arrow::async_writer::ParquetObjectWriter;
 use parquet::basic::{Compression, ZstdLevel};
 use parquet::file::properties::WriterProperties;
+use parquet::schema::types::ColumnPath;
 
+use crate::geo::{GEOMETRY, PROJECTED_GEOMETRY};
 use crate::layer::Layer;
+
+const WKB_DICTIONARY_PAGE_LIMIT: usize = 256 * 1024 * 1024;
 
 fn zstd_level(layer: Layer) -> i32 {
     match layer {
@@ -73,9 +77,22 @@ pub(crate) fn writer_at(
     schema: arrow::datatypes::SchemaRef,
 ) -> Result<AsyncArrowWriter<ParquetObjectWriter>, WriteError> {
     let object_writer = ParquetObjectWriter::new(store, location);
-    let properties = WriterProperties::builder()
-        .set_compression(Compression::ZSTD(ZstdLevel::try_new(zstd_level(layer))?))
-        .build();
+    let compressed = WriterProperties::builder()
+        .set_compression(Compression::ZSTD(ZstdLevel::try_new(zstd_level(layer))?));
+    let properties = match layer {
+        Layer::Silver => {
+            [GEOMETRY, PROJECTED_GEOMETRY]
+                .into_iter()
+                .fold(compressed, |builder, column| {
+                    builder.set_column_dictionary_page_size_limit(
+                        ColumnPath::from(column),
+                        WKB_DICTIONARY_PAGE_LIMIT,
+                    )
+                })
+        }
+        Layer::Landing | Layer::Bronze | Layer::Gold => compressed,
+    }
+    .build();
     Ok(AsyncArrowWriter::try_new(
         object_writer,
         schema,
@@ -93,9 +110,10 @@ mod tests {
 
     const SENSOR_READING: DatasetSpec<layers::Bronze> =
         DatasetSpec::partitioned("sensor_reading", "ingested_date");
-    use arrow::array::{Int64Array, RecordBatch, StringArray};
+    use arrow::array::{BinaryArray, Int64Array, RecordBatch, StringArray};
     use arrow::datatypes::{DataType, Field, Schema};
     use chrono::{TimeZone, Utc};
+    use parquet::basic::{Encoding, PageType};
 
     use super::*;
     use parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder;
@@ -186,6 +204,79 @@ mod tests {
                 column.compression()
             );
         }
+    }
+
+    const DISTINCT_SHAPES: usize = 2_000;
+    const SHAPE_BYTES: usize = 1_000;
+    const REPEATS: usize = 3;
+
+    fn repeated_shapes() -> RecordBatch {
+        let shapes: Vec<Vec<u8>> = (0..DISTINCT_SHAPES)
+            .map(|shape| {
+                let mut bytes = (shape as u64).to_le_bytes().to_vec();
+                bytes.resize(SHAPE_BYTES, 0);
+                bytes
+            })
+            .collect();
+        let column: BinaryArray = (0..REPEATS)
+            .flat_map(|_| shapes.iter())
+            .map(|shape| Some(shape.as_slice()))
+            .collect();
+        let schema = Arc::new(Schema::new(vec![
+            Field::new("geometry", DataType::Binary, false),
+            Field::new("geometry_projected", DataType::Binary, false),
+        ]));
+        RecordBatch::try_new(schema, vec![Arc::new(column.clone()), Arc::new(column)]).unwrap()
+    }
+
+    async fn plain_data_pages(layer: Layer) -> Vec<(String, i32)> {
+        let tmp = tempfile::tempdir().unwrap();
+        let (store, location, path) = destination(&Root::new(tmp.path()), "part-0.parquet");
+        write_batches(layer, store, location, &[repeated_shapes()])
+            .await
+            .unwrap();
+
+        let file = std::fs::File::open(&path).unwrap();
+        let reader = ParquetRecordBatchReaderBuilder::try_new(file).unwrap();
+        reader
+            .metadata()
+            .row_groups()
+            .iter()
+            .flat_map(|group| group.columns())
+            .map(|column| {
+                let plain = column
+                    .page_encoding_stats()
+                    .unwrap()
+                    .iter()
+                    .filter(|stats| {
+                        matches!(
+                            stats.page_type,
+                            PageType::DATA_PAGE | PageType::DATA_PAGE_V2
+                        ) && stats.encoding == Encoding::PLAIN
+                    })
+                    .map(|stats| stats.count)
+                    .sum();
+                (column.column_path().string(), plain)
+            })
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn silver_keeps_every_shape_of_a_geometry_column_in_its_dictionary() {
+        assert_eq!(
+            plain_data_pages(Layer::Silver).await,
+            [
+                ("geometry".to_string(), 0),
+                ("geometry_projected".to_string(), 0)
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn bronze_falls_back_to_plain_once_a_geometry_dictionary_outgrows_a_page() {
+        let plain = plain_data_pages(Layer::Bronze).await;
+
+        assert!(plain.iter().all(|(_, pages)| *pages > 0), "{plain:?}");
     }
 
     #[test]

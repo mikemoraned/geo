@@ -169,6 +169,11 @@ pyarrow 27.0.0 rewrote each file twice, with ZSTD at level 3, as silver writes:
 A dictionary that holds every shape cuts the dataset to a tenth of its size. parquet-rs 57.3.3 sets
 the limit per column, through `set_column_dictionary_page_size_limit`.
 
+With silver's writer set to a 256 MiB limit on both geometry columns, `motis_ingest` re-derived the
+same 3,026,274 rows of `train_segment_v4` into 772 MB, against 7.6 GB before. `train_session_v4`
+fell from 2.5 GB to 1.7 GB, and `train_session_sample_v3` from 4.7 GB to 4.0 GB. The largest file's
+distinct shapes take 68 MB in one geometry column, which the writer holds until the file closes.
+
 ### Tasks
 
 #### Refactors / extensions
@@ -212,8 +217,9 @@ the limit per column, through `set_column_dictionary_page_size_limit`.
 
 - [x] Measure `train_segment_v4`'s size with Parquet dictionary encoding on both geometry columns,
       against the plain files.
-- [ ] Decide from that measurement whether silver writes the dictionary, and set it in the writer
-      options in `geo.rs`.
+- [x] Decide from that measurement whether silver writes the dictionary, and set it in the writer
+      options in `geo.rs`. The options live in `write.rs`, and only silver sets the limit, since
+      bronze's Overture shapes are distinct.
 
 #### DuckDB views
 
