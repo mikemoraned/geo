@@ -9,7 +9,7 @@ Two new repos, each brought over from [geo](https://github.com/mikemoraned/geo) 
 - [prose-gate](https://github.com/mikemoraned/prose-gate): the prose Stop hook, installed with
   `cargo install`.
 
-geo, [bobby](https://github.com/mikemoraned/bobby) and
+geo, prose-gate, [bobby](https://github.com/mikemoraned/bobby) and
 [fosdem](https://github.com/mikemoraned/fosdem) each commit a copy of claude-dev at
 `.claude/shared/`, kept in step with `git subtree`. Every clone and worktree works as checked out.
 Claude improves a shared file by editing the project's copy and pushing it to claude-dev; other
@@ -19,9 +19,9 @@ projects get it on their next pull. Project-specific guidance stays in the proje
 At the end:
 
 - No project keeps its own copy of what moved.
-- geo, bobby and fosdem all run `prose-gate`.
+- geo, prose-gate, bobby and fosdem all run `prose-gate`.
 - bobby's slice docs use milestones, and fosdem's plans move from `todos/` into slice docs.
-- bobby's and fosdem's code follows every shared rule.
+- The code of prose-gate, bobby and fosdem follows every shared rule.
 
 Claude Code comes first; other agents are secondary.
 
@@ -199,6 +199,17 @@ Decisions taken before starting, as each changes what gets built. Confirmed on 2
 - [ ] Push a one-line change with `/claude-dev-push`, and bring it into another geo worktree with
   `/claude-dev-pull`
 
+#### prose-gate on claude-dev
+
+Run from a `just claude-dev-migrate` session, in `~/Code/mine/prose-gate`.
+
+- [ ] Run `git subtree add --prefix=.claude/shared` from claude-dev by hand, and commit the links
+- [ ] Write prose-gate's `CLAUDE.md`, indexing the shared notes
+- [ ] Wire the `prose-gate` Stop hook into a new `.claude/settings.json`
+- [ ] Survey prose-gate's code against each shared rule, and list the changes as subtasks here
+- [ ] Make the surveyed changes, only after the survey lands
+- [ ] Run prose-gate's `just test` and `cargo clippy`
+
 #### bobby on claude-dev
 
 Run from a `just claude-dev-migrate` session, in `~/Code/mine/bobby_worktrees/claude-dev-migrate/`.
@@ -233,6 +244,6 @@ Run from a `just claude-dev-migrate` session, in `~/Code/mine/fosdem_worktrees/f
 #### Wrap-up
 
 - [ ] Check that no project's `.claude/` holds a file that claude-dev also holds
-- [ ] In each of geo, bobby and fosdem, change a doc, stop without the writing skills, and check
-  that `prose-gate` blocks the stop
+- [ ] In each of geo, prose-gate, bobby and fosdem, change a doc, stop without the writing skills,
+  and check that `prose-gate` blocks the stop
 
