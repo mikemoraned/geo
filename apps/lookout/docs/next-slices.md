@@ -442,39 +442,6 @@ Before we apply any of these improvements in the App and Shell we need to:
   1. Have a model of GPS error, perhaps based on what we've seen for real + external research on typical GPS error
   2. Apply that model as error on top of the motis-derived sessions so that we can slot-in different position/velocity predictors to prove that our Kalman-filter based method is an improvement. This would take everything else as a fixed variable (e.g. LightCone as Pass Predictor) and we vary the position/velocity method.
 
-## Slice: SedonaDB 0.5.0 and the arrow generation
-
-### Target
-
-SedonaDB 0.5.0 moves arrow and parquet to 58.3, datafusion to 54.1, and object_store to 0.13.
-Every crate the store shares a `RecordBatch` with moves with them. The move fixes no known bug:
-0.5.0 still has the panic in
-[2026-10-03-sedona-nested-column-panic.md](2026-10-03-sedona-nested-column-panic.md). It keeps the
-pins current, and gets the arrow generation off 57 before more code depends on it.
-
-### Decisions
-
-- **parquet and arrow lock at 58.4.2 or later**, so the move keeps RUSTSEC-2026-0595 cleared. The
-  advisory holds for 58.3, and for the 58.4.0 in SedonaDB's own lock.
-- **arrow 58 moves the geo crates with it.** geoparquet, geoarrow-schema, and geoarrow-array go
-  to 0.8, pyo3-arrow to 0.17, and serde_arrow to 0.14 with its `arrow-58` feature. None of them
-  builds against arrow 58 alone, so they share one commit. The workspace comment in `Cargo.toml`
-  is wrong that geoparquet 0.8 moved to arrow 59: 0.8 builds on 58.
-- **geo moves to 0.33, the version `sedona-geo` resolves at 0.5.0.** `crates/domain` and
-  `crates/predictor` pin `geo` themselves, at 0.32. Until they move too, the lock fails. The
-  device build depends on both, so the move needs a device build.
-
-#### Open questions
-
-- **0.5.0, or 0.6.0 once it is released.** SedonaDB
-  [#1430](https://github.com/apache/sedona-db/pull/1430) fixes the panic, but only on main, which
-  is 0.6.0 in development. `branch-0.5.0` carries no fix. With 0.6.0, bronze's Overture `segment`
-  files could be read through SedonaDB, and the workaround removed. 0.6.0 also moves arrow and
-  parquet to 59.3, datafusion to 55.2, and pyo3 to 0.30, so the geo crates would need releases
-  that build on arrow 59. Arrow 59 is also what pyo3-arrow 0.19 needs, the first pyo3-arrow on
-  pyo3 0.29, so only 0.6.0 clears the pyo3 advisories. The answer changes every version the
-  decisions name.
-
 ## Slice: Demonstrable Behaviour
 
 ### Target
@@ -671,6 +638,36 @@ crossings they check came from whichever extract built them.
 ### Target
 
 Enrich the water crossings dataset with an angle relative to the train line and travel direction. That allows a recommendation about which direction to look from the train seat.
+
+## Slice: SedonaDB 0.6.0 and the arrow generation
+
+### Target
+
+The store moves to SedonaDB 0.6.0 once it is released, and skips 0.5.0. On `main` in December
+2026, 0.6.0 moves arrow and parquet to 59.3, datafusion to 55.2, and pyo3 to 0.30. Every crate the
+store shares a `RecordBatch` with moves with them.
+
+0.6.0 carries [#1430](https://github.com/apache/sedona-db/pull/1430), the fix for the panic in
+[2026-10-03-sedona-nested-column-panic.md](2026-10-03-sedona-nested-column-panic.md). Bronze's
+Overture `segment` files then read through SedonaDB, and the workaround goes. Arrow 59 also
+reaches pyo3-arrow 0.19, the first on pyo3 0.29, which clears the pyo3 advisories.
+
+### Decisions
+
+- **The slice starts once 0.6.0 is released, and the geo crates build on arrow 59.** geoparquet,
+  geoarrow-schema, geoarrow-array, pyo3-arrow, and serde_arrow each need a release on arrow 59.
+  None of them builds against a new arrow alone, so they share one commit.
+- **0.5.0 is skipped.** It fixes no bug the store has, and 0.6.0 would repeat its move to arrow 58.
+  Releases have come three to four months apart, and 0.5.0 came out on 2 October 2026.
+- **geo moves to the version `sedona-geo` resolves.** `crates/domain` and `crates/predictor` pin
+  `geo` themselves. Until they move too, the lock fails. The device build depends on both, so the
+  move needs a device build.
+- **parquet and arrow lock at a release `just audit` does not flag.**
+
+#### Open questions
+
+- **Whether 0.6.0's `object_store` clears the `quick-xml` advisories.** `quick-xml` 0.38 reaches
+  the store only through `object_store` 0.12, and 0.41 fixes the advisories.
 
 # Unassigned
 
