@@ -44,13 +44,15 @@ for working practice and for the limits of this environment. Current notes:
   notebook for a post only reads what the store holds, never runs or derives anything new, and
   its text names what each figure draws without stating findings
 - [`.claude/memory/working-with-claude.md`](.claude/memory/working-with-claude.md) —
-  committing only on explicit instruction, staging only the files the work changed, recording each step as a tree until it is
-  committed, keeping a slice's decomposition to a plan the user can check, keeping formatting
-  out of feature commits, tracing a repeat to its source before
-  memoising it, keeping an optimisation only once a measurement justifies it, writing a store
-  migration through the row types and medallion's interfaces, why Claude cannot flash the device and asks the user to build it,
-  keeping shell plain, fitting a workspace build into the free disk, and clearing prose that
-  states a rejected design
+  committing only on explicit instruction, staging only the files the work changed, recording each
+  step as a tree until it is committed, keeping a slice's decomposition to a plan the user can
+  check, keeping formatting out of feature commits, tracing a repeat to its source before
+  memoising it, keeping an optimisation only once a measurement justifies it, committing a spike
+  before removing it, keeping shell plain, and clearing prose that states a rejected design
+- [`.claude/memory/working-on-geo.md`](.claude/memory/working-on-geo.md) — why Claude cannot
+  flash the device and asks the user to build it, writing a store migration through the row types
+  and medallion's interfaces, sending no request to an external service, and fitting a workspace
+  build into the free disk
 
 Lookout's own facts are in [`apps/lookout/docs/`](apps/lookout/docs/): `medallion.md` (the
 store), `architecture.md` (the pipeline), `telemetry.md` (the wire a device sends),

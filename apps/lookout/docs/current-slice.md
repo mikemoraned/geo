@@ -165,7 +165,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed on 2
 
 - [x] Move `rust.md`'s `Age` rule and its lookout examples into `.claude/rules/lookout-rust.md`,
   with `paths: apps/lookout/**/*.rs`
-- [ ] Split `.claude/memory/working-with-claude.md` by section, keeping geo's sections in
+- [x] Split `.claude/memory/working-with-claude.md` by section, keeping geo's sections in
   `.claude/memory/working-on-geo.md`
 - [ ] Replace the lookout examples in `test-expectations.md`, `docs-style.md` and
   `python-conventions.md` with neutral ones
