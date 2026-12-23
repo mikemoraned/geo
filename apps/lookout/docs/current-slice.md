@@ -103,8 +103,6 @@ Decisions taken before starting, as each changes what gets built. Confirmed on 2
 
 ### Open questions
 
-- Whether a rule with `paths:` loads through an in-repo link. The first task answers it. If it
-  fails, each shared rule gets its own link instead of the one dir link.
 - Whether `CLAUDE.md`'s general sections move to a shared note. Prose, Test-Driven Development,
   Committing, and Conventions / Style hold in any project, but each would then reach Claude through
   an index link rather than `CLAUDE.md` itself.
@@ -129,6 +127,12 @@ Decisions taken before starting, as each changes what gets built. Confirmed on 2
 - **fosdem:** no `.claude/`, `CLAUDE.md` or slice docs yet. Plans live in six `todos/` files,
   covering 2024 to 2027.
 
+### Observations
+
+- On 23 December 2026, headless Claude Code in a scratch repo read every file through the links. A
+  rule with no `paths:` loaded at the start. A rule with `paths: "**/*.txt"` loaded once a `.txt`
+  file was read, and not before. A skill linked into `.claude/skills/` ran when invoked.
+
 ### Tasks
 
 #### A session that can write to every repo
@@ -138,9 +142,9 @@ Decisions taken before starting, as each changes what gets built. Confirmed on 2
 
 #### Check the layout Claude Code reads
 
-- [ ] In a scratch repo, check that Claude Code loads a `paths:` rule through a
+- [x] In a scratch repo, check that Claude Code loads a `paths:` rule through a
   `.claude/rules/shared` link to `.claude/shared/rules/`
-- [ ] In the same repo, check that a skill linked into `.claude/skills/` appears and runs
+- [x] In the same repo, check that a skill linked into `.claude/skills/` appears and runs
 
 #### prose-gate as its own repo
 
