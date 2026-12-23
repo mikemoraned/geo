@@ -143,12 +143,12 @@ language derived a dataset does not change what is stored.
 Either way the caller supplies rows and the definition supplies the rest. The date a row is stored
 under is read from the row itself, so a partition key and the column feeding it are paired where
 the dataset is defined. A `LatLonRow` holds a row's lat/lon and its country, and the store
-derives the row's projected geometry. The zone a country's metres are in is the store's choice, and deriving
-it here is what stops a caller projecting into one zone while the file declares another. A caller
-that needs those metres itself asks `Projector` for a `ZonedGeometry`, and hands that over in a
-`GeometryRow`. Only `Projector` builds a `ZonedGeometry`, and it names the country it projected for,
-so the same rule holds and each lat/lon geometry is projected once. Partition values are read from the
-columns the layout names, and go into the path rather than the file.
+derives the row's projected geometry. The zone a country's metres are in is the store's choice, and
+deriving it here is what stops a caller projecting into one zone while the file declares another.
+A caller that needs those metres itself asks `Projector` for a `ZonedGeometry`, and hands that over
+in a `GeometryRow`. Only `Projector` builds a `ZonedGeometry`, and it names the country it
+projected for, so the same rule holds and each lat/lon geometry is projected once. Partition values
+are read from the columns the layout names, and go into the path rather than the file.
 
 Emptiness has to be said with a table rather than implied by silence. A query matching nothing
 still writes a readable, correctly typed file, since a partition holding no rows is an answer. A

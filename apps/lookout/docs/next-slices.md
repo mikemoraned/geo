@@ -537,8 +537,8 @@ Some of the key areas to cover:
   `explore9.py` read gold datasets that runs no longer write, `evaluation_transition_v1`,
   `evaluation_outcome_v2`, and `evaluation_session_v2` among them. `explore2.py`,
   `explore2_spacing.py`, `explore3.py`, `explore4.py`, `explore6.py`, `explore8.py`, and
-  `explore9.py` read `train_session_v3`, which "Rationalise Medallion Types" deletes. Each needs moving to the
-  datasets that replace them before it runs.
+  `explore9.py` read `train_session_v3`, which "Rationalise Medallion Types" deletes. Each notebook
+  needs moving to the replacement datasets before it runs.
 
 # Milestone: V2
 
@@ -698,10 +698,10 @@ since each needs a major version or a dependent's upgrade:
 - **The unmaintained crates** with no fixed release, such as chrono, bincode, and paste. Each needs
   a replacement, or a reason to keep it written into the audit's configuration.
 
-On the same date the compatible upgrades held rustls at 0.23.46. rustls 0.23.48 deprecates its
+On the same date, the compatible upgrades stopped rustls at 0.23.46. rustls 0.23.48 deprecates its
 *ring* provider, which lacks post-quantum algorithms, and the server, recorder, and motis binaries
-install that provider. ureq 3.6 needs the later rustls, so `Cargo.lock` also holds ureq, which
-libduckdb-sys pulls in, at 3.3.0. Releasing both holds means moving those binaries to the aws-lc-rs
+install that provider. ureq 3.6 needs the later rustls, so the upgrades also stopped ureq, which
+libduckdb-sys pulls in, at 3.3.0. Upgrading either means moving those binaries to the aws-lc-rs
 provider.
 
 pyo3, quick-xml, and heapless all move with SedonaDB and the arrow and geo generations, so this
@@ -923,11 +923,11 @@ Sampling and densifying interpolate linearly in lon/lat, as the store's files de
   measures nearer than one 900 m east.
 - **The device's work.** Each fix measures the Haversine distance to all 10,254 carried crossings
   twice, in `f32`. One scan finds the crossings within 5 km to watch, and the other a pass within
-  250 m. A fix arrives once a second. Each call makes two sines, two cosines, a square root, and an
+  250 m. A fix arrives once a second. Each call computes two sines, two cosines, a square root, and an
   arcsine. The ESP32's floating point unit handles single precision only. The time per fix is
   unmeasured, so the slice measures it first.
 - **The edges.** Sampling and densifying interpolate on great circles, while the store's files
-  declare planar edges. Interpolating linearly in lon/lat removes the departure.
+  declare planar edges. Interpolating linearly in lon/lat follows the declared edges.
 - **The costs.** geo 0.32 has no local-plane measure. The Rust port of
   [cheap-ruler](https://github.com/mapbox/cheap-ruler), `cheap-ruler` 0.4.0, has had no release
   since November 2023. Every distance the predictor reports moves by up to 0.32%. The device's

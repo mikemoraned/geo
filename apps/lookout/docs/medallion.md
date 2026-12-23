@@ -168,11 +168,11 @@ and scalable lookup. Metadata that makes queries faster, such as bboxes, is embe
 - CRS is recorded in the GeoParquet metadata as PROJJSON.
 - **Both columns hold geometries, in the standards' terms.** Parquet's
   [`GEOMETRY` type](https://github.com/apache/parquet-format/blob/apache-parquet-format-2.11.0/Geospatial.md#logical-types)
-  joins two vertices with a straight line, and its `GEOGRAPHY` type joins them with a curve on the
-  Earth, such as a great-circle arc. GeoParquet's
+  joins two vertices with a straight line, and its `GEOGRAPHY` type joins them along the Earth's
+  surface, such as by a great-circle arc. GeoParquet's
   [`edges` key](https://github.com/opengeospatial/geoparquet/blob/v1.1.0/format-specs/geoparquet.md#edges)
   makes the same distinction: `planar`, the default, for a straight line, and `spherical` for a
-  geodesic. Neither column sets `edges`, so a file declares both planar. The column named
+  great-circle arc. Neither column sets `edges`, so a file declares both planar. The column named
   `geometry` holds a row's shape in lat/lon, and `geometry_projected` holds the same shape in its
   country's zone.
 - **Follow the upstream schema** when extending or subsetting a reference dataset, and also
@@ -202,16 +202,16 @@ in one place:
 A writer that projected its own geometry, or that swept only the partitions it remembered to,
 would be a second implementation of the format with nothing holding it to the first.
 
-A row's projected geometry is therefore derived from its lat/lon geometry rather than supplied
-alongside it. The
-country whose zone it is written in is stated per row rather than per run.
+The store therefore derives a row's projected geometry from its lat/lon geometry, rather than
+taking both from the caller. The country whose zone it is written in is stated per row rather than
+per run.
 Which entity a row belongs to is what decides where it is measured, so the rows making up one
 entity are measured in one zone, wherever they individually fall.
 
 A derivation that needs a row's metres itself, such as for a speed, takes them from the store's
-projector. The projector returns the lat/lon geometry paired with its projection and its country.
-A derivation can hand over only that pair, so the store still decides the zone and each lat/lon
-geometry is projected once.
+projector. The projector returns the lat/lon geometry with its projection and its country. A
+derivation can hand over only what the projector returns, so the store still decides the zone and
+projects each lat/lon geometry once.
 
 An open file keeps its latest row group in memory, even after a flush. The object store's writer
 buffers the group's last chunk as a slice of the group's whole allocation. A derivation that hands
@@ -656,7 +656,7 @@ A file that is not parquet does not count, and a dataset never written has no fi
 
 **The lat/lon column is declared planar, but the code measures it on the sphere.** A file
 declares straight edges in lon/lat, the GeoParquet default. Where the code measures or
-interpolates along the column, it uses Haversine distances and great-circle paths instead. A
+interpolates along the column, it uses Haversine distances and great-circle arcs instead. A
 reader of the column has to know to do the same, rather than treat it as planar. Over silver's
 short edges, the two readings differ by centimetres.
 

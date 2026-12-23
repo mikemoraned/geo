@@ -124,8 +124,8 @@ and `ST_LineLocatePoint`. The feature builds Google's s2geometry with CMake, aga
 abseil and OpenSSL. SedonaDB links into the derivation crates and the Python extensions, and not
 into the server.
 
-Every other reader ignores the declaration. A spherical declaration today therefore improves no
-reader's answer, and takes the measures away from SedonaDB as silver builds it.
+Every other reader ignores the declaration. Declaring spherical edges today therefore only costs
+SedonaDB, as silver builds it, its measures.
 
 ## Where the readers are heading
 
@@ -273,7 +273,7 @@ from a point at 52°N:
 
 ### Cost
 
-- **Haversine** makes two sines, two cosines, a square root, and an arcsine per pair, in geo's
+- **Haversine** computes two sines, two cosines, a square root, and an arcsine per pair, in geo's
   implementation.
 - **A local plane** takes one cosine per fix. Each crossing then costs two subtractions, a few
   multiplications, and a square root. A threshold or an order compares squared distances, and skips
@@ -294,13 +294,13 @@ For a local plane on WGS84's radii:
 - It takes the trigonometry out of the loop over the carried crossings. An order or a threshold
   needs no square root.
 - Linear interpolation in lon/lat places a point on the straight edge the files declare. Sampling
-  and densifying on the plane therefore remove the departure "Naming" records as a known issue.
+  and densifying on the plane therefore follow the declared edges.
 
 Against:
 
 - No crate in use provides it. geo 0.32 offers Euclidean, Geodesic, Haversine, and Rhumb measures.
   The Rust port, [cheap-ruler](https://crates.io/crates/cheap-ruler) 0.4.0, measures on geo-types
-  points, but has had no release since November 2023. Code of the project's own needs agreement
+  points, but has had no release since November 2023. Writing the measure here needs agreement
   first.
 - Its error grows with distance from the reference latitude. A long line is measured segment by
   segment, each segment with its own reference.
@@ -337,10 +337,9 @@ Three ways forward:
 3. **Declare spherical edges, then rename.** The tests under "Declaring spherical edges" show what
    each reader does with the declaration.
 
-Option 1 matches the standards at the least cost. It leaves one departure: the file declares planar
-edges, and sampling and densifying interpolate on great circles. That departure is a known issue,
-recorded where the store's format is described. Measuring on a local plane, as "Measuring distances
-on a local plane" sets out, removes it.
+Option 1 matches the standards at the least cost. It leaves one mismatch: the file declares planar
+edges, and sampling and densifying interpolate on great circles. `medallion.md` records the
+mismatch as a known issue. Measuring on a local plane removes it.
 
 ## Recommended order
 

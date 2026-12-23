@@ -48,9 +48,9 @@ right. The difference between the two readings of an edge is therefore centimetr
 for a long edge, such as a large water body's boundary or a bbox. A great-circle edge bulges past
 the box of its endpoints.
 
-A spherical declaration costs reader support. SedonaDB, as silver builds it, reads a spherical
-column as a geography, and refuses `ST_Intersects`, `ST_Distance`, and `ST_Length` on it. The other
-readers ignore the declaration. The Investigation records each reader.
+Declaring spherical edges loses SedonaDB's measures. SedonaDB, as silver builds it, reads a
+spherical column as a geography, and refuses `ST_Intersects`, `ST_Distance`, and `ST_Length` on it.
+The other readers ignore the declaration. The Investigation records each reader.
 
 ### Decisions
 
@@ -59,8 +59,9 @@ revised 2026-12-23 after the readers were tested.
 
 - **Silver keeps planar edges, and the lat/lon column keeps the name `geometry`.** PostGIS,
   GeoJSON, Parquet, GeoParquet, and Iceberg all call a lon/lat column with straight edges a
-  geometry. Overture's files declare theirs so. A spherical declaration today improves no reader's
-  answer, and becomes a type change in DuckDB once a release carries `GEOGRAPHY`.
+  geometry. Overture's files declare theirs so. Today, every reader either ignores a spherical
+  declaration or refuses measures on it. Once a DuckDB release carries `GEOGRAPHY`, the
+  declaration also changes the column's type there.
   [2026-11-02-geography-and-geometry-columns.md](2026-11-02-geography-and-geometry-columns.md)
   holds the evidence.
 - **The code and docs stop calling the lat/lon geometry a "geography".** `GeographyRow`,
