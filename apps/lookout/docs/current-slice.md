@@ -148,8 +148,8 @@ Decisions taken before starting, as each changes what gets built. Confirmed on 2
 
 #### prose-gate as its own repo
 
-- [ ] Create `mikemoraned/prose-gate` on GitHub, after the user confirms
-- [ ] In geo, run `git subtree split --prefix=tools/prose-gate -b prose-gate-split` and push the
+- [x] Create `mikemoraned/prose-gate` on GitHub, after the user confirms
+- [x] In geo, run `git subtree split --prefix=tools/prose-gate -b prose-gate-split` and push the
   branch as prose-gate's `main`
 - [ ] In prose-gate, rewrite the README's "Running it" for a standalone repo and a
   `cargo install --git` install
