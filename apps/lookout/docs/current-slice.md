@@ -128,7 +128,8 @@ Both assessments predate several slices. Checked on 2026-12-22:
 
 #### Reading a spherical column, 2026-12-23
 
-`multi_engine.rs` writes the lat/lon column with `edges: spherical`, and reads it with each engine.
+Tests in commit `4591d99b` wrote the lat/lon column with `edges: spherical`, and read it with each
+engine.
 
 - **SedonaDB 0.4.1** reads the column as a geography. `ST_AsBinary`, `ST_X`, and `ST_Y` accept it,
   and these are the only functions the derivations and `query_silver`'s callers apply to the
@@ -138,7 +139,7 @@ Both assessments predate several slices. Checked on 2026-12-22:
   `ST_AsWKB` and `ST_SetCRS` accept it. `ST_X` needs the spatial extension for either declaration.
 - **georust** decodes the WKB, which `edges` leaves unchanged.
 - **geopandas 1.2.1** reads the column as planar, and warns that it ignores spherical edges.
-  `test_spherical_edges.py` in `medallion-py` asserts the warning.
+  `test_spherical_edges.py` in `medallion-py` asserted the warning.
 - **lonboard 0.16.0** draws the column with `PathLayer` and `viz`, and takes no account of
   `edges`.
 
@@ -166,7 +167,7 @@ The notebooks' `ST_Intersects`, `ST_Dump`, and `ST_LineLocatePoint` run in DuckD
       `notebooks/maps`. A probe script checked lonboard instead, since no test environment holds
       it.
 - [x] Decide from those reads whether silver declares spherical edges.
-- [ ] Remove the spherical-edges tests, since silver keeps planar edges: the `spherical` helper and
+- [x] Remove the spherical-edges tests, since silver keeps planar edges: the `spherical` helper and
       its four tests from `multi_engine.rs`, with the fixture back to one field, and
       `test_spherical_edges.py` from `medallion-py`. Where the research doc and the Investigation
       name the tests, cite commit `4591d99b`, which holds them.

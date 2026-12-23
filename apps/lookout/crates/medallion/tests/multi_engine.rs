@@ -6,11 +6,10 @@
 
 use std::sync::Arc;
 
-use arrow::array::{Array, BinaryArray, Float64Array, Int64Array, RecordBatch};
+use arrow::array::{Array, BinaryArray, Int64Array, RecordBatch};
 use arrow::datatypes::{DataType, Field, Schema};
 use domain::places::{BERLIN, FRANKFURT, MUNICH};
 use geo_types::{Geometry, Point};
-use geoarrow_schema::{Edges, Metadata, WkbType};
 use medallion::{DatasetSpec, Root, layers, wkb_field};
 use parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder;
 
@@ -23,16 +22,10 @@ fn expected_geometries() -> Vec<Geometry<f64>> {
         .collect()
 }
 
-fn spherical(field: Field) -> Field {
-    let crs = field.extension_type::<WkbType>().metadata().crs().clone();
-    let metadata = Arc::new(Metadata::new(crs, Some(Edges::Spherical)));
-    field.with_extension_type(WkbType::new(metadata))
-}
-
-fn silver_batch(geometry: Field) -> RecordBatch {
+fn silver_batch() -> RecordBatch {
     let schema = Arc::new(Schema::new(vec![
         Field::new("id", DataType::Int64, false),
-        geometry,
+        wkb_field("geometry").unwrap(),
     ]));
     let wkb: Vec<Vec<u8>> = expected_geometries()
         .iter()
@@ -76,7 +69,7 @@ fn crs_id(projjson: &serde_json::Value) -> String {
     )
 }
 
-async fn write_fixture(dir: &std::path::Path, geometry: Field) -> std::path::PathBuf {
+async fn write_fixture(dir: &std::path::Path) -> std::path::PathBuf {
     const WATER_CROSSING: DatasetSpec<layers::Silver> =
         DatasetSpec::partitioned("water_crossing", "country");
 
@@ -84,12 +77,15 @@ async fn write_fixture(dir: &std::path::Path, geometry: Field) -> std::path::Pat
         .dataset(WATER_CROSSING)
         .partition("country", "DE")
         .unwrap()
-        .replace_with_geo(&[silver_batch(geometry)])
+        .replace_with_geo(&[silver_batch()])
         .await
         .unwrap()
 }
 
-fn geo_metadata(builder: &ParquetRecordBatchReaderBuilder<std::fs::File>) -> serde_json::Value {
+fn read_with_georust(path: &std::path::Path) -> (Vec<Geometry<f64>>, String) {
+    let file = std::fs::File::open(path).unwrap();
+    let builder = ParquetRecordBatchReaderBuilder::try_new(file).unwrap();
+
     let geo = builder
         .metadata()
         .file_metadata()
@@ -99,19 +95,8 @@ fn geo_metadata(builder: &ParquetRecordBatchReaderBuilder<std::fs::File>) -> ser
         .find(|kv| kv.key == "geo")
         .and_then(|kv| kv.value.as_ref())
         .expect("no GeoParquet `geo` metadata");
-    serde_json::from_str(geo).unwrap()
-}
-
-fn read_geo_metadata(path: &std::path::Path) -> serde_json::Value {
-    let file = std::fs::File::open(path).unwrap();
-    geo_metadata(&ParquetRecordBatchReaderBuilder::try_new(file).unwrap())
-}
-
-fn read_with_georust(path: &std::path::Path) -> (Vec<Geometry<f64>>, String) {
-    let file = std::fs::File::open(path).unwrap();
-    let builder = ParquetRecordBatchReaderBuilder::try_new(file).unwrap();
-
-    let crs = crs_id(&geo_metadata(&builder)["columns"]["geometry"]["crs"]);
+    let geo: serde_json::Value = serde_json::from_str(geo).unwrap();
+    let crs = crs_id(&geo["columns"]["geometry"]["crs"]);
 
     let geometries = builder
         .build()
@@ -176,9 +161,10 @@ async fn read_with_sedona(path: &std::path::Path) -> (Vec<Geometry<f64>>, String
     (geometries, crs_id(&extension["crs"]))
 }
 
-async fn assert_every_engine_reads_the_same_geometry_and_crs(geometry: Field) {
+#[tokio::test]
+async fn every_engine_reads_the_same_geometry_and_crs_from_one_silver_file() {
     let tmp = tempfile::tempdir().unwrap();
-    let path = write_fixture(tmp.path(), geometry).await;
+    let path = write_fixture(tmp.path()).await;
 
     let (georust_geometries, georust_crs) = read_with_georust(&path);
     let (duckdb_geometries, duckdb_crs) = read_with_duckdb(&path);
@@ -195,89 +181,4 @@ async fn assert_every_engine_reads_the_same_geometry_and_crs(geometry: Field) {
     assert_eq!(georust_crs, "OGC:CRS84", "georust crs");
     assert_eq!(duckdb_crs, "OGC:CRS84", "duckdb crs");
     assert_eq!(sedona_crs, "OGC:CRS84", "sedona crs");
-}
-
-#[tokio::test]
-async fn every_engine_reads_the_same_geometry_and_crs_from_one_silver_file() {
-    assert_every_engine_reads_the_same_geometry_and_crs(wkb_field("geometry").unwrap()).await;
-}
-
-#[tokio::test]
-async fn every_engine_reads_the_same_geometry_and_crs_from_a_spherical_column() {
-    assert_every_engine_reads_the_same_geometry_and_crs(spherical(wkb_field("geometry").unwrap()))
-        .await;
-}
-
-#[tokio::test]
-async fn a_spherical_declaration_reaches_the_files_geo_metadata() {
-    let tmp = tempfile::tempdir().unwrap();
-    let path = write_fixture(tmp.path(), spherical(wkb_field("geometry").unwrap())).await;
-
-    assert_eq!(
-        read_geo_metadata(&path)["columns"]["geometry"]["edges"],
-        "spherical"
-    );
-}
-
-async fn sedona_over_a_spherical_column(dir: &std::path::Path) -> sedona::context::SedonaContext {
-    let path = write_fixture(dir, spherical(wkb_field("geometry").unwrap())).await;
-    let ctx = sedona::context::SedonaContext::new();
-    let options = sedona_geoparquet::provider::GeoParquetReadOptions::default();
-    let df = ctx
-        .read_parquet(path.display().to_string(), options)
-        .await
-        .unwrap();
-    ctx.ctx.register_table("silver", df.into_view()).unwrap();
-    ctx
-}
-
-#[tokio::test]
-async fn sedona_takes_the_coordinates_of_a_spherical_column() {
-    let tmp = tempfile::tempdir().unwrap();
-    let ctx = sedona_over_a_spherical_column(tmp.path()).await;
-
-    let batches = ctx
-        .sql("SELECT ST_X(geometry) AS x, ST_Y(geometry) AS y FROM silver ORDER BY id")
-        .await
-        .unwrap()
-        .collect()
-        .await
-        .unwrap();
-    let coordinates: Vec<(f64, f64)> = batches
-        .iter()
-        .flat_map(|batch| {
-            let x = batch.column_by_name("x").unwrap();
-            let y = batch.column_by_name("y").unwrap();
-            let x = x.as_any().downcast_ref::<Float64Array>().unwrap().clone();
-            let y = y.as_any().downcast_ref::<Float64Array>().unwrap().clone();
-            x.values()
-                .iter()
-                .copied()
-                .zip(y.values().iter().copied())
-                .collect::<Vec<_>>()
-        })
-        .collect();
-
-    let expected: Vec<(f64, f64)> = POINTS.iter().map(|(_, point)| point.x_y()).collect();
-    assert_eq!(coordinates, expected);
-}
-
-#[tokio::test]
-async fn sedona_refuses_a_measure_on_a_spherical_column() {
-    let tmp = tempfile::tempdir().unwrap();
-    let ctx = sedona_over_a_spherical_column(tmp.path()).await;
-
-    for query in [
-        "SELECT ST_Intersects(geometry, geometry) FROM silver",
-        "SELECT ST_Distance(geometry, geometry) FROM silver",
-        "SELECT ST_Length(geometry) FROM silver",
-    ] {
-        let refused = async { ctx.sql(query).await?.collect().await }
-            .await
-            .expect_err(query);
-        assert!(
-            refused.to_string().contains("(geography"),
-            "{query}: {refused}"
-        );
-    }
 }

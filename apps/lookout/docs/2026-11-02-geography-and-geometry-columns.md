@@ -100,8 +100,9 @@ code and docs departs from them.
 ## Declaring spherical edges
 
 Tests on 2026-12-23 wrote the lat/lon column with `edges: spherical`, and read it with each reader.
-`multi_engine.rs` in `medallion` and `test_spherical_edges.py` in `medallion-py` hold the tests. A
-script tested lonboard, since no test environment holds it.
+Commit `4591d99b` holds the tests, in `multi_engine.rs` in `medallion` and in
+`test_spherical_edges.py` in `medallion-py`. A later commit removed them, since silver keeps planar
+edges. A script tested lonboard, since no test environment holds it.
 
 | Reader | Reads the column as | Result |
 | --- | --- | --- |
