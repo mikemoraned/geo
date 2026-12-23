@@ -172,9 +172,16 @@ and scalable lookup. Metadata that makes queries faster, such as bboxes, is embe
   surface, such as by a great-circle arc. GeoParquet's
   [`edges` key](https://github.com/opengeospatial/geoparquet/blob/v1.1.0/format-specs/geoparquet.md#edges)
   makes the same distinction: `planar`, the default, for a straight line, and `spherical` for a
-  great-circle arc. Neither column sets `edges`, so a file declares both planar. The column named
-  `geometry` holds a row's shape in lat/lon, and `geometry_projected` holds the same shape in its
-  country's zone.
+  great-circle arc. [PostGIS](https://postgis.net/docs/using_postgis_dbmanagement.html#PostGIS_Geography),
+  [GeoJSON](https://www.rfc-editor.org/rfc/rfc7946#section-3.1.1), and
+  [Iceberg](https://iceberg.apache.org/spec/) separate the two types the same way. Each makes a
+  lon/lat column with straight edges a geometry, and a geography a separate type whose edges
+  follow the Earth's surface. GeoParquet's
+  [guidance for plain Parquet](https://github.com/opengeospatial/geoparquet/blob/v2.0.0/format-specs/compatible-parquet.md)
+  ties a column's name to its edges: a column named `geometry` has planar edges, and one named
+  `geography` has spherical edges. Neither column sets `edges`, so a file declares both planar.
+  The column named `geometry` holds a row's shape in lat/lon, and `geometry_projected` holds the
+  same shape in its country's zone.
 - **Follow the upstream schema** when extending or subsetting a reference dataset, and also
   when creating a dataset from scratch, as a mature upstream schema generally already fits
   the requirement.
@@ -336,6 +343,17 @@ Git seldom finds a delta between two compressed Parquet files that differ, so ea
 costs about its full size in a pack
 ([`git pack-objects`](https://git-scm.com/docs/git-pack-objects)). Identical files cost one object,
 so runs that write the same file, such as the sessions of runs over one pick and split, share it.
+
+**Silver keeps every shape of a geometry column in the column's dictionary.** A silver dataset
+repeats each shape across many rows, such as every segment that follows one route. A Parquet writer
+falls back to plain encoding once a column's dictionary page passes a limit. The limit is 1 MB by
+default in parquet-rs, and a column of WKB passes it early. Silver's writer sets the limit to
+256 MiB on both geometry columns, through parquet-rs's
+[`set_column_dictionary_page_size_limit`](https://docs.rs/parquet/57.3.3/parquet/file/properties/struct.WriterPropertiesBuilder.html#method.set_column_dictionary_page_size_limit).
+At that limit, 3.0 million train segments take 772 MB, against 7.6 GB at the default. The writer
+holds a file's dictionary in memory until the file closes, which for the largest file is 68 MB in
+one geometry column. Bronze keeps the default, since the shapes of an upstream extract are
+distinct.
 
 ## Reading from another language
 
@@ -657,12 +675,27 @@ A file that is not parquet does not count, and a dataset never written has no fi
 **The lat/lon column is declared planar, but the code measures it on the sphere.** A file
 declares straight edges in lon/lat, the GeoParquet default. Where the code measures or
 interpolates along the column, it uses Haversine distances and great-circle arcs instead. A
-reader of the column has to know to do the same, rather than treat it as planar. Over silver's
-short edges, the two readings differ by centimetres.
+reader of the column has to know to do the same, rather than treat it as planar.
 
-Declaring the column spherical would gain little. Most readers ignore the declaration, and
-SedonaDB refuses measures such as `ST_Distance` on a spherical column. A lat/lon column is also
-typically declared planar, as Overture's are.
+Planar edges are inexact on the globe, but over silver's edges the difference is immaterial. A
+great-circle edge bulges away from the straight lon/lat line between its vertices. For two points
+10 km apart on the 52°N parallel, at 13.000°E and 13.146°E, the great circle peaks at 52.000023°N.
+That midpoint lies about 2.5 m north of the straight line, as Chris Veness's
+[latitude/longitude calculator](https://www.movable-type.co.uk/scripts/latlong.html) shows. Most of
+silver's edges run tens to hundreds of metres, between GPS fixes a second apart or between a
+timetable polyline's vertices, so their bulge is far smaller. A long edge, such as one side of a
+bbox, bulges further.
+
+Declaring the column spherical gains little. A lat/lon column is typically declared planar, as
+Overture's are, and each reader treats a spherical column as follows:
+
+| Reader | Reads a spherical column as | Effect |
+| --- | --- | --- |
+| SedonaDB 0.4.1, built without its `s2geography` feature | A geography | `ST_AsBinary`, `ST_X`, and `ST_Y` accept it. `ST_Intersects`, `ST_Distance`, and `ST_Length` refuse it. |
+| DuckDB 2.0.1 | `GEOMETRY` | None, since DuckDB ignores `edges`. |
+| geopandas 1.2.1 | A planar geometry | It warns that it ignores spherical edges. |
+| lonboard 0.16.0 | A planar geometry | None. |
+| georust | WKB | None. |
 
 ## Options considered or deferred
 

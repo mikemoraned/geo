@@ -7,8 +7,7 @@ Make every reader of the store see each column as the type its row type declares
 Silver's files say what its two geometry columns hold. The column named `geometry` holds the
 geography, in lat/lon, and `geometry_projected` holds the geometry, in a country's metres. The code
 measures the first on the round Earth and the second on a plane, but a file declares both as planar.
-[2026-11-02-geography-and-geometry-columns.md](2026-11-02-geography-and-geometry-columns.md) holds
-the assessment.
+[medallion.md](medallion.md) holds what survives of the assessment.
 
 DuckDB reads each dataset through a view that medallion generates from the dataset's row type. The
 view converts what DuckDB's Parquet reader drops, such as a duration, which it reads as an integer
@@ -61,9 +60,8 @@ revised 2026-12-23 after the readers were tested and the intermediate tables wer
   GeoJSON, Parquet, GeoParquet, and Iceberg all call a lon/lat column with straight edges a
   geometry. Overture's files declare theirs so. Today, every reader either ignores a spherical
   declaration or refuses measures on it. Once a DuckDB release carries `GEOGRAPHY`, the
-  declaration also changes the column's type there.
-  [2026-11-02-geography-and-geometry-columns.md](2026-11-02-geography-and-geometry-columns.md)
-  holds the evidence.
+  declaration also changes the column's type there. [medallion.md](medallion.md) holds the
+  evidence.
 - **The code and docs stop calling the lat/lon geometry a "geography".** `GeographyRow`,
   `write_geography_rows`, `ZonedGeometry::geography`, and `medallion.md` use the word for lat/lon
   measured on the round Earth. The standards use it for a type whose edges follow the Earth. A
@@ -259,7 +257,7 @@ distinct shapes take 68 MB in one geometry column, which the writer holds until 
 
 #### Wrap-up
 
-- [ ] Fold what holds of `2026-11-02-geography-and-geometry-columns.md` into `medallion.md`: the
+- [x] Fold what holds of `2026-11-02-geography-and-geometry-columns.md` into `medallion.md`: the
       standard terms, how the readers treat `edges`, and the dictionary measurement. Delete the
       note.
 - [ ] Fold what holds of `2026-11-15-duckdb-types.md` into `medallion.md`: the views, where they
