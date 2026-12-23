@@ -85,7 +85,7 @@ mod tests {
     use crate::layer::layers;
     use crate::path::Root;
     use crate::query::Query;
-    use crate::rows::{Dated, Geometry};
+    use crate::rows::{DatasetRow, Dated, Geometry};
 
     #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
     struct Reading {
@@ -96,9 +96,6 @@ mod tests {
     }
 
     impl Row for Reading {
-        type Layer = layers::Silver;
-        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::partitioned("reading", "taken_date");
-        const GEOMETRY: Geometry = Geometry::LatLonAndProjected;
         const INSTANTS: &'static [&'static str] = &["taken_at"];
 
         fn example() -> Self {
@@ -108,6 +105,12 @@ mod tests {
                 level: 0.0,
             }
         }
+    }
+
+    impl DatasetRow for Reading {
+        type Layer = layers::Silver;
+        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::partitioned("reading", "taken_date");
+        const GEOMETRY: Geometry = Geometry::LatLonAndProjected;
     }
 
     impl Dated for Reading {
@@ -142,9 +145,6 @@ mod tests {
     }
 
     impl Row for DateOnlyRow {
-        type Layer = layers::Silver;
-        const DATASET: DatasetSpec<Self::Layer> =
-            DatasetSpec::partitioned("date_only", "counted_date");
         const INSTANTS: &'static [&'static str] = &["counted_at"];
 
         fn example() -> Self {
@@ -154,6 +154,12 @@ mod tests {
                 count: 0,
             }
         }
+    }
+
+    impl DatasetRow for DateOnlyRow {
+        type Layer = layers::Silver;
+        const DATASET: DatasetSpec<Self::Layer> =
+            DatasetSpec::partitioned("date_only", "counted_date");
     }
 
     impl Dated for DateOnlyRow {

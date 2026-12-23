@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use arrow::datatypes::{Field, SchemaRef};
 use domain::{CrossingCompactId, DeviceType, StartedBy, StateKind, TrainNumber};
-use medallion::{Country, DatasetInfo, Row, file_schema};
+use medallion::{Country, DatasetInfo, DatasetRow, file_schema};
 use serde::{Deserialize, Serialize};
 use serde_reflection::{ContainerFormat, Format, Registry, Samples, Tracer, TracerConfig};
 
@@ -60,7 +60,7 @@ enum Named {
     Newtype(String),
 }
 
-fn declaration<T: Row>(known: &Known) -> (&'static str, Declaration) {
+fn declaration<T: DatasetRow>(known: &Known) -> (&'static str, Declaration) {
     let info = T::DATASET.info();
     let schemas: Vec<(Country, SchemaRef)> = Country::ALL
         .into_iter()
@@ -157,7 +157,7 @@ fn crs_of(field: &Field) -> Option<String> {
     Some(format!("{}:{code}", id["authority"].as_str()?))
 }
 
-fn named_columns<T: Row>() -> BTreeMap<String, Named> {
+fn named_columns<T: DatasetRow>() -> BTreeMap<String, Named> {
     let mut tracer = Tracer::new(TracerConfig::default());
     let (row, _) = tracer
         .trace_value(&mut Samples::new(), &T::example())

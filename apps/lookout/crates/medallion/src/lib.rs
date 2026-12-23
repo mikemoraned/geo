@@ -1,6 +1,6 @@
 //! ```no_run
 //! use chrono::Utc;
-//! use medallion::{DatasetSpec, Row, layers};
+//! use medallion::{DatasetRow, DatasetSpec, Row, layers};
 //! use serde::{Deserialize, Serialize};
 //!
 //! const GPS_READING: DatasetSpec<layers::Bronze> =
@@ -15,8 +15,6 @@
 //! }
 //!
 //! impl Row for GpsReadingRow {
-//!     type Layer = layers::Bronze;
-//!     const DATASET: DatasetSpec<Self::Layer> = GPS_READING;
 //!     const INSTANTS: &'static [&'static str] = &["t"];
 //!
 //!     fn example() -> Self {
@@ -27,6 +25,11 @@
 //!             lon: 0.0,
 //!         }
 //!     }
+//! }
+//!
+//! impl DatasetRow for GpsReadingRow {
+//!     type Layer = layers::Bronze;
+//!     const DATASET: DatasetSpec<Self::Layer> = GPS_READING;
 //! }
 //!
 //! # async fn append(rows: &[GpsReadingRow]) -> Result<(), Box<dyn std::error::Error>> {
@@ -80,7 +83,7 @@ pub use path::{
 pub use query::{Query, QueryError, countries_of, rows_of_every_country, table_references};
 pub use read::Read;
 pub use rows::{
-    Dated, Geometry, Projection, Row, RowError, batch, fields, fields_of, from_batches,
+    DatasetRow, Dated, Geometry, Projection, Row, RowError, batch, fields, fields_of, from_batches,
     projected_columns,
 };
 pub use run::{NotARunId, RUN_DATE, RUN_ID, RunError, RunId, write_run, write_run_table};

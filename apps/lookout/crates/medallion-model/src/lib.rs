@@ -96,7 +96,7 @@ pub const ALL: [DatasetInfo; 27] = [
 #[cfg(test)]
 mod tests {
     use arrow::datatypes::DataType;
-    use medallion::Row;
+    use medallion::DatasetRow;
 
     use super::*;
 
@@ -182,7 +182,7 @@ mod tests {
         }
     }
 
-    fn check_rows_of<T: Row>() {
+    fn check_rows_of<T: DatasetRow>() {
         assert!(
             ALL.contains(&T::DATASET.info()),
             "{} is not among the datasets defined here",

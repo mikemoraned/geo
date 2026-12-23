@@ -1,5 +1,5 @@
 use datafusion::prelude::{col, lit};
-use medallion::{Query, QueryError, RUN_ID, Root, Row, RunId, layers};
+use medallion::{DatasetRow, Query, QueryError, RUN_ID, Root, RunId, layers};
 use medallion_model::EvaluationRunRowV7;
 
 #[derive(Debug, thiserror::Error)]
@@ -18,7 +18,7 @@ pub async fn read_run_row(root: &Root, run_id: &RunId) -> Result<EvaluationRunRo
         .ok_or_else(|| RunsError::NoSuchRun { run_id: *run_id })
 }
 
-pub async fn read_run_rows<T: Row<Layer = layers::Gold>>(
+pub async fn read_run_rows<T: DatasetRow<Layer = layers::Gold>>(
     root: &Root,
     run_id: &RunId,
 ) -> Result<Vec<T>, RunsError> {
@@ -39,7 +39,7 @@ mod tests {
     use chrono::NaiveDate;
     use domain::StateKind;
     use domain::{CrossingCompactId, SessionId};
-    use medallion::write_run;
+    use medallion::{Row, write_run};
     use medallion_model::EvaluationTransitionRowV1;
 
     use super::*;

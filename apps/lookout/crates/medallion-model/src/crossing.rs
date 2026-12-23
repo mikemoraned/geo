@@ -1,6 +1,6 @@
 use chrono::{DateTime, NaiveDate, Utc};
 use domain::{CrossingCompactId, CrossingId, DeviceId, SessionId};
-use medallion::{COUNTRY, DatasetSpec, Dated, Geometry, Row, layers};
+use medallion::{COUNTRY, DatasetRow, DatasetSpec, Dated, Geometry, Row, layers};
 use serde::{Deserialize, Serialize};
 
 use crate::{SessionRowV3, TrainSessionRowV4};
@@ -42,11 +42,6 @@ pub struct WaterCrossingRowV2 {
 }
 
 impl Row for WaterCrossingRowV2 {
-    type Layer = layers::Silver;
-    const DATASET: DatasetSpec<Self::Layer> = WATER_CROSSING_V2;
-    const GEOMETRY: Geometry = Geometry::LatLonAndProjected;
-    const UNIQUE: &'static [&'static str] = &["crossing_id", "crossing_compact_id"];
-
     #[expect(
         clippy::unwrap_used,
         reason = "each value here is a constant that its type accepts"
@@ -73,6 +68,13 @@ impl Row for WaterCrossingRowV2 {
     }
 }
 
+impl DatasetRow for WaterCrossingRowV2 {
+    type Layer = layers::Silver;
+    const DATASET: DatasetSpec<Self::Layer> = WATER_CROSSING_V2;
+    const GEOMETRY: Geometry = Geometry::LatLonAndProjected;
+    const UNIQUE: &'static [&'static str] = &["crossing_id", "crossing_compact_id"];
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SessionCrossingRowV3 {
     pub session_id: SessionId,
@@ -86,8 +88,6 @@ pub struct SessionCrossingRowV3 {
 }
 
 impl Row for SessionCrossingRowV3 {
-    type Layer = layers::Silver;
-    const DATASET: DatasetSpec<Self::Layer> = SESSION_CROSSING_V3;
     const INSTANTS: &'static [&'static str] = &["crossed_at"];
 
     fn example() -> Self {
@@ -102,6 +102,11 @@ impl Row for SessionCrossingRowV3 {
             match_radius_m: 250.0,
         }
     }
+}
+
+impl DatasetRow for SessionCrossingRowV3 {
+    type Layer = layers::Silver;
+    const DATASET: DatasetSpec<Self::Layer> = SESSION_CROSSING_V3;
 }
 
 impl Dated for SessionCrossingRowV3 {
@@ -122,8 +127,6 @@ pub struct TrainSessionCrossingRowV1 {
 }
 
 impl Row for TrainSessionCrossingRowV1 {
-    type Layer = layers::Silver;
-    const DATASET: DatasetSpec<Self::Layer> = TRAIN_SESSION_CROSSING_V1;
     const INSTANTS: &'static [&'static str] = &["crossed_at"];
 
     fn example() -> Self {
@@ -137,6 +140,11 @@ impl Row for TrainSessionCrossingRowV1 {
             match_radius_m: 250.0,
         }
     }
+}
+
+impl DatasetRow for TrainSessionCrossingRowV1 {
+    type Layer = layers::Silver;
+    const DATASET: DatasetSpec<Self::Layer> = TRAIN_SESSION_CROSSING_V1;
 }
 
 impl Dated for TrainSessionCrossingRowV1 {

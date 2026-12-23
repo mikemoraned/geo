@@ -15,7 +15,7 @@ use crate::dataset::DatasetSpec;
 use crate::geo::{GEOMETRY, GeoError, PROJECTED_GEOMETRY, geometry_fields};
 use crate::layer::layers;
 use crate::path::{ReplaceError, Replaced, Root};
-use crate::rows::{Geometry, Row, RowError, batch, fields, from_batches};
+use crate::rows::{DatasetRow, Geometry, Row, RowError, batch, fields, from_batches};
 
 #[derive(Debug, Clone)]
 pub struct SilverTarget {
@@ -128,7 +128,7 @@ pub struct TableWritten {
 }
 
 impl SilverTarget {
-    pub fn of<R: Row<Layer = layers::Silver>>() -> Result<Self, RowError> {
+    pub fn of<R: DatasetRow<Layer = layers::Silver>>() -> Result<Self, RowError> {
         Ok(Self {
             spec: R::DATASET,
             columns: fields::<R>()?,
@@ -190,7 +190,7 @@ impl SilverTarget {
 }
 
 impl GoldTarget {
-    pub fn of<R: Row<Layer = layers::Gold>>() -> Result<Self, RowError> {
+    pub fn of<R: DatasetRow<Layer = layers::Gold>>() -> Result<Self, RowError> {
         Ok(Self {
             spec: R::DATASET,
             columns: fields::<R>()?,
@@ -592,17 +592,19 @@ mod tests {
     }
 
     impl Row for CrossingRow {
-        type Layer = layers::Silver;
-        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::partitioned("crossing", "country");
-        const GEOMETRY: Geometry = Geometry::LatLonAndProjected;
-        const UNIQUE: &'static [&'static str] = &["crossing_id"];
-
         fn example() -> Self {
             CrossingRow {
                 crossing_id: "example".to_string(),
                 overlap_m: 0.0,
             }
         }
+    }
+
+    impl DatasetRow for CrossingRow {
+        type Layer = layers::Silver;
+        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::partitioned("crossing", "country");
+        const GEOMETRY: Geometry = Geometry::LatLonAndProjected;
+        const UNIQUE: &'static [&'static str] = &["crossing_id"];
     }
 
     #[derive(Debug, Serialize, Deserialize, PartialEq)]
@@ -612,8 +614,6 @@ mod tests {
     }
 
     impl Row for PassRow {
-        type Layer = layers::Silver;
-        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::partitioned("pass", "crossed_date");
         const INSTANTS: &'static [&'static str] = &["crossed_at"];
 
         fn example() -> Self {
@@ -624,21 +624,28 @@ mod tests {
         }
     }
 
+    impl DatasetRow for PassRow {
+        type Layer = layers::Silver;
+        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::partitioned("pass", "crossed_date");
+    }
+
     #[derive(Debug, Serialize, Deserialize, PartialEq)]
     struct TrackRow {
         track_id: String,
     }
 
     impl Row for TrackRow {
-        type Layer = layers::Silver;
-        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::partitioned("track", "seen_date");
-        const GEOMETRY: Geometry = Geometry::LatLonAndProjected;
-
         fn example() -> Self {
             TrackRow {
                 track_id: "example".to_string(),
             }
         }
+    }
+
+    impl DatasetRow for TrackRow {
+        type Layer = layers::Silver;
+        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::partitioned("track", "seen_date");
+        const GEOMETRY: Geometry = Geometry::LatLonAndProjected;
     }
 
     fn crossings() -> SilverTarget {

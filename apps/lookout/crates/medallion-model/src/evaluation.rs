@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use chrono::{DateTime, TimeDelta, Utc};
 use domain::{CrossingCompactId, Percentage, SessionId, StateKind};
-use medallion::{DatasetSpec, RUN_DATE, RUN_ID, Row, layers};
+use medallion::{DatasetRow, DatasetSpec, RUN_DATE, RUN_ID, Row, layers};
 use serde::{Deserialize, Serialize};
 use strum::{AsRefStr, EnumIter, EnumString};
 
@@ -43,8 +43,6 @@ pub struct EvaluationTransitionRowV1 {
 }
 
 impl Row for EvaluationTransitionRowV1 {
-    type Layer = layers::Gold;
-    const DATASET: DatasetSpec<Self::Layer> = EVALUATION_TRANSITION_V1;
     const INSTANTS: &'static [&'static str] = &["at"];
 
     fn example() -> Self {
@@ -56,6 +54,11 @@ impl Row for EvaluationTransitionRowV1 {
             to: StateKind::OutOfReach,
         }
     }
+}
+
+impl DatasetRow for EvaluationTransitionRowV1 {
+    type Layer = layers::Gold;
+    const DATASET: DatasetSpec<Self::Layer> = EVALUATION_TRANSITION_V1;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -92,8 +95,6 @@ pub struct EvaluationOutcomeRowV2 {
 }
 
 impl Row for EvaluationOutcomeRowV2 {
-    type Layer = layers::Gold;
-    const DATASET: DatasetSpec<Self::Layer> = EVALUATION_OUTCOME_V2;
     const INSTANTS: &'static [&'static str] = &["notified_at", "crossed_at"];
     const DURATIONS: &'static [&'static str] = &["lead"];
 
@@ -111,6 +112,11 @@ impl Row for EvaluationOutcomeRowV2 {
     }
 }
 
+impl DatasetRow for EvaluationOutcomeRowV2 {
+    type Layer = layers::Gold;
+    const DATASET: DatasetSpec<Self::Layer> = EVALUATION_OUTCOME_V2;
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct EvaluationOutcomeRowV3 {
     pub session_index: u32,
@@ -123,9 +129,6 @@ pub struct EvaluationOutcomeRowV3 {
 }
 
 impl Row for EvaluationOutcomeRowV3 {
-    type Layer = layers::Gold;
-    const DATASET: DatasetSpec<Self::Layer> = EVALUATION_OUTCOME_V3;
-
     fn example() -> Self {
         Self {
             session_index: 0,
@@ -137,6 +140,11 @@ impl Row for EvaluationOutcomeRowV3 {
             crossed_offset_ms: Some(300_000),
         }
     }
+}
+
+impl DatasetRow for EvaluationOutcomeRowV3 {
+    type Layer = layers::Gold;
+    const DATASET: DatasetSpec<Self::Layer> = EVALUATION_OUTCOME_V3;
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -170,8 +178,6 @@ pub struct EvaluationSummaryRowV3 {
 }
 
 impl Row for EvaluationSummaryRowV3 {
-    type Layer = layers::Gold;
-    const DATASET: DatasetSpec<Self::Layer> = EVALUATION_SUMMARY_V3;
     const DURATIONS: &'static [&'static str] =
         &["scored_duration", "lead_p10", "lead_median", "lead_p90"];
 
@@ -203,6 +209,11 @@ impl Row for EvaluationSummaryRowV3 {
     }
 }
 
+impl DatasetRow for EvaluationSummaryRowV3 {
+    type Layer = layers::Gold;
+    const DATASET: DatasetSpec<Self::Layer> = EVALUATION_SUMMARY_V3;
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct EvaluationSkewRowV2 {
     pub sessions: u64,
@@ -225,8 +236,6 @@ pub struct EvaluationSkewRowV2 {
 }
 
 impl Row for EvaluationSkewRowV2 {
-    type Layer = layers::Gold;
-    const DATASET: DatasetSpec<Self::Layer> = EVALUATION_SKEW_V2;
     const DURATIONS: &'static [&'static str] = &["offset_p10", "offset_median", "offset_p90"];
 
     fn example() -> Self {
@@ -249,6 +258,11 @@ impl Row for EvaluationSkewRowV2 {
     }
 }
 
+impl DatasetRow for EvaluationSkewRowV2 {
+    type Layer = layers::Gold;
+    const DATASET: DatasetSpec<Self::Layer> = EVALUATION_SKEW_V2;
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EvaluationSplitRowV1 {
     pub cells: u64,
@@ -263,9 +277,6 @@ pub struct EvaluationSplitRowV1 {
 }
 
 impl Row for EvaluationSplitRowV1 {
-    type Layer = layers::Gold;
-    const DATASET: DatasetSpec<Self::Layer> = EVALUATION_SPLIT_V1;
-
     fn example() -> Self {
         Self {
             cells: 2,
@@ -279,6 +290,11 @@ impl Row for EvaluationSplitRowV1 {
             cells_outside_cover: 0,
         }
     }
+}
+
+impl DatasetRow for EvaluationSplitRowV1 {
+    type Layer = layers::Gold;
+    const DATASET: DatasetSpec<Self::Layer> = EVALUATION_SPLIT_V1;
 }
 
 #[derive(
@@ -334,8 +350,6 @@ pub struct EvaluationRunRowV7 {
 }
 
 impl Row for EvaluationRunRowV7 {
-    type Layer = layers::Gold;
-    const DATASET: DatasetSpec<Self::Layer> = EVALUATION_RUN_V7;
     const INSTANTS: &'static [&'static str] = &["started_at"];
     const DURATIONS: &'static [&'static str] = &["horizon", "last_moment", "ramp", "warm_up"];
 
@@ -370,6 +384,11 @@ impl Row for EvaluationRunRowV7 {
     }
 }
 
+impl DatasetRow for EvaluationRunRowV7 {
+    type Layer = layers::Gold;
+    const DATASET: DatasetSpec<Self::Layer> = EVALUATION_RUN_V7;
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct EvaluationSessionRowV3 {
     pub session_index: u32,
@@ -385,8 +404,6 @@ pub struct EvaluationSessionRowV3 {
 }
 
 impl Row for EvaluationSessionRowV3 {
-    type Layer = layers::Gold;
-    const DATASET: DatasetSpec<Self::Layer> = EVALUATION_SESSION_V3;
     const INSTANTS: &'static [&'static str] = &["started_at", "ended_at"];
     const DURATIONS: &'static [&'static str] = &["duration", "scored_duration"];
 
@@ -400,6 +417,11 @@ impl Row for EvaluationSessionRowV3 {
             scored_duration: TimeDelta::zero(),
         }
     }
+}
+
+impl DatasetRow for EvaluationSessionRowV3 {
+    type Layer = layers::Gold;
+    const DATASET: DatasetSpec<Self::Layer> = EVALUATION_SESSION_V3;
 }
 
 #[cfg(test)]

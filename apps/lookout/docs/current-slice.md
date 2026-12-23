@@ -228,7 +228,7 @@ distinct shapes take 68 MB in one geometry column, which the writer holds until 
 
 #### Row and DatasetRow
 
-- [ ] Split `DatasetRow` out of `Row` in `medallion` and in every row type. `Row` keeps the
+- [x] Split `DatasetRow` out of `Row` in `medallion` and in every row type. `Row` keeps the
       example row, `INSTANTS`, and `DURATIONS`, and `DatasetRow` takes `Layer`, `DATASET`,
       `GEOMETRY`, and `UNIQUE`. Bound the encoding helpers on `Row`, and the reads, writes, and
       targets on `DatasetRow`. `Dated` extends `DatasetRow`.

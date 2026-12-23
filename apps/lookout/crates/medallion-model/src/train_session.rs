@@ -1,7 +1,7 @@
 use chrono::{DateTime, NaiveDate, Utc};
 use domain::{Bbox, Percentage, SessionId};
 use geo_types::Rect;
-use medallion::{DatasetSpec, Dated, Geometry, Projection, Row, layers};
+use medallion::{DatasetRow, DatasetSpec, Dated, Geometry, Projection, Row, layers};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -43,11 +43,7 @@ pub struct TrainSessionRowV4 {
 }
 
 impl Row for TrainSessionRowV4 {
-    type Layer = layers::Silver;
-    const DATASET: DatasetSpec<Self::Layer> = TRAIN_SESSION_V4;
-    const GEOMETRY: Geometry = Geometry::LatLonAndProjected;
     const INSTANTS: &'static [&'static str] = &["started_at", "ended_at"];
-    const UNIQUE: &'static [&'static str] = &["session_id"];
 
     fn example() -> Self {
         let source = MotisSourceRowV5::example();
@@ -65,6 +61,13 @@ impl Row for TrainSessionRowV4 {
             bbox: Bbox::of(Rect::new((0.0, 0.0), (1.0, 1.0))),
         }
     }
+}
+
+impl DatasetRow for TrainSessionRowV4 {
+    type Layer = layers::Silver;
+    const DATASET: DatasetSpec<Self::Layer> = TRAIN_SESSION_V4;
+    const GEOMETRY: Geometry = Geometry::LatLonAndProjected;
+    const UNIQUE: &'static [&'static str] = &["session_id"];
 }
 
 impl Dated for TrainSessionRowV4 {
@@ -89,9 +92,6 @@ pub struct TrainSessionSampleRowV3 {
 }
 
 impl Row for TrainSessionSampleRowV3 {
-    type Layer = layers::Silver;
-    const DATASET: DatasetSpec<Self::Layer> = TRAIN_SESSION_SAMPLE_V3;
-    const GEOMETRY: Geometry = Geometry::LatLonAndProjected;
     const INSTANTS: &'static [&'static str] = &["t"];
 
     fn example() -> Self {
@@ -109,6 +109,12 @@ impl Row for TrainSessionSampleRowV3 {
             realtime: true,
         }
     }
+}
+
+impl DatasetRow for TrainSessionSampleRowV3 {
+    type Layer = layers::Silver;
+    const DATASET: DatasetSpec<Self::Layer> = TRAIN_SESSION_SAMPLE_V3;
+    const GEOMETRY: Geometry = Geometry::LatLonAndProjected;
 }
 
 impl Dated for TrainSessionSampleRowV3 {

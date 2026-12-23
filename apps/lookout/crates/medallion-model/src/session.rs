@@ -1,6 +1,6 @@
 use chrono::{DateTime, NaiveDate, Utc};
 use geo_types::Rect;
-use medallion::{DatasetSpec, Dated, Geometry, Row, layers};
+use medallion::{DatasetRow, DatasetSpec, Dated, Geometry, Row, layers};
 use serde::{Deserialize, Serialize};
 
 use domain::{Bbox, DeviceId, SessionId, StartedBy};
@@ -29,9 +29,6 @@ pub struct SessionRowV3 {
 }
 
 impl Row for SessionRowV3 {
-    type Layer = layers::Silver;
-    const DATASET: DatasetSpec<Self::Layer> = SESSION_V3;
-    const GEOMETRY: Geometry = Geometry::LatLonAndProjected;
     const INSTANTS: &'static [&'static str] = &["started_at", "ended_at"];
 
     fn example() -> Self {
@@ -48,6 +45,12 @@ impl Row for SessionRowV3 {
             bbox: Bbox::of(Rect::new((0.0, 0.0), (1.0, 1.0))),
         }
     }
+}
+
+impl DatasetRow for SessionRowV3 {
+    type Layer = layers::Silver;
+    const DATASET: DatasetSpec<Self::Layer> = SESSION_V3;
+    const GEOMETRY: Geometry = Geometry::LatLonAndProjected;
 }
 
 impl Dated for SessionRowV3 {
@@ -73,9 +76,6 @@ pub struct SessionSampleRowV3 {
 }
 
 impl Row for SessionSampleRowV3 {
-    type Layer = layers::Silver;
-    const DATASET: DatasetSpec<Self::Layer> = SESSION_SAMPLE_V3;
-    const GEOMETRY: Geometry = Geometry::LatLonAndProjected;
     const INSTANTS: &'static [&'static str] = &["t"];
 
     fn example() -> Self {
@@ -94,6 +94,12 @@ impl Row for SessionSampleRowV3 {
             implied_speed_mps: Some(0.0),
         }
     }
+}
+
+impl DatasetRow for SessionSampleRowV3 {
+    type Layer = layers::Silver;
+    const DATASET: DatasetSpec<Self::Layer> = SESSION_SAMPLE_V3;
+    const GEOMETRY: Geometry = Geometry::LatLonAndProjected;
 }
 
 impl Dated for SessionSampleRowV3 {

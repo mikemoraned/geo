@@ -20,7 +20,7 @@ use crate::layer::{LayerKind, layers};
 use crate::partition::Partition;
 use crate::path::{Dataset, Root, any_file_under};
 use crate::read::Read;
-use crate::rows::{Geometry, Row, RowError, from_batches};
+use crate::rows::{DatasetRow, Geometry, RowError, from_batches};
 use crate::table::{Layout, SilverTarget};
 
 #[derive(Debug, thiserror::Error)]
@@ -58,7 +58,7 @@ pub enum QueryError {
     NoCountryLevel { dataset: &'static str },
 }
 
-fn has_country_level<T: Row>() -> bool {
+fn has_country_level<T: DatasetRow>() -> bool {
     T::DATASET.partition_key == Some(COUNTRY) || matches!(T::GEOMETRY, Geometry::LatLonAndProjected)
 }
 
@@ -291,7 +291,7 @@ impl Query {
         Ok(())
     }
 
-    pub async fn read<T: Row>(&self) -> Result<Read<T>, QueryError> {
+    pub async fn read<T: DatasetRow>(&self) -> Result<Read<T>, QueryError> {
         if has_country_level::<T>() {
             return Err(QueryError::CountryNeeded {
                 dataset: T::DATASET.name,
@@ -307,7 +307,10 @@ impl Query {
             })
     }
 
-    pub async fn read_of_country<T: Row>(&self, country: Country) -> Result<Read<T>, QueryError> {
+    pub async fn read_of_country<T: DatasetRow>(
+        &self,
+        country: Country,
+    ) -> Result<Read<T>, QueryError> {
         if !has_country_level::<T>() {
             return Err(QueryError::NoCountryLevel {
                 dataset: T::DATASET.name,
@@ -509,7 +512,6 @@ mod tests {
     use super::*;
     use crate::geo::GEOMETRY;
     use crate::layer::layers;
-    use crate::rows::Row as _;
 
     const THING: DatasetSpec<layers::Bronze> = DatasetSpec::partitioned("thing", "kind");
     const NOTHING: DatasetSpec<layers::Silver> = DatasetSpec::partitioned("nothing", "kind");
@@ -527,15 +529,17 @@ mod tests {
     }
 
     impl crate::rows::Row for PassRow {
-        type Layer = layers::Silver;
-        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::partitioned("pass", "kind");
-
         fn example() -> Self {
             PassRow {
                 id: 1,
                 name: "example".to_string(),
             }
         }
+    }
+
+    impl crate::rows::DatasetRow for PassRow {
+        type Layer = layers::Silver;
+        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::partitioned("pass", "kind");
     }
 
     #[derive(Debug, Serialize, Deserialize, PartialEq)]
@@ -545,15 +549,17 @@ mod tests {
     }
 
     impl crate::rows::Row for PlacedRow {
-        type Layer = layers::Silver;
-        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::partitioned("placed", COUNTRY);
-
         fn example() -> Self {
             PlacedRow {
                 id: 1,
                 name: "example".to_string(),
             }
         }
+    }
+
+    impl crate::rows::DatasetRow for PlacedRow {
+        type Layer = layers::Silver;
+        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::partitioned("placed", COUNTRY);
     }
 
     #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -571,9 +577,6 @@ mod tests {
     }
 
     impl crate::rows::Row for BoxedRow {
-        type Layer = layers::Silver;
-        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::partitioned("boxed", "seen_date");
-        const GEOMETRY: crate::rows::Geometry = crate::rows::Geometry::LatLonAndProjected;
         const INSTANTS: &'static [&'static str] = &["seen_at"];
 
         fn example() -> Self {
@@ -583,6 +586,12 @@ mod tests {
                 corner: Corner { x: 0.0, y: 0.0 },
             }
         }
+    }
+
+    impl crate::rows::DatasetRow for BoxedRow {
+        type Layer = layers::Silver;
+        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::partitioned("boxed", "seen_date");
+        const GEOMETRY: crate::rows::Geometry = crate::rows::Geometry::LatLonAndProjected;
     }
 
     impl crate::rows::Dated for BoxedRow {

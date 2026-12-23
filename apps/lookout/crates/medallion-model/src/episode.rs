@@ -1,6 +1,6 @@
 use domain::{CrossingCompactId, StateKind};
 use hashfn::hashfn;
-use medallion::{DatasetSpec, RUN_DATE, RUN_ID, Row, layers};
+use medallion::{DatasetRow, DatasetSpec, RUN_DATE, RUN_ID, Row, layers};
 use nutype::nutype;
 use serde::de::IntoDeserializer;
 use serde::de::value::Error as NameError;
@@ -97,9 +97,6 @@ pub struct EvaluationEpisodeRowV1 {
 }
 
 impl Row for EvaluationEpisodeRowV1 {
-    type Layer = layers::Gold;
-    const DATASET: DatasetSpec<Self::Layer> = EVALUATION_EPISODE_V1;
-
     #[expect(
         clippy::unwrap_used,
         reason = "each value here is a constant that its type accepts"
@@ -113,6 +110,11 @@ impl Row for EvaluationEpisodeRowV1 {
             gaps_ms: vec![10_000],
         }
     }
+}
+
+impl DatasetRow for EvaluationEpisodeRowV1 {
+    type Layer = layers::Gold;
+    const DATASET: DatasetSpec<Self::Layer> = EVALUATION_EPISODE_V1;
 }
 
 #[cfg(test)]

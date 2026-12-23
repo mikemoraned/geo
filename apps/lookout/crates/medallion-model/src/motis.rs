@@ -5,7 +5,7 @@ use chrono::{DateTime, NaiveDate, Utc};
 use domain::TrainNumber;
 use geo_types::{Coord, LineString};
 use hashfn::hashfn;
-use medallion::{DatasetSpec, Dated, Geometry, Row, layers};
+use medallion::{DatasetRow, DatasetSpec, Dated, Geometry, Row, layers};
 use nutype::nutype;
 use polyline::errors::PolylineError;
 use serde::{Deserialize, Serialize, Serializer};
@@ -317,13 +317,16 @@ impl MotisSegmentRowV4 {
 }
 
 impl Row for MotisSegmentRowV4 {
-    type Layer = layers::Bronze;
-    const DATASET: DatasetSpec<Self::Layer> = MOTIS_SEGMENT_V4;
     const INSTANTS: &'static [&'static str] = MotisPollRowV3::INSTANTS;
 
     fn example() -> Self {
         Self::of(MotisPollRowV3::example())
     }
+}
+
+impl DatasetRow for MotisSegmentRowV4 {
+    type Layer = layers::Bronze;
+    const DATASET: DatasetSpec<Self::Layer> = MOTIS_SEGMENT_V4;
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -359,8 +362,6 @@ pub struct MotisPollRowV3 {
 }
 
 impl Row for MotisPollRowV3 {
-    type Layer = layers::Landing;
-    const DATASET: DatasetSpec<Self::Layer> = MOTIS_POLL_V3;
     const INSTANTS: &'static [&'static str] = &[
         "captured_at",
         "as_of",
@@ -402,6 +403,11 @@ impl Row for MotisPollRowV3 {
     }
 }
 
+impl DatasetRow for MotisPollRowV3 {
+    type Layer = layers::Landing;
+    const DATASET: DatasetSpec<Self::Layer> = MOTIS_POLL_V3;
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MotisPolylineRowV2 {
     pub polyline_id: PolylineId,
@@ -418,12 +424,14 @@ impl MotisPolylineRowV2 {
 }
 
 impl Row for MotisPolylineRowV2 {
-    type Layer = layers::Bronze;
-    const DATASET: DatasetSpec<Self::Layer> = MOTIS_POLYLINE_V2;
-
     fn example() -> Self {
         Self::of(MotisPollRowV3::example().polyline)
     }
+}
+
+impl DatasetRow for MotisPolylineRowV2 {
+    type Layer = layers::Bronze;
+    const DATASET: DatasetSpec<Self::Layer> = MOTIS_POLYLINE_V2;
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -444,9 +452,6 @@ pub struct TrainSegmentRowV4 {
 }
 
 impl Row for TrainSegmentRowV4 {
-    type Layer = layers::Silver;
-    const DATASET: DatasetSpec<Self::Layer> = TRAIN_SEGMENT_V4;
-    const GEOMETRY: Geometry = Geometry::LatLonAndProjected;
     const INSTANTS: &'static [&'static str] = &["departure", "arrival"];
 
     #[expect(
@@ -468,6 +473,12 @@ impl Row for TrainSegmentRowV4 {
             arrival: DateTime::UNIX_EPOCH,
         }
     }
+}
+
+impl DatasetRow for TrainSegmentRowV4 {
+    type Layer = layers::Silver;
+    const DATASET: DatasetSpec<Self::Layer> = TRAIN_SEGMENT_V4;
+    const GEOMETRY: Geometry = Geometry::LatLonAndProjected;
 }
 
 impl Dated for TrainSegmentRowV4 {

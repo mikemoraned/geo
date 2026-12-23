@@ -2,7 +2,9 @@ use std::fmt::Display;
 
 use chrono::{DateTime, Utc};
 use geo_types::{Coord, Rect};
-use medallion::{Country, Dataset, DatasetSpec, PartitionValue, PathError, Root, Row, layers};
+use medallion::{
+    Country, Dataset, DatasetRow, DatasetSpec, PartitionValue, PathError, Root, Row, layers,
+};
 use nutype::nutype;
 use serde::{Deserialize, Serialize};
 use uuid::uuid;
@@ -122,8 +124,6 @@ impl ExtractManifestRowV3 {
 }
 
 impl Row for ExtractManifestRowV3 {
-    type Layer = layers::Bronze;
-    const DATASET: DatasetSpec<Self::Layer> = EXTRACT_MANIFEST_V3;
     const INSTANTS: &'static [&'static str] = &["extracted_at"];
 
     #[expect(
@@ -142,6 +142,11 @@ impl Row for ExtractManifestRowV3 {
             max_lat: 1.0,
         }
     }
+}
+
+impl DatasetRow for ExtractManifestRowV3 {
+    type Layer = layers::Bronze;
+    const DATASET: DatasetSpec<Self::Layer> = EXTRACT_MANIFEST_V3;
 }
 
 #[cfg(test)]

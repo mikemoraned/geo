@@ -13,7 +13,7 @@ use crate::geo::{
 use crate::layer::layers;
 use crate::partition::DATE_FORMAT;
 use crate::path::{Replaced, Root};
-use crate::rows::{Dated, Row, batch};
+use crate::rows::{DatasetRow, Dated, Row, batch};
 use crate::table::{
     Layout, SilverTarget, TableError, TableWritten, check_unique, group, replace_dates,
 };
@@ -67,7 +67,7 @@ pub async fn write_lat_lon_rows_by_country<R, G>(
     rows: &[LatLonRow<R, G>],
 ) -> Result<TableWritten, TableError>
 where
-    R: Row<Layer = layers::Silver> + Clone,
+    R: DatasetRow<Layer = layers::Silver> + Clone,
     G: geo_traits::GeometryTrait<T = f64> + geo::MapCoords<f64, f64, Output = G>,
 {
     let target = SilverTarget::of::<R>()?;
@@ -326,7 +326,7 @@ where
     )?)
 }
 
-fn check_named<'a, R: Row + Clone + 'a>(
+fn check_named<'a, R: DatasetRow + Clone + 'a>(
     target: &SilverTarget,
     rows: impl Iterator<Item = &'a R>,
 ) -> Result<(), TableError> {
@@ -359,11 +359,7 @@ mod tests {
     }
 
     impl Row for TrackRow {
-        type Layer = layers::Silver;
-        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::partitioned("track", "seen_date");
-        const GEOMETRY: Geometry = Geometry::LatLonAndProjected;
         const INSTANTS: &'static [&'static str] = &["seen_at"];
-        const UNIQUE: &'static [&'static str] = &["track_id"];
 
         fn example() -> Self {
             TrackRow {
@@ -371,6 +367,13 @@ mod tests {
                 seen_at: DateTime::UNIX_EPOCH,
             }
         }
+    }
+
+    impl DatasetRow for TrackRow {
+        type Layer = layers::Silver;
+        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::partitioned("track", "seen_date");
+        const GEOMETRY: Geometry = Geometry::LatLonAndProjected;
+        const UNIQUE: &'static [&'static str] = &["track_id"];
     }
 
     impl Dated for TrackRow {
@@ -387,10 +390,7 @@ mod tests {
     }
 
     impl Row for PassRow {
-        type Layer = layers::Silver;
-        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::partitioned("pass", "crossed_date");
         const INSTANTS: &'static [&'static str] = &["crossed_at"];
-        const UNIQUE: &'static [&'static str] = &["track_id"];
 
         fn example() -> Self {
             PassRow {
@@ -398,6 +398,12 @@ mod tests {
                 crossed_at: DateTime::UNIX_EPOCH,
             }
         }
+    }
+
+    impl DatasetRow for PassRow {
+        type Layer = layers::Silver;
+        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::partitioned("pass", "crossed_date");
+        const UNIQUE: &'static [&'static str] = &["track_id"];
     }
 
     impl Dated for PassRow {
@@ -414,9 +420,6 @@ mod tests {
     }
 
     impl Row for SightingRow {
-        type Layer = layers::Silver;
-        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::partitioned("sighting", "seen_date");
-        const GEOMETRY: Geometry = Geometry::LatLonAndProjected;
         const INSTANTS: &'static [&'static str] = &["seen_at"];
 
         fn example() -> Self {
@@ -425,6 +428,12 @@ mod tests {
                 seen_at: DateTime::UNIX_EPOCH,
             }
         }
+    }
+
+    impl DatasetRow for SightingRow {
+        type Layer = layers::Silver;
+        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::partitioned("sighting", "seen_date");
+        const GEOMETRY: Geometry = Geometry::LatLonAndProjected;
     }
 
     impl Dated for SightingRow {
@@ -875,16 +884,18 @@ mod tests {
     }
 
     impl Row for LandmarkRow {
-        type Layer = layers::Silver;
-        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::partitioned("landmark", COUNTRY);
-        const GEOMETRY: Geometry = Geometry::LatLonAndProjected;
-        const UNIQUE: &'static [&'static str] = &["landmark_id"];
-
         fn example() -> Self {
             LandmarkRow {
                 landmark_id: "example".to_string(),
             }
         }
+    }
+
+    impl DatasetRow for LandmarkRow {
+        type Layer = layers::Silver;
+        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::partitioned("landmark", COUNTRY);
+        const GEOMETRY: Geometry = Geometry::LatLonAndProjected;
+        const UNIQUE: &'static [&'static str] = &["landmark_id"];
     }
 
     fn landmark(id: &str, country: Country) -> LatLonRow<LandmarkRow, Point<f64>> {

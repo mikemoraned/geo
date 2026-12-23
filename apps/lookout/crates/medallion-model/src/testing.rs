@@ -3,9 +3,9 @@
 use std::collections::BTreeSet;
 
 use arrow::datatypes::FieldRef;
-use medallion::Row;
+use medallion::{DatasetRow, Row};
 
-pub(crate) fn column<T: Row>(name: &str) -> FieldRef {
+pub(crate) fn column<T: DatasetRow>(name: &str) -> FieldRef {
     medallion::fields::<T>()
         .expect("describe the rows")
         .into_iter()

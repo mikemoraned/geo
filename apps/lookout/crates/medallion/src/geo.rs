@@ -7,7 +7,7 @@ use futures::StreamExt;
 
 use crate::country::Country;
 use crate::layer::Layer;
-use crate::rows::{Geometry, Row, RowError, batch, fields};
+use crate::rows::{DatasetRow, Geometry, Row, RowError, batch, fields};
 use crate::write::WriteError;
 use arrow::array::{Array, ArrayRef, BinaryArray, RecordBatch};
 use arrow::datatypes::{DataType, Field, FieldRef, Schema, SchemaRef};
@@ -72,7 +72,7 @@ pub fn geometry_fields(country: Country) -> Result<[Field; 2], GeoError> {
     ])
 }
 
-pub fn file_schema<T: Row>(country: Country) -> Result<SchemaRef, GeoError> {
+pub fn file_schema<T: DatasetRow>(country: Country) -> Result<SchemaRef, GeoError> {
     let none: &[geo_types::Point<f64>] = &[];
     let batch = match T::GEOMETRY {
         Geometry::Absent => batch::<T>(&[])?,
@@ -315,15 +315,17 @@ mod tests {
     }
 
     impl Row for PlaceRow {
-        type Layer = layers::Silver;
-        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::partitioned("place", "seen_date");
-        const GEOMETRY: Geometry = Geometry::LatLonAndProjected;
-
         fn example() -> Self {
             PlaceRow {
                 place_id: "example".to_string(),
             }
         }
+    }
+
+    impl DatasetRow for PlaceRow {
+        type Layer = layers::Silver;
+        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::partitioned("place", "seen_date");
+        const GEOMETRY: Geometry = Geometry::LatLonAndProjected;
     }
 
     #[derive(Serialize, Deserialize)]
@@ -332,14 +334,16 @@ mod tests {
     }
 
     impl Row for NoteRow {
-        type Layer = layers::Silver;
-        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::partitioned("note", "seen_date");
-
         fn example() -> Self {
             NoteRow {
                 note: "example".to_string(),
             }
         }
+    }
+
+    impl DatasetRow for NoteRow {
+        type Layer = layers::Silver;
+        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::partitioned("note", "seen_date");
     }
 
     fn names(schema: &Schema) -> Vec<&str> {
