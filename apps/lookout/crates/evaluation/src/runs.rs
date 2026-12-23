@@ -37,10 +37,9 @@ mod tests {
     use std::path::Path;
 
     use chrono::NaiveDate;
-    use domain::StateKind;
-    use domain::{CrossingCompactId, SessionId};
+    use domain::SessionId;
     use medallion::{Row, write_run};
-    use medallion_model::EvaluationTransitionRowV1;
+    use medallion_model::EvaluationSessionRowV3;
 
     use super::*;
     use crate::fixtures::instant;
@@ -64,13 +63,12 @@ mod tests {
         }
     }
 
-    fn transition(name: &str) -> EvaluationTransitionRowV1 {
-        EvaluationTransitionRowV1 {
+    fn session_row(name: &str) -> EvaluationSessionRowV3 {
+        EvaluationSessionRowV3 {
             session_id: session(name),
-            crossing_compact_id: CrossingCompactId::new(1),
-            at: instant(0),
-            from: StateKind::OutOfReach,
-            to: StateKind::AlertedPass,
+            started_at: instant(0),
+            ended_at: instant(0),
+            ..EvaluationSessionRowV3::example()
         }
     }
 
@@ -83,9 +81,9 @@ mod tests {
             write_run(&root, day(), &run(id), &[run_row(code)])
                 .await
                 .expect("a written run");
-            write_run(&root, day(), &run(id), &[transition(name)])
+            write_run(&root, day(), &run(id), &[session_row(name)])
                 .await
-                .expect("written transitions");
+                .expect("written sessions");
         }
         root
     }
@@ -129,13 +127,13 @@ mod tests {
         let tmp = tempfile::tempdir().expect("a temporary directory");
         let root = two_runs(tmp.path()).await;
 
-        let transitions = read_run_rows::<EvaluationTransitionRowV1>(
+        let sessions = read_run_rows::<EvaluationSessionRowV3>(
             &root,
             &run("00000000-0000-0000-0000-000000000001"),
         )
         .await
-        .expect("the run's transitions");
+        .expect("the run's sessions");
 
-        assert_eq!(transitions, [transition("a")]);
+        assert_eq!(sessions, [session_row("a")]);
     }
 }

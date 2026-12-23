@@ -234,7 +234,7 @@ distinct shapes take 68 MB in one geometry column, which the writer holds until 
       targets on `DatasetRow`. `Dated` extends `DatasetRow`.
 - [x] Make `Projection` a `Row` whose `Of` is a `Row`, and read projected samples in
       `evaluation-py` through `rows_of` in place of `from_batches`.
-- [ ] Turn `EvaluationTransitionRowV1` and `EvaluationOutcomeRowV2` into in-memory `Row`s, named
+- [x] Turn `EvaluationTransitionRowV1` and `EvaluationOutcomeRowV2` into in-memory `Row`s, named
       `EvaluationTransitionRow` and `EvaluationOutcomeRow`. Drop their `DatasetSpec`s, their
       entries in `ALL` and gold's targets, their declaration snapshots, and their README entries,
       and move `test_gold.py` to `evaluation_episode_v1`.

@@ -4,8 +4,8 @@ use crossings::silver::{Crossing, ReadError, read_of_country};
 use domain::{CoordinateError, Precision, SessionId};
 use medallion::{Country, QueryError, Root};
 use medallion_model::{
-    EvaluationOutcomeRowV2, EvaluationSessionRowV3, EvaluationSkewRowV2, EvaluationSplitRowV1,
-    EvaluationSummaryRowV3, EvaluationTransitionRowV1, FloatType, TrainSessionRowV4,
+    EvaluationOutcomeRow, EvaluationSessionRowV3, EvaluationSkewRowV2, EvaluationSplitRowV1,
+    EvaluationSummaryRowV3, EvaluationTransitionRow, FloatType, TrainSessionRowV4,
 };
 use predictor::{
     Alerting, AlertingBeyondWatching, CrowFlies, LastMove, LightCone, OnlineDetector, Radii,
@@ -67,23 +67,23 @@ pub struct SkewSettings {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ReplayResults {
-    pub transitions: Vec<EvaluationTransitionRowV1>,
+    pub transitions: Vec<EvaluationTransitionRow>,
     pub skew: Option<EvaluationSkewRowV2>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct EvaluationResults {
     pub picked: Vec<TrainSessionRowV4>,
-    pub transitions: Vec<EvaluationTransitionRowV1>,
+    pub transitions: Vec<EvaluationTransitionRow>,
     pub skew: Option<EvaluationSkewRowV2>,
-    pub outcomes: Vec<EvaluationOutcomeRowV2>,
+    pub outcomes: Vec<EvaluationOutcomeRow>,
     pub split: Option<EvaluationSplitRowV1>,
     pub summary: EvaluationSummaryRowV3,
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScoreResults {
-    pub outcomes: Vec<EvaluationOutcomeRowV2>,
+    pub outcomes: Vec<EvaluationOutcomeRow>,
     pub split: Option<EvaluationSplitRowV1>,
 }
 
@@ -360,7 +360,7 @@ pub async fn score(
     root: &Root,
     country: Country,
     sessions: &[EvaluationSessionRowV3],
-    transitions: &[EvaluationTransitionRowV1],
+    transitions: &[EvaluationTransitionRow],
     scoring: &Scoring,
     split: Option<&ScoredSplit>,
 ) -> Result<ScoreResults, StepError> {
@@ -371,7 +371,7 @@ pub async fn score(
 pub fn score_against(
     sessions: &[EvaluationSessionRowV3],
     crossings_and_passes: &CrossingsAndPasses,
-    transitions: &[EvaluationTransitionRowV1],
+    transitions: &[EvaluationTransitionRow],
     scoring: &Scoring,
 ) -> Result<ScoreResults, StepError> {
     let replayed = replayed_from(sessions, transitions)?;
@@ -405,7 +405,7 @@ pub fn score_against(
 
 pub fn summarise(
     sessions: &[EvaluationSessionRowV3],
-    outcomes: &[EvaluationOutcomeRowV2],
+    outcomes: &[EvaluationOutcomeRow],
     bootstrap: &Bootstrap,
 ) -> Result<EvaluationSummaryRowV3, StepError> {
     let scored = scored_from(sessions, outcomes)?;

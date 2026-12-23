@@ -3,8 +3,8 @@ use std::collections::BTreeMap;
 use chrono::TimeDelta;
 use domain::{CrossingCompactId, SessionId};
 use medallion_model::{
-    EvaluationOutcomeRowV2, EvaluationSessionRowV3, EvaluationSkewRowV2, EvaluationSummaryRowV3,
-    EvaluationTransitionRowV1, NotificationClass, OutcomeKind,
+    EvaluationOutcomeRow, EvaluationSessionRowV3, EvaluationSkewRowV2, EvaluationSummaryRowV3,
+    EvaluationTransitionRow, NotificationClass, OutcomeKind,
 };
 use predictor::Transition;
 
@@ -31,13 +31,13 @@ pub enum RowsError {
 
 pub fn transition_rows(
     replayed: &BTreeMap<SessionId, Vec<Transition>>,
-) -> Vec<EvaluationTransitionRowV1> {
+) -> Vec<EvaluationTransitionRow> {
     replayed
         .iter()
         .flat_map(|(session_id, transitions)| {
             transitions
                 .iter()
-                .map(|transition| EvaluationTransitionRowV1 {
+                .map(|transition| EvaluationTransitionRow {
                     session_id: session_id.clone(),
                     crossing_compact_id: transition.crossing_compact_id,
                     at: transition.at,
@@ -50,7 +50,7 @@ pub fn transition_rows(
 
 pub fn replayed_from(
     sessions: &[EvaluationSessionRowV3],
-    rows: &[EvaluationTransitionRowV1],
+    rows: &[EvaluationTransitionRow],
 ) -> Result<BTreeMap<SessionId, Vec<Transition>>, RowsError> {
     let mut replayed = every_session(sessions);
     for row in rows {
@@ -64,7 +64,7 @@ pub fn replayed_from(
     Ok(replayed)
 }
 
-pub fn outcome_rows(scored: &BTreeMap<SessionId, Vec<Outcome>>) -> Vec<EvaluationOutcomeRowV2> {
+pub fn outcome_rows(scored: &BTreeMap<SessionId, Vec<Outcome>>) -> Vec<EvaluationOutcomeRow> {
     scored
         .iter()
         .flat_map(|(session_id, outcomes)| {
@@ -77,7 +77,7 @@ pub fn outcome_rows(scored: &BTreeMap<SessionId, Vec<Outcome>>) -> Vec<Evaluatio
 
 pub fn scored_from(
     sessions: &[EvaluationSessionRowV3],
-    rows: &[EvaluationOutcomeRowV2],
+    rows: &[EvaluationOutcomeRow],
 ) -> Result<BTreeMap<SessionId, Vec<Outcome>>, RowsError> {
     let mut scored = every_session(sessions);
     for row in rows {
@@ -159,7 +159,7 @@ fn session_of<'a, T>(
         })
 }
 
-fn outcome_row(session_id: SessionId, outcome: &Outcome) -> EvaluationOutcomeRowV2 {
+fn outcome_row(session_id: SessionId, outcome: &Outcome) -> EvaluationOutcomeRow {
     match *outcome {
         Outcome::Notification {
             crossing_compact_id,
@@ -174,7 +174,7 @@ fn outcome_row(session_id: SessionId, outcome: &Outcome) -> EvaluationOutcomeRow
                 Verdict::FalseAlarm => (OutcomeKind::FalseAlarm, None, Some(0.0)),
                 Verdict::Unscored(credit) => (OutcomeKind::Unscored, Some(credit), None),
             };
-            EvaluationOutcomeRowV2 {
+            EvaluationOutcomeRow {
                 session_id,
                 crossing_compact_id,
                 outcome: kind,
@@ -188,7 +188,7 @@ fn outcome_row(session_id: SessionId, outcome: &Outcome) -> EvaluationOutcomeRow
         Outcome::Miss {
             crossing_compact_id,
             crossed_at,
-        } => EvaluationOutcomeRowV2 {
+        } => EvaluationOutcomeRow {
             session_id,
             crossing_compact_id,
             outcome: OutcomeKind::Miss,
@@ -201,7 +201,7 @@ fn outcome_row(session_id: SessionId, outcome: &Outcome) -> EvaluationOutcomeRow
     }
 }
 
-fn outcome_of(row: &EvaluationOutcomeRowV2) -> Result<Outcome, RowsError> {
+fn outcome_of(row: &EvaluationOutcomeRow) -> Result<Outcome, RowsError> {
     let needs = |missing: &'static str| RowsError::Incomplete {
         session_id: row.session_id.clone(),
         crossing_compact_id: row.crossing_compact_id,

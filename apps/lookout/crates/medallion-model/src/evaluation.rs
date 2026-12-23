@@ -14,12 +14,6 @@ pub const EVALUATION_RUN_V7: DatasetSpec<layers::Gold> =
 pub const EVALUATION_SESSION_V3: DatasetSpec<layers::Gold> =
     DatasetSpec::partitioned_within("evaluation_session_v3", RUN_DATE, &[RUN_ID]);
 
-pub const EVALUATION_TRANSITION_V1: DatasetSpec<layers::Gold> =
-    DatasetSpec::partitioned_within("evaluation_transition_v1", RUN_DATE, &[RUN_ID]);
-
-pub const EVALUATION_OUTCOME_V2: DatasetSpec<layers::Gold> =
-    DatasetSpec::partitioned_within("evaluation_outcome_v2", RUN_DATE, &[RUN_ID]);
-
 pub const EVALUATION_OUTCOME_V3: DatasetSpec<layers::Gold> =
     DatasetSpec::partitioned_within("evaluation_outcome_v3", RUN_DATE, &[RUN_ID]);
 
@@ -33,7 +27,7 @@ pub const EVALUATION_SPLIT_V1: DatasetSpec<layers::Gold> =
     DatasetSpec::partitioned_within("evaluation_split_v1", RUN_DATE, &[RUN_ID]);
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct EvaluationTransitionRowV1 {
+pub struct EvaluationTransitionRow {
     pub session_id: SessionId,
     pub crossing_compact_id: CrossingCompactId,
     #[serde(with = "chrono::serde::ts_milliseconds")]
@@ -42,7 +36,7 @@ pub struct EvaluationTransitionRowV1 {
     pub to: StateKind,
 }
 
-impl Row for EvaluationTransitionRowV1 {
+impl Row for EvaluationTransitionRow {
     const INSTANTS: &'static [&'static str] = &["at"];
 
     fn example() -> Self {
@@ -54,11 +48,6 @@ impl Row for EvaluationTransitionRowV1 {
             to: StateKind::OutOfReach,
         }
     }
-}
-
-impl DatasetRow for EvaluationTransitionRowV1 {
-    type Layer = layers::Gold;
-    const DATASET: DatasetSpec<Self::Layer> = EVALUATION_TRANSITION_V1;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -80,7 +69,7 @@ pub enum NotificationClass {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct EvaluationOutcomeRowV2 {
+pub struct EvaluationOutcomeRow {
     pub session_id: SessionId,
     pub crossing_compact_id: CrossingCompactId,
     pub outcome: OutcomeKind,
@@ -94,7 +83,7 @@ pub struct EvaluationOutcomeRowV2 {
     pub score: Option<f64>,
 }
 
-impl Row for EvaluationOutcomeRowV2 {
+impl Row for EvaluationOutcomeRow {
     const INSTANTS: &'static [&'static str] = &["notified_at", "crossed_at"];
     const DURATIONS: &'static [&'static str] = &["lead"];
 
@@ -110,11 +99,6 @@ impl Row for EvaluationOutcomeRowV2 {
             score: Some(1.0),
         }
     }
-}
-
-impl DatasetRow for EvaluationOutcomeRowV2 {
-    type Layer = layers::Gold;
-    const DATASET: DatasetSpec<Self::Layer> = EVALUATION_OUTCOME_V2;
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
