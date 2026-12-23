@@ -268,7 +268,7 @@ distinct shapes take 68 MB in one geometry column, which the writer holds until 
 - [x] Point the durations bullet of `medallion.md`'s column conventions at the views.
 - [x] Review the branch with `/simplify`, from four angles: reuse, simplification, efficiency, and
       altitude. The efficiency review found nothing.
-- [ ] Apply the review's findings:
+- [x] Apply the review's findings:
   - [x] In `duckdb.rs`, build a view's directories through `Root::rows_of` and
         `Dataset::partition`, in place of joining the layer, the name, and the `country=` segment
         by hand.
@@ -283,10 +283,10 @@ distinct shapes take 68 MB in one geometry column, which the writer holds until 
         arm, rather than matching on the geometry twice. Inline `checked_in`.
   - [x] In `check_instants_of`, in `medallion-model`'s `lib.rs`, name an in-memory row through
         `std::any::type_name`, in place of a string literal.
-  - [ ] Decide whether one registry of row types replaces the five lists kept by hand: `ALL`, the
-        declaration test, the instants check, and the views and examples in `views.rs`. The repo's
-        Rust rules admit a macro only where a function cannot do the job and the duplication costs
-        much. Three of the lists are checked against `ALL`.
+  - [-] Decide whether one registry of row types replaces the five lists kept by hand: `ALL`, the
+        declaration test, the instants check, and the views and examples in `views.rs`. The lists
+        stay. Three are checked against `ALL`, and the repo's Rust rules admit a macro only where
+        the duplication costs much.
   - [-] Write the geometry examples through `write_lat_lon_rows` and
         `write_lat_lon_rows_by_country`. Each call replaces the whole dataset, so a second
         country's write deletes the first's. One call holding both countries breaks the uniqueness
