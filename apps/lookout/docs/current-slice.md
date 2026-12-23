@@ -279,7 +279,7 @@ distinct shapes take 68 MB in one geometry column, which the writer holds until 
         value by key name.
   - [x] In `views.rs`, take the two points from `domain::places`, with `domain`'s `fixtures`
         feature in `medallion-model`'s dev-dependencies.
-  - [ ] In `views.rs`, assert the cross-country view's geometry inside the `LatLonAndProjected`
+  - [x] In `views.rs`, assert the cross-country view's geometry inside the `LatLonAndProjected`
         arm, rather than matching on the geometry twice. Inline `checked_in`.
   - [ ] In `check_instants_of`, in `medallion-model`'s `lib.rs`, name an in-memory row through
         `std::any::type_name`, in place of a string literal.

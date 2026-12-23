@@ -1,6 +1,6 @@
 #![cfg(test)]
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use chrono::{DateTime, NaiveDate};
 use domain::places::{BERLIN, EDINBURGH};
@@ -78,10 +78,6 @@ fn views_sql(root: &Path) -> String {
         .join("\n")
 }
 
-fn checked_in() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../views.sql")
-}
-
 #[test]
 fn every_dataset_outside_landing_has_a_view() {
     let mut viewed: Vec<&str> = views(Path::new("data/medallion"))
@@ -102,7 +98,7 @@ fn every_dataset_outside_landing_has_a_view() {
 #[test]
 fn the_checked_in_views_are_those_the_row_types_generate() {
     let generated = views_sql(Path::new("data/medallion"));
-    let path = checked_in();
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../views.sql");
     let held = std::fs::read_to_string(&path).unwrap_or_default();
 
     if held != generated {
@@ -249,46 +245,45 @@ async fn every_view_reads_each_duration_as_an_interval_and_each_geometry_in_its_
 
     for views in views(tmp.path()) {
         let dataset = views.dataset;
-        let country_views = match views.geometry {
+        let country_views: Vec<String> = match views.geometry {
             Geometry::Absent => vec![],
-            Geometry::LatLonAndProjected => vec![
-                (format!("{dataset}_de"), 25832),
-                (format!("{dataset}_gb"), 25830),
-            ],
+            Geometry::LatLonAndProjected => {
+                assert_eq!(
+                    type_of(&connection, dataset, "geometry"),
+                    "GEOMETRY('OGC:CRS84')",
+                    "{dataset}"
+                );
+                assert!(
+                    !columns_of(&connection, dataset).contains(&"geometry_projected".to_string()),
+                    "{dataset} reads a projected geometry across countries"
+                );
+                let country_views = [
+                    (format!("{dataset}_de"), 25832),
+                    (format!("{dataset}_gb"), 25830),
+                ];
+                for (view, code) in &country_views {
+                    assert_eq!(
+                        type_of(&connection, view, "geometry"),
+                        "GEOMETRY('OGC:CRS84')",
+                        "{view}"
+                    );
+                    assert_eq!(
+                        epsg_of(&type_of(&connection, view, "geometry_projected")),
+                        serde_json::json!({"authority": "EPSG", "code": code}),
+                        "{view}"
+                    );
+                }
+                country_views.map(|(view, _)| view).to_vec()
+            }
         };
-        for view in
-            std::iter::once(dataset).chain(country_views.iter().map(|(view, _)| view.as_str()))
-        {
+        for view in std::iter::once(dataset.to_string()).chain(country_views) {
             for duration in views.durations {
                 assert_eq!(
-                    type_of(&connection, view, duration),
+                    type_of(&connection, &view, duration),
                     "INTERVAL",
                     "{view}.{duration}"
                 );
             }
-        }
-        if views.geometry == Geometry::LatLonAndProjected {
-            assert_eq!(
-                type_of(&connection, dataset, "geometry"),
-                "GEOMETRY('OGC:CRS84')",
-                "{dataset}"
-            );
-            assert!(
-                !columns_of(&connection, dataset).contains(&"geometry_projected".to_string()),
-                "{dataset} reads a projected geometry across countries"
-            );
-        }
-        for (view, code) in &country_views {
-            assert_eq!(
-                type_of(&connection, view, "geometry"),
-                "GEOMETRY('OGC:CRS84')",
-                "{view}"
-            );
-            assert_eq!(
-                epsg_of(&type_of(&connection, view, "geometry_projected")),
-                serde_json::json!({"authority": "EPSG", "code": code}),
-                "{view}"
-            );
         }
     }
 }
