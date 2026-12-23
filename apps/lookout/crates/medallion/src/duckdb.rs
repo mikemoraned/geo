@@ -124,7 +124,7 @@ mod tests {
     use super::*;
     use crate::dataset::DatasetSpec;
     use crate::layer::layers;
-    use crate::rows::{Geometry, Row};
+    use crate::rows::Row;
 
     #[derive(Serialize, Deserialize)]
     struct ManifestRow {

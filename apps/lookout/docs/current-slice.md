@@ -274,7 +274,7 @@ distinct shapes take 68 MB in one geometry column, which the writer holds until 
         by hand.
   - [x] In `duckdb.rs`, build the `EXCLUDE` and `REPLACE` clauses through one helper. Have each
         view's `match` return its finished column lists, rather than concatenating vectors.
-  - [ ] Drop the second import of `Geometry` from the test module of `duckdb.rs`.
+  - [x] Drop the second import of `Geometry` from the test module of `duckdb.rs`.
   - [ ] In `views.rs`, write gold's examples with `write_run`, in place of choosing a partition
         value by key name.
   - [ ] In `views.rs`, take the two points from `domain::places`, with `domain`'s `fixtures`
