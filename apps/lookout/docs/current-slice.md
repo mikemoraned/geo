@@ -277,7 +277,7 @@ distinct shapes take 68 MB in one geometry column, which the writer holds until 
   - [x] Drop the second import of `Geometry` from the test module of `duckdb.rs`.
   - [x] In `views.rs`, write gold's examples with `write_run`, in place of choosing a partition
         value by key name.
-  - [ ] In `views.rs`, take the two points from `domain::places`, with `domain`'s `fixtures`
+  - [x] In `views.rs`, take the two points from `domain::places`, with `domain`'s `fixtures`
         feature in `medallion-model`'s dev-dependencies.
   - [ ] In `views.rs`, assert the cross-country view's geometry inside the `LatLonAndProjected`
         arm, rather than matching on the geometry twice. Inline `checked_in`.

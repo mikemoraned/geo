@@ -21,6 +21,7 @@ url = "2"
 uuid = { workspace = true }
 
 [dev-dependencies]
+domain = { workspace = true, features = ["fixtures"] }
 duckdb = { workspace = true }
 proptest = { workspace = true }
 insta = { version = "1", features = ["yaml"] }

@@ -3,6 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, NaiveDate};
+use domain::places::{BERLIN, EDINBURGH};
 use geo_types::Point;
 use medallion::{
     COUNTRY, Country, DatasetRow, Geometry, Layer, Projector, Root, RunId, duckdb_country_view,
@@ -116,18 +117,10 @@ fn the_checked_in_views_are_those_the_row_types_generate() {
 const DAY: &str = "2026-11-06";
 const RUN: &str = "00000000-0000-0000-0000-000000000001";
 
-fn berlin() -> Point<f64> {
-    Point::new(13.405, 52.52)
-}
-
-fn edinburgh() -> Point<f64> {
-    Point::new(-3.189, 55.953)
-}
-
 fn point_in(country: Country) -> Point<f64> {
     match country {
-        Country::Germany => berlin(),
-        Country::UnitedKingdom => edinburgh(),
+        Country::Germany => BERLIN,
+        Country::UnitedKingdom => EDINBURGH,
     }
 }
 
