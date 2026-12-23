@@ -16,8 +16,8 @@ use crate::{
     MotisPollRowV3, MotisPolylineRowV2, MotisSegmentRowV4, MotisSourceId, MotisSourceRowV5,
     MotisVersion, NotificationClass, OVERTURE_EXTRACT, OutcomeKind, OverlapKind, OvertureRelease,
     PredictorName, RailMode, RawSampleRow, SessionCrossingRowV3, SessionRowV3, SessionSampleRowV3,
-    TrainSegmentRowV4, TrainSessionCrossingRowV1, TrainSessionRowV4,
-    TrainSessionSampleRowV3, WaterCrossingRowV2,
+    TrainSegmentRowV4, TrainSessionCrossingRowV1, TrainSessionRowV4, TrainSessionSampleRowV3,
+    WaterCrossingRowV2,
 };
 
 const EXTENSION_NAME: &str = "ARROW:extension:name";

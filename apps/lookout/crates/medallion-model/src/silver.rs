@@ -3,9 +3,8 @@ use medallion::{RowError, SilverTarget};
 use crate::{
     SESSION_CROSSING_V3, SESSION_SAMPLE_V3, SESSION_V3, SessionCrossingRowV3, SessionRowV3,
     SessionSampleRowV3, TRAIN_SEGMENT_V4, TRAIN_SESSION_CROSSING_V1, TRAIN_SESSION_SAMPLE_V3,
-    TRAIN_SESSION_V4, TrainSegmentRowV4, TrainSessionCrossingRowV1,
-    TrainSessionRowV4, TrainSessionSampleRowV3, WATER_CROSSING_V2,
-    WaterCrossingRowV2,
+    TRAIN_SESSION_V4, TrainSegmentRowV4, TrainSessionCrossingRowV1, TrainSessionRowV4,
+    TrainSessionSampleRowV3, WATER_CROSSING_V2, WaterCrossingRowV2,
 };
 
 #[derive(Debug, thiserror::Error)]
