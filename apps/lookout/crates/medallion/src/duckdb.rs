@@ -1,7 +1,8 @@
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use crate::country::{COUNTRY, Country};
 use crate::geo::{GEOMETRY, PROJECTED_GEOMETRY};
+use crate::path::Root;
 use crate::rows::{DatasetRow, Geometry};
 
 pub fn duckdb_view<T: DatasetRow>(root: &Path) -> String {
@@ -13,23 +14,33 @@ pub fn duckdb_view<T: DatasetRow>(root: &Path) -> String {
         T::DATASET.name,
         &excluded,
         &[lat_lon, durations::<T>()].concat(),
-        &dataset_dir::<T>(root),
+        &Root::new(root).rows_of::<T>().dir(),
     )
 }
 
 pub fn duckdb_country_view<T: DatasetRow>(root: &Path, country: Country) -> Option<String> {
     match T::GEOMETRY {
         Geometry::Absent => None,
-        Geometry::LatLonAndProjected => Some(view(
-            &format!("{}_{}", T::DATASET.name, country.code().to_lowercase()),
-            &[],
-            &[
-                vec![lat_lon_crs(), projected_crs(country)],
-                durations::<T>(),
-            ]
-            .concat(),
-            &dataset_dir::<T>(root).join(format!("{COUNTRY}={}", country.code())),
-        )),
+        Geometry::LatLonAndProjected => {
+            #[expect(
+                clippy::unwrap_used,
+                reason = "a country's code is a valid partition value"
+            )]
+            let of_country = Root::new(root)
+                .rows_of::<T>()
+                .partition(COUNTRY, country)
+                .unwrap();
+            Some(view(
+                &format!("{}_{}", T::DATASET.name, country.code().to_lowercase()),
+                &[],
+                &[
+                    vec![lat_lon_crs(), projected_crs(country)],
+                    durations::<T>(),
+                ]
+                .concat(),
+                &of_country.dir(),
+            ))
+        }
     }
 }
 
@@ -67,10 +78,6 @@ fn view(name: &str, excluded: &[String], replaced: &[String], dir: &Path) -> Str
             .to_string()
             .replace('\'', "''"),
     )
-}
-
-fn dataset_dir<T: DatasetRow>(root: &Path) -> PathBuf {
-    root.join(T::DATASET.layer().as_str()).join(T::DATASET.name)
 }
 
 fn lat_lon_crs() -> String {

@@ -269,7 +269,7 @@ distinct shapes take 68 MB in one geometry column, which the writer holds until 
 - [x] Review the branch with `/simplify`, from four angles: reuse, simplification, efficiency, and
       altitude. The efficiency review found nothing.
 - [ ] Apply the review's findings:
-  - [ ] In `duckdb.rs`, build a view's directories through `Root::rows_of` and
+  - [x] In `duckdb.rs`, build a view's directories through `Root::rows_of` and
         `Dataset::partition`, in place of joining the layer, the name, and the `country=` segment
         by hand.
   - [ ] In `duckdb.rs`, build the `EXCLUDE` and `REPLACE` clauses through one helper. Have each
