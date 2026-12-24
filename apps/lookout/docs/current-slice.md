@@ -165,6 +165,11 @@ Decisions taken before starting, as each changes what gets built. Confirmed on 2
 - On 24 December 2026, `/claude-dev-push` looked for the last `Squashed '.claude/shared/' changes`
   commit, a message only a pull writes. A first add writes `Squashed '.claude/shared/' content`, so
   the push after an add found no starting point. The skill now matches both.
+- On 24 December 2026, the next `/claude-dev-push` showed that matching on the squash message
+  could not work. `git log -- .claude/shared` omits a pull's squash, because history
+  simplification drops a merge that leaves `.claude/shared/` unchanged. Counting from the squash
+  would also list commits that claude-dev already holds. The skill now lists the commits that a
+  split holds and claude-dev's `main` lacks.
 
 ### Tasks
 
