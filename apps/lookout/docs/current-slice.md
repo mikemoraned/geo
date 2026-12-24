@@ -288,9 +288,11 @@ recipe in each project, rather than as a test inside lookout's workspace.
 - [ ] Create `mikemoraned/doclinks` on GitHub, after the user confirms
   - [ ] Clone it to `~/Code/mine/doclinks`, and add that path to `claude-dev-migrate`'s
     `--add-dirs`
-  - [ ] On a copy of geo, run `git filter-repo` keeping `tools/doclinks` and
+  - [x] On a copy of geo, run `git filter-repo` keeping `tools/doclinks` and
     `apps/lookout/crates/doclinks`, renamed to the repo root, and push it as doclinks' `main`.
     `git subtree split` would drop the history from before the move
+  - [ ] In doclinks, rewrite the README's "Running it" for a `cargo install --git` install, and port
+    prose-gate's `test`, `outdated`, `audit` and `audit-update` recipes
   - [ ] Check that `cargo install --git https://github.com/mikemoraned/doclinks` puts `doclinks` on
     `PATH`, outside the sandbox
   - [ ] Add the `cargo install --git` line to geo's `just prerequisites`, and change
