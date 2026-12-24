@@ -247,7 +247,7 @@ Run from a `just claude-dev-migrate` session, in `~/Code/mine/prose-gate`.
 
 - [x] Run `git subtree add --prefix=.claude/shared` from claude-dev by hand, and commit the links
 - [x] Write prose-gate's `CLAUDE.md`, indexing the shared notes
-- [ ] Wire the `prose-gate` Stop hook into a new `.claude/settings.json`
+- [x] Wire the `prose-gate` Stop hook into a new `.claude/settings.json`
 - [ ] Add `cargo install --path .` to prose-gate's `just prerequisites`, so its hook runs the
   checkout's own build
 - [ ] Survey prose-gate's code against each shared rule, and list the changes as subtasks here
