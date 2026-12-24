@@ -27,7 +27,8 @@ At the end:
 - geo, prose-gate, bobby, fosdem and doclinks all run `doclinks` over their own docs. The four with
   a copy of claude-dev also run it over `.claude/shared/`.
 - bobby's slice docs use milestones, and fosdem's plans move from `todos/` into slice docs.
-- The code of prose-gate, bobby and fosdem follows every shared rule.
+- prose-gate's code follows every shared rule, and bobby and fosdem each hold that work in their
+  own slice docs.
 
 Claude Code comes first; other agents are secondary.
 
@@ -338,12 +339,15 @@ Run from a `just claude-dev-migrate` session, in `~/Code/mine/fosdem_worktrees/f
   which `/complete-slice` appends to. lookout's history became `completed-slices-v1-mvp.md`
 - [x] Start `docs/current-slice.md` and `docs/next-slices.md`. The 2024 clustering items moved
   to neither, since the connections view they served was removed in 2026
-- [ ] Find each mention of `todos/` and repoint it at the slice docs, then delete `todos/`, only
+- [x] Find each mention of `todos/` and repoint it at the slice docs, then delete `todos/`, only
   after its content sits in the slice docs. The site's front page links to `todos/` on GitHub,
   from `webapp/templates/index.html`
-- [ ] Survey fosdem's code against each shared rule, and list the changes as subtasks here
-- [ ] Make the surveyed changes, only after the survey lands
-- [ ] Run fosdem's tests and `cargo clippy`
+- [-] Survey fosdem's code against each shared rule, and list the changes as subtasks here. Moved
+  to fosdem's current slice, for a session in fosdem to carry out
+- [-] Make the surveyed changes, only after the survey lands. Moved to fosdem's current slice
+- [-] Run fosdem's tests and `cargo clippy`. Moved to fosdem's current slice
+- [x] Add the survey, its changes, and the test and clippy run to fosdem's current slice, as a task
+  group of their own
 
 #### bobby on claude-dev
 
@@ -356,10 +360,13 @@ Run from a `just claude-dev-migrate` session, in `~/Code/mine/bobby_worktrees/cl
   only bobby's own rules in it
 - [ ] Wire the `prose-gate` Stop hook into bobby's `.claude/settings.json`
 - [ ] Index the shared notes in bobby's `CLAUDE.md`, and drop what they now cover
-- [ ] Group the eight slices in `docs/next-slices.md` under milestones the user chooses
-- [ ] Survey bobby's code against each shared rule, and list the changes as subtasks here
-- [ ] Make the surveyed changes, only after the survey lands
-- [ ] Run bobby's `just test` and `cargo clippy`
+- [ ] Group the nine slices in `docs/next-slices.md` under milestones the user chooses
+- [-] Survey bobby's code against each shared rule, and list the changes as subtasks here. Moved
+  to a slice of its own in bobby, for a session in bobby to decompose and carry out
+- [-] Make the surveyed changes, only after the survey lands. Moved to bobby's new slice
+- [-] Run bobby's `just test` and `cargo clippy`. Moved to bobby's new slice
+- [x] Add a slice to bobby's `docs/next-slices.md` whose Target covers the survey, its changes, and
+  the test and clippy run
 
 #### Wrap-up
 
