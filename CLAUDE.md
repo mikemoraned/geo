@@ -25,25 +25,26 @@ itself — the hardware, an upstream API, a data format, the shape of the pipeli
 an app's `docs/`, written for anyone working on the code rather than for Claude. Notes are
 for working practice and for the limits of this environment. Current notes:
 
-- [`.claude/memory/python-conventions.md`](.claude/memory/python-conventions.md) — keep
-  Python minimal, in a uv project dir, no low-level fiddliness, and polars rather than pandas
-- [`.claude/memory/docs-style.md`](.claude/memory/docs-style.md) — reference docs are
-  written abstractly (no component names in rules) and in dry language, a README change cites
+- [`.claude/shared/memory/python-conventions.md`](.claude/shared/memory/python-conventions.md) —
+  keep Python minimal, in a uv project dir, no low-level fiddliness, and polars rather than pandas
+- [`.claude/shared/memory/docs-style.md`](.claude/shared/memory/docs-style.md) — reference docs
+  are written abstractly (no component names in rules) and in dry language, a README change cites
   the sources behind it, another project is linked at its first mention, and an interface is a
   trait, not a port
-- [`.claude/memory/test-expectations.md`](.claude/memory/test-expectations.md) — a test writes
-  its expected values as literals, never through the code's own constants or helpers, so a
-  mutated constant or a renamed key fails it, and names a literal that stands for something,
-  such as a box corner, in a test-local `const`, and writes a geometry from named
-  coordinates rather than embedding its bytes
-- [`.claude/memory/open-source-dependencies.md`](.claude/memory/open-source-dependencies.md) —
-  prefer community-governed open-source libraries and formats, such as MapLibre's, over a vendor's
+- [`.claude/shared/memory/test-expectations.md`](.claude/shared/memory/test-expectations.md) — a
+  test writes its expected values as literals, never through the code's own constants or helpers,
+  so a mutated constant or a renamed key fails it, and names a literal that stands for something,
+  such as a box corner, in a test-local `const`, and writes a geometry from named coordinates
+  rather than embedding its bytes
+- [`.claude/shared/memory/open-source-dependencies.md`](.claude/shared/memory/open-source-dependencies.md)
+  — prefer community-governed open-source libraries and formats, such as MapLibre's, over a
+  vendor's
 - [`.claude/memory/testing-limits.md`](.claude/memory/testing-limits.md) — Docker tests
   don't run in the sandbox, so binaries need running directly
 - [`.claude/memory/illustrating-notebooks.md`](.claude/memory/illustrating-notebooks.md) — a
   notebook for a post only reads what the store holds, never runs or derives anything new, and
   its text names what each figure draws without stating findings
-- [`.claude/memory/working-with-claude.md`](.claude/memory/working-with-claude.md) —
+- [`.claude/shared/memory/working-with-claude.md`](.claude/shared/memory/working-with-claude.md) —
   committing only on explicit instruction, staging only the files the work changed, recording each
   step as a tree until it is committed, keeping a slice's decomposition to a plan the user can
   check, keeping formatting out of feature commits, tracing a repeat to its source before
@@ -116,7 +117,7 @@ Each app's slice docs:
 - `docs/next-slices.md` — upcoming slices, grouped by milestone
 - `docs/completed-slices.md` — append-only history of completed slices
 
-The three slice skills and the `.claude/rules/slices.md` rule are shared at the repo root
+The three slice skills and the `.claude/shared/rules/slices.md` rule are shared at the repo root
 and reused across apps.
 
 ### Test-Driven Development
@@ -147,7 +148,7 @@ When doing TDD, always keep the code compiling at every step:
     sentence-length caps, condition before command, procedural and descriptive passages kept
     apart, and no hedging (`should`, `may`, `simply`, `just`).
   - Reference docs additionally follow
-    [`.claude/memory/docs-style.md`](.claude/memory/docs-style.md).
+    [`.claude/shared/memory/docs-style.md`](.claude/shared/memory/docs-style.md).
   - Three deliberate departures. **British spelling** throughout (`visualise`, `colour`,
     `metres`) and **`data` as a singular mass noun** ("data is stored") override the 1918
     source. **Permission-sense `may`** ("a projected column may additionally be
@@ -155,10 +156,10 @@ When doing TDD, always keep the code compiling at every step:
     rather than softening a claim; possibility-sense `may` still becomes `can`. Everything
     else in both skills applies, including the serial comma.
 - **Write no comment by default** — see
-  [`.claude/rules/does-it-bring-joy.md`](.claude/rules/does-it-bring-joy.md), which covers Rust,
-  Python, JavaScript and `Justfile`s. Naming and structure carry what a comment would have said; a convention goes in a
-  README, and a durable fact about the system goes in the app's `docs/`. A comment survives
-  only where you can justify that one.
+  [`.claude/shared/rules/does-it-bring-joy.md`](.claude/shared/rules/does-it-bring-joy.md), which
+  covers Rust, Python, JavaScript and `Justfile`s. Naming and structure carry what a comment would
+  have said; a convention goes in a README, and a durable fact about the system goes in the app's
+  `docs/`. A comment survives only where you can justify that one.
 - **Prefer existing libraries; don't hand-roll — especially in notebook cells.** Reach for a
   well-known library (numpy, scipy, scikit-learn, networkx, shapely/geopandas, matplotlib,
   lonboard's `colormap` helpers, …) instead of writing a bespoke algorithm: graph

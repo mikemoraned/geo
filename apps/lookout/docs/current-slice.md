@@ -184,7 +184,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed on 2
   `decompose-slice` to `docs-style.md`, and `rust.md` to `does-it-bring-joy.md`. Those moved
   together and still resolve. The broken links were into the moved files: `working-on-geo.md` and
   `testing-limits.md` to `working-with-claude.md`, and `lookout-rust.md` to `rust.md`
-- [ ] Point `CLAUDE.md`'s note index and its `does-it-bring-joy.md` link at the new paths, and
+- [x] Point `CLAUDE.md`'s note index and its `does-it-bring-joy.md` link at the new paths, and
   rename `technical-writing:technical-writing` there. The rename landed with the plugin's removal,
   along with `does-it-bring-joy.md`'s, so the instructions never named a missing skill
 - [ ] Write the `claude-dev-pull` and `claude-dev-push` skills in `.claude/shared/skills/`
