@@ -93,9 +93,9 @@ Decisions taken before starting, as each changes what gets built. Confirmed on 2
 #### Consequences elsewhere
 
 - geo's sandbox cannot read bobby or fosdem. A `just claude-dev-migrate` session started from geo
-  gets read/write access to `~/Code/mine/bobby_worktrees/claude-dev-migrate/`, so the whole slice
-  runs from geo. It gave up the checkouts of prose-gate, claude-dev, doclinks and fosdem once no
-  open task needed them. claude-dev is reached through its GitHub URL alone.
+  got read/write access to each checkout the slice changed, so the whole slice ran from geo. Each
+  checkout left the recipe once no open task needed it, and the recipe went with the last, bobby's.
+  claude-dev is reached through its GitHub URL alone.
 - geo's Stop hook in `.claude/settings.json`, `just prerequisites`, and `CLAUDE.md` name the
   binary's path under `tools/prose-gate`, and change once it leaves.
 
@@ -364,7 +364,9 @@ Run from a `just claude-dev-migrate` session, in `~/Code/mine/bobby_worktrees/cl
   the file went
 - [x] Wire the `prose-gate` Stop hook into bobby's `.claude/settings.json`
 - [x] Index the shared notes in bobby's `CLAUDE.md`, and drop what they now cover
-- [ ] Group the nine slices in `docs/next-slices.md` under milestones the user chooses
+- [x] Group the nine slices in `docs/next-slices.md` under milestones the user chooses. Five went
+  under V2, a better feed, and four wait in Unassigned. The slice finished after 1.0 went into
+  `completed-slices-v2.md`
 - [-] Survey bobby's code against each shared rule, and list the changes as subtasks here. Moved
   to a slice of its own in bobby, for a session in bobby to decompose and carry out
 - [-] Make the surveyed changes, only after the survey lands. Moved to bobby's new slice
