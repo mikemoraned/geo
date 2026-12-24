@@ -94,8 +94,8 @@ Decisions taken before starting, as each changes what gets built. Confirmed on 2
 
 - geo's sandbox cannot read bobby or fosdem. A `just claude-dev-migrate` session started from geo
   got read/write access to each checkout the slice changed, so the whole slice ran from geo. Each
-  checkout left the recipe once no open task needed it. The recipe now grants only bobby's
-  checkout and `~/.claude/projects/`, for moving what Claude keeps outside the repos into them.
+  checkout left the recipe once no open task needed it. The recipe went once the memory outside
+  the repos had moved into them, which last needed bobby's checkout and `~/.claude/projects/`.
   claude-dev is reached through its GitHub URL alone.
 - geo's Stop hook in `.claude/settings.json`, `just prerequisites`, and `CLAUDE.md` name the
   binary's path under `tools/prose-gate`, and change once it leaves.
@@ -400,11 +400,11 @@ diff and shared with every clone.
 - [x] Drop the `technical-writing` marketplace from the user-level `~/.claude/settings.json`, since
   claude-dev vendors the skill. Decide whether its two enabled plugins, `rust-analyzer-lsp` and
   `marimo-pair`, move into the settings of the projects that use them. Both stay user-level
-- [ ] Add a step to `/claude-dev-pull`: when a pull changes a note in `memory/`, compare the note
+- [x] Add a step to `/claude-dev-pull`: when a pull changes a note in `memory/`, compare the note
   with its index line in the project's `CLAUDE.md`, and propose an updated line. A pull leaves
   `CLAUDE.md` alone, so an index line otherwise goes on describing a note's old content, and
   Claude finds a note only through that line
-- [ ] Remove the `claude-dev-migrate` recipe, once this phase needs neither bobby's checkout nor
+- [x] Remove the `claude-dev-migrate` recipe, once this phase needs neither bobby's checkout nor
   `~/.claude/projects/`
 
 #### Wrap-up
