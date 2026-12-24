@@ -57,6 +57,6 @@ How docs under `docs/` (as opposed to slice docs) are written in a project.
   "with the drive mounted", rather than why Claude cannot do it.
 
 This applies to long-lived reference docs. Slice docs (`current-slice.md`,
-`next-slices.md`, `completed-slices.md`) are a record of specific work and stay concrete. The
+`next-slices.md`, `completed-slices-<milestone>.md`) are a record of specific work and stay concrete. The
 human-reader rule and the rule against a doc recording its own history hold for slice docs as
 well, and the human-reader rule for READMEs too.
