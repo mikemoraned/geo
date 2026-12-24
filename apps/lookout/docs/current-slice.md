@@ -72,6 +72,10 @@ Decisions taken before starting, as each changes what gets built. Confirmed on 2
 - **geo's shared files move under `.claude/shared/` before the extraction**, so the one
   `git filter-repo` pass reads their final layout. The pass follows each file back through its
   earlier paths.
+- **Every project takes claude-dev with `git subtree --squash`**, confirmed on 24 December 2026.
+  Each add or pull lands as one squashed commit and a merge. Full history would put each shared
+  file's history into geo twice, its own and the copy `git filter-repo` rewrote, and would bring
+  geo's history into every other project. `git subtree push` works either way.
 
 #### Consequences elsewhere
 
@@ -106,8 +110,6 @@ Decisions taken before starting, as each changes what gets built. Confirmed on 2
 - Whether `CLAUDE.md`'s general sections move to a shared note. Prose, Test-Driven Development,
   Committing, and Conventions / Style hold in any project, but each would then reach Claude through
   an index link rather than `CLAUDE.md` itself.
-- Whether geo's `git subtree add` uses `--squash`. Without it, geo holds each shared file's
-  history twice: its own, and the copy `git filter-repo` rewrote.
 - What becomes of fosdem's 2027 plans and the unticked items of earlier years. A completed-slices
   doc holds only finished work, so these can go to `docs/next-slices.md` instead.
 - Which milestones bobby's eight slices fall under. The user chooses them in bobby's session.
@@ -187,7 +189,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed on 2
 - [x] Point `CLAUDE.md`'s note index and its `does-it-bring-joy.md` link at the new paths, and
   rename `technical-writing:technical-writing` there. The rename landed with the plugin's removal,
   along with `does-it-bring-joy.md`'s, so the instructions never named a missing skill
-- [ ] Write the `claude-dev-pull` and `claude-dev-push` skills in `.claude/shared/skills/`
+- [x] Write the `claude-dev-pull` and `claude-dev-push` skills in `.claude/shared/skills/`
 - [ ] Write `.claude/shared/README.md`: what claude-dev holds, the links a project commits, and the
   first `git subtree add` by hand
 
@@ -197,8 +199,8 @@ Decisions taken before starting, as each changes what gets built. Confirmed on 2
 - [ ] On a copy of geo, run `git filter-repo` keeping `.claude/shared/` and each moved file's
   earlier paths, renamed to the repo root, and push it as claude-dev's `main`
 - [ ] Check that `git log --follow rules/rust.md` in claude-dev reaches geo's first commit of it
-- [ ] In geo, replace `.claude/shared/` with a `git subtree add` from claude-dev, in one commit.
-  Whether to pass `--squash` waits on its open question
+- [ ] In geo, replace `.claude/shared/` with a `git subtree add` from claude-dev, in one commit,
+  with `--squash`
 - [ ] Push a one-line change with `/claude-dev-push`, and bring it into another geo worktree with
   `/claude-dev-pull`
 
