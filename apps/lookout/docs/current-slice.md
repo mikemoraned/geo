@@ -54,14 +54,14 @@ Decisions taken before starting, as each changes what gets built. The user confi
   read its estimate. The alternative widens `VelocityEstimator` inside the predictor. It leaves the
   pass detector and the screen on the raw fix, so a tick moves only the predictions.
 - **One model of GPS error, derived from our recorded sessions, serves everywhere.** The evaluation
-  draws each simulated fix's error and accuracy from it, and passes stay on the clean positions.
-  The filter turns a fix's accuracy into an error at the confidence the model measures. The
-  model's form waits on
+  gives each simulated fix an error and an accuracy from it, and takes passes from the exact
+  positions. The filter turns a fix's accuracy into `R` at the confidence level our sessions show.
+  The model's form waits on
   [2026-12-01-kalman-filter-and-gps-error.md](2026-12-01-kalman-filter-and-gps-error.md). The
   alternative takes published values, and that research found none for a phone inside a carriage.
-- **The filter takes each fix's error from the accuracy the fix reports.** The device's receiver
+- **The filter takes each fix's `R` from the accuracy the fix reports.** The device's receiver
   reports HDOP instead, so the device derives an accuracy from it. The alternative gives every fix
-  one error, from the model.
+  one `R`, from the model.
 - **The replay ticks each second between samples**, as `/live` ticks, so an alert that fires
   between fixes counts. The LightCone baseline reruns under the same replay. The alternatives
   leave continuous update unmeasured, or re-derive train sessions at a sample a second, for ten
@@ -105,10 +105,12 @@ Decisions taken before starting, as each changes what gets built. The user confi
 - **The error model's form**, once our sessions are measured: independent, Gauss–Markov, or
   resampled, with or without gaps and outliers.
 - **Constant velocity or constant acceleration.**
-- **Whether correlated error needs states of its own in the filter**, or a larger `R` suffices.
-- **The confidence a phone's accuracy holds.** The Geolocation specification gives 68%, MDN still
-  gives 95%, and Apple gives none. Measuring our sessions shows which holds.
-- **What range error the device assumes**, to turn HDOP into an accuracy.
+- **How the filter handles correlated error:** by inflating `R`, or with states of its own for the
+  drift.
+- **The confidence level of a phone's accuracy.** The Geolocation specification gives 68%, MDN
+  still gives 95%, and Apple gives none. Measuring our sessions shows which holds.
+- **The UERE the device assumes**, the error in each satellite's range, to turn HDOP into an
+  accuracy.
 - **How long the core extrapolates without a fix** before the position stops. The sweep chooses
   it.
 - **How far back the core asks for recent fixes.** It needs at least the trace's two minutes, and
@@ -184,8 +186,7 @@ Decisions taken before starting, as each changes what gets built. The user confi
 
 #### The device
 
-- [ ] Derive each fix's accuracy from its HDOP in `predictor`'s `Parser`, at the chosen range
-      error.
+- [ ] Derive each fix's accuracy from its HDOP in `predictor`'s `Parser`, at the chosen UERE.
 - [ ] Tick the core each second from the board's timer, dated from the receiver's UTC, in
       `m5plus.rs`.
 - [ ] Build for the device, and hand over a flash. Check the boot log, and a soak without a reboot.
