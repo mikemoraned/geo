@@ -254,7 +254,7 @@ Run from a `just claude-dev-migrate` session, in `~/Code/mine/prose-gate`.
   `just prerequisites` builds it
 - [x] Survey prose-gate's code against each shared rule, and list the changes as subtasks here
 - [ ] Make the surveyed changes, only after the survey lands
-  - [ ] Move `src/main.rs` to `src/bin/prose-gate.rs`, as `rust.md`'s binary layout requires
+  - [x] Move `src/main.rs` to `src/bin/prose-gate.rs`, as `rust.md`'s binary layout requires
   - [ ] Add a `rust-toolchain.toml` pinning Rust 1.100.0, with rustfmt and clippy
   - [ ] Add lookout's `[lints.clippy]` to `Cargo.toml`, and a `clippy.toml` allowing `unwrap` and
     `expect` in tests
