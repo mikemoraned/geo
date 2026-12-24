@@ -171,7 +171,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed on 2
   `python-conventions.md` with neutral ones
 - [x] Copy `SKILL.md` and `LICENSE` from rnorth/technical-writing into
   `.claude/shared/skills/technical-writing/`, and link it into `.claude/skills/`
-- [ ] Drop `enabledPlugins` from `.claude/settings.json`, and change the hook's
+- [x] Drop `enabledPlugins` from `.claude/settings.json`, and change the hook's
   `--require technical-writing:technical-writing` to `--require technical-writing`, only after the
   copy and its link land
 - [ ] `git mv` `rust.md`, `slices.md` and `does-it-bring-joy.md` into `.claude/shared/rules/`
@@ -183,7 +183,8 @@ Decisions taken before starting, as each changes what gets built. Confirmed on 2
 - [ ] Fix the relative links inside moved files: `slices.md` to `decompose-slice`,
   `decompose-slice` to `docs-style.md`, and `rust.md` to `does-it-bring-joy.md`
 - [ ] Point `CLAUDE.md`'s note index and its `does-it-bring-joy.md` link at the new paths, and
-  rename `technical-writing:technical-writing` there
+  rename `technical-writing:technical-writing` there. The rename landed with the plugin's removal,
+  along with `does-it-bring-joy.md`'s, so the instructions never named a missing skill
 - [ ] Write the `claude-dev-pull` and `claude-dev-push` skills in `.claude/shared/skills/`
 - [ ] Write `.claude/shared/README.md`: what claude-dev holds, the links a project commits, and the
   first `git subtree add` by hand

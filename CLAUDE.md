@@ -81,7 +81,7 @@ string in code that a person reads: an `allow`'s `reason`, an `expect` or `panic
 error's `#[error]` text, a log line, a CLI argument's help, and an assertion's message. The skills:
 
 - `softaworks-agent-toolkit-writing-clearly-and-concisely`
-- `technical-writing:technical-writing`
+- `technical-writing`
 
 Invoke them before the first draft, not after. Drafting from memory of the rules and then
 reviewing against them fails: the sentences are already written, and the review reads as
@@ -143,9 +143,9 @@ When doing TDD, always keep the code compiling at every step:
   - `softaworks-agent-toolkit-writing-clearly-and-concisely` carries the general principles —
     active voice, positive form, concrete language, no needless words, and none of the puffery
     it lists.
-  - `technical-writing:technical-writing` carries what technical text additionally needs — one
-    term per concept, sentence-length caps, condition before command, procedural and
-    descriptive passages kept apart, and no hedging (`should`, `may`, `simply`, `just`).
+  - `technical-writing` carries what technical text additionally needs — one term per concept,
+    sentence-length caps, condition before command, procedural and descriptive passages kept
+    apart, and no hedging (`should`, `may`, `simply`, `just`).
   - Reference docs additionally follow
     [`.claude/memory/docs-style.md`](.claude/memory/docs-style.md).
   - Three deliberate departures. **British spelling** throughout (`visualise`, `colour`,
