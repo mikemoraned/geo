@@ -162,6 +162,9 @@ Decisions taken before starting, as each changes what gets built. Confirmed on 2
   removed. It stayed unlisted for the rest of the session, though the subtree restored its files.
   Restarting the session listed it again. `/claude-dev-pull` never removes the directory, so only a
   first add from an existing copy causes this.
+- On 24 December 2026, `/claude-dev-push` looked for the last `Squashed '.claude/shared/' changes`
+  commit, a message only a pull writes. A first add writes `Squashed '.claude/shared/' content`, so
+  the push after an add found no starting point. The skill now matches both.
 
 ### Tasks
 
@@ -229,8 +232,9 @@ Decisions taken before starting, as each changes what gets built. Confirmed on 2
 - [x] Check that `git log --follow rules/rust.md` in claude-dev reaches geo's first commit of it
 - [x] In geo, replace `.claude/shared/` with a `git subtree add` from claude-dev, in one commit,
   with `--squash`
-- [ ] Push a one-line change with `/claude-dev-push`, and bring it into another geo worktree with
-  `/claude-dev-pull`
+- [x] Push a one-line change with `/claude-dev-push`, and bring it into another geo worktree with
+  `/claude-dev-pull`. No other geo worktree holds the subtree before this branch merges, so the
+  pull straight back from `/claude-dev-push` stood in for it
 
 #### prose-gate on claude-dev
 
