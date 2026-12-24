@@ -348,6 +348,7 @@ Run from a `just claude-dev-migrate` session, in `~/Code/mine/fosdem_worktrees/f
 - [-] Run fosdem's tests and `cargo clippy`. Moved to fosdem's current slice
 - [x] Add the survey, its changes, and the test and clippy run to fosdem's current slice, as a task
   group of their own
+- [x] Check that fosdem's `.claude/` holds no file that claude-dev also holds
 
 #### bobby on claude-dev
 
@@ -367,10 +368,11 @@ Run from a `just claude-dev-migrate` session, in `~/Code/mine/bobby_worktrees/cl
 - [-] Run bobby's `just test` and `cargo clippy`. Moved to bobby's new slice
 - [x] Add a slice to bobby's `docs/next-slices.md` whose Target covers the survey, its changes, and
   the test and clippy run
+- [ ] Check that bobby's `.claude/` holds no file that claude-dev also holds
 
 #### Wrap-up
 
-- [ ] Check that no project's `.claude/` holds a file that claude-dev also holds
-- [ ] In each of geo, prose-gate, bobby and fosdem, change a doc, stop without the writing skills,
-  and check that `prose-gate` blocks the stop
+- [ ] Check that neither geo's nor prose-gate's `.claude/` holds a file that claude-dev also holds
+- [ ] In each of geo and prose-gate, change a doc, stop without the writing skills, and check that
+  `prose-gate` blocks the stop
 
