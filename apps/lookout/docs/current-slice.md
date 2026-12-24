@@ -35,166 +35,161 @@ Before we apply any of these improvements in the App and Shell we need to:
 
 ### What an estimate is
 
-An estimate is where the train is, its speed and heading, and the instant those hold for. An
-estimator derives it from the fixes so far, at whatever instant it is asked for, such as a tick's.
-Everything in the core that reads a position or a velocity reads the estimate.
+An estimate is the train's position, speed, and heading at a given time. An estimator computes it
+from the fixes so far, for any time it is asked about, such as a tick's. Everything in the core that
+reads a position or a velocity reads the estimate.
 
-An estimate excludes the fix, which is the estimator's input. It excludes the speed and heading a
-receiver reports, which play no part, as today. It carries no uncertainty: a filter's covariance
-stays inside the filter. `LastMove` gives today's estimate: the latest fix, with the velocity of
-the last move, holding still between fixes.
+The fix is the estimator's input, not part of the estimate. The receiver's own speed and heading
+play no part, as today. An estimate carries no uncertainty: a filter keeps its covariance to itself.
+`LastMove` gives today's estimate: the latest fix, with the velocity of the last move, and no
+movement between fixes.
 
 ### Decisions
 
-Decisions taken before starting, as each changes what gets built. The user confirmed them on
-2026-12-01.
+The user confirmed these on 2026-12-01. Each changes what gets built.
 
-- **One estimator sits ahead of everything that reads a position or a velocity.** It takes fixes
-  and ticks. The predictor, the pass detector, the trace, the request for lines, and the view each
-  read its estimate. The alternative widens `VelocityEstimator` inside the predictor. It leaves the
-  pass detector and the screen on the raw fix, so a tick moves only the predictions.
-- **One model of GPS error, derived from our recorded sessions, serves everywhere.** The evaluation
-  gives each simulated fix an error and an accuracy from it, and takes passes from the exact
-  positions. The filter turns a fix's accuracy into `R` at the confidence level our sessions show.
-  The model's form waits on
-  [2026-12-01-kalman-filter-and-gps-error.md](2026-12-01-kalman-filter-and-gps-error.md). The
-  alternative takes published values, and that research found none for a phone inside a carriage.
-- **The filter takes each fix's `R` from the accuracy the fix reports.** The device's receiver
-  reports HDOP instead, so the device derives an accuracy from it. The alternative gives every fix
-  one `R`, from the model.
-- **The replay ticks each second between samples**, as `/live` ticks, so an alert that fires
-  between fixes counts. The LightCone baseline reruns under the same replay. The alternatives
-  leave continuous update unmeasured, or re-derive train sessions at a sample a second, for ten
-  times the work.
-- **The filter's settings come from sweeps of F0.5 over the tune split**, as LightCone's did. The
-  chosen settings then run once over the test split. The alternative tunes against the estimate's
-  own error first, which needs a binary to report it.
-- **The device ticks from its own timer, dated from the receiver's UTC**, so its panel
-  extrapolates through a lost fix, as in a tunnel. The alternative builds and flashes the device
-  with no ticks.
-- **`/live` keeps the fixes it sends in localStorage**, as the recording page keeps its outbox.
-  The core asks for the recent ones once it has crossings, since it refuses a fix before then.
-  `/kiosk` answers with none, since its journeys are not this device's. sessionStorage loses the
-  fixes to a new tab, and IndexedDB is asynchronous for no gain at this size.
+- **One estimator feeds everything that reads a position or a velocity.** It takes fixes and ticks.
+  The predictor, the pass detector, the trace, the request for lines, and the view all read its
+  estimate. Rejected: widening `VelocityEstimator` inside the predictor. That leaves the pass
+  detector and the screen on the raw fix, so a tick moves only the predictions.
+- **One GPS error model, fitted to our recorded sessions, serves everywhere.** The evaluation uses
+  it to give each simulated fix an error and an accuracy, and takes passes from the exact positions.
+  The filter turns a fix's accuracy into `R` at the confidence level our sessions show. The model's
+  form waits on
+  [2026-12-01-kalman-filter-and-gps-error.md](2026-12-01-kalman-filter-and-gps-error.md).
+  Rejected: published values. That research found none for a phone inside a carriage.
+- **The filter sets each fix's `R` from the fix's reported accuracy.** The device's receiver
+  reports HDOP instead, so the device derives an accuracy from it. Rejected: one `R` for every fix,
+  from the model.
+- **The replay ticks each second between samples**, as `/live` does, so an alert between fixes
+  counts. The LightCone baseline reruns under the same replay. Rejected: leaving continuous update
+  unmeasured, or re-deriving train sessions at one sample a second, for ten times the work.
+- **Sweeps of F0.5 over the tune split choose the filter's settings**, as they chose LightCone's.
+  The chosen settings then run once over the test split. Rejected: tuning first against the
+  estimate's own error, which needs a binary to report it.
+- **The device ticks from its own timer, timestamped from the receiver's UTC**, so its panel
+  extrapolates through a lost fix, such as in a tunnel. Rejected: a device build without ticks.
+- **`/live` keeps the fixes it sends in localStorage**, as the recording page keeps its outbox. The
+  core asks for the recent fixes once it has crossings, because it refuses a fix before then.
+  `/kiosk` answers with none, because its journeys are not this device's. Rejected: sessionStorage,
+  which a new tab cannot read, and IndexedDB, which is asynchronous for no gain at this size.
 
 #### Consequences elsewhere
 
-- **`Predict` and `DetectPasses` observe estimates rather than fixes.** The Oracle, the rerun
-  runner, the device's check of its carried crossings, and `evaluation`'s `velocities` change with
-  them.
-- **A run gains an estimator and an error model**, so `evaluation_run_v6` becomes `_v7`, and the
-  committed runs migrate to it. `still_within_metres` moves from the predictor's settings to
+- **`Predict` and `DetectPasses` observe estimates, not fixes.** The Oracle, the rerun runner, the
+  device's check of its carried crossings, and `evaluation`'s `velocities` change to match.
+- **A run records its estimator and error model**, so `evaluation_run_v6` becomes `_v7`, and the
+  committed runs migrate. `still_within_metres` moves from the predictor's settings to
   `LastMove`'s. `/choose-predictor`'s `runs.sql`, `evaluation-py`, and `architecture.md` name the
-  dataset.
+  dataset, so each changes with it.
 - **Ticks change what a replay records**, so `EVALUATION_VERSION` becomes `replay-v2`.
 
 #### Rejected / deferred
 
-- **Map-matching to the rail**, which the Straw Man calls overkill. If the filtered estimate still
-  excludes real passes, it returns.
-- **The receiver's speed and heading as measurements.** A phone often leaves them out. If `/live`'s
-  fixes turn out to carry them, they return.
+- **Map-matching to the rail**, which the Straw Man calls overkill. It returns if the filtered
+  estimate still excludes real passes.
+- **The receiver's speed and heading as measurements.** Phones often omit them. They return if
+  `/live`'s fixes carry them.
 - **The accelerometer as an input.** `/live` does not read it.
-- **Tuning against the estimate's own error.** If a sweep of whole runs is too slow, it returns.
-- **Train sessions re-derived at a sample a second.** If fixes 10 s apart understate what the
-  filter gains at `/live`'s rate, they return.
+- **Tuning against the estimate's own error.** It returns if a sweep of whole runs is too slow.
+- **Train sessions re-derived at one sample a second.** They return if fixes 10 s apart understate
+  the filter's gain at `/live`'s rate.
 
 #### Open questions
 
-- **Which crate**, once the research doc is read. It has to build and run on the M5.
-- **The error model's form**, once our sessions are measured: independent, Gauss–Markov, or
-  resampled, with or without gaps and outliers.
+- **Which crate.** It has to build and run on the M5. The research doc informs the choice.
+- **The error model's form:** independent, Gauss–Markov, or resampled, with or without gaps and
+  outliers. Measuring our sessions informs the choice.
 - **Constant velocity or constant acceleration.**
-- **How the filter handles correlated error:** by inflating `R`, or with states of its own for the
-  drift.
-- **The confidence level of a phone's accuracy.** The Geolocation specification gives 68%, MDN
-  still gives 95%, and Apple gives none. Measuring our sessions shows which holds.
-- **The UERE the device assumes**, the error in each satellite's range, to turn HDOP into an
-  accuracy.
-- **How long the core extrapolates without a fix** before the position stops. The sweep chooses
-  it.
-- **How far back the core asks for recent fixes.** It needs at least the trace's two minutes, and
-  as long as the filter takes to settle.
+- **How the filter handles correlated error:** by inflating `R`, or with extra states for the drift.
+- **The confidence level of a phone's accuracy.** The Geolocation specification says 68%, MDN still
+  says 95%, and Apple says nothing. Our sessions show which holds.
+- **The UERE the device assumes** to turn HDOP into an accuracy. The UERE is the error in each
+  satellite's range.
+- **How long the core extrapolates without a fix** before the position stops. The sweep chooses it.
+- **How far back the core asks for recent fixes.** At least the trace's two minutes, and at least as
+  long as the filter takes to settle.
 - **A second reading of the test split.** LightCone's choice read it once, and the filter's choice
-  reads it again. [evaluation.md](evaluation.md#tuning-and-testing) counts a test set that informs
+  reads it again. [evaluation.md](evaluation.md#tuning-and-testing) treats a test set that informs
   a choice as a tune set.
 
 ### Tasks
 
 #### Refactors / extensions
 
-- [ ] Pin with a test in `app.rs` what the core does with a fix stamped before its latest tick.
+- [ ] Pin with a test in `app.rs` what the core does with a fix timestamped before its latest tick.
 - [ ] If the tracker refuses its round, make such a fix reach the tracker, the trace, and the
       screen.
-- [ ] Rename `VelocityEstimator` to `Estimator`, giving an `Estimate` for an instant. `LastMove`
-      implements it as today's estimate.
+- [ ] Rename `VelocityEstimator` to `Estimator`, which gives an `Estimate` for a given time.
+      `LastMove` implements it as today's estimate.
 - [ ] Share one wiring of predictor, pass detector, and tracker between the core's `Tracking` and
       `replay_session`.
 - [ ] Move the estimator out of `CrowFlies` into that wiring, ahead of the predictor and the pass
       detector.
-- [ ] Give the predictor and the pass detector the estimate at each tick's instant, so they
-      predict between fixes.
-- [ ] Read the view's position, the trace, and the request for lines from the estimate, in
-      `app.rs`.
-- [ ] Rerun LightCone's chosen settings over the tune split, and check its summary against the
+- [ ] Give the predictor and the pass detector the estimate at each tick, so they predict between
+      fixes.
+- [ ] In `app.rs`, read the view's position, the trace, and the request for lines from the
+      estimate.
+- [ ] Rerun LightCone's chosen settings over the tune split, and compare its summary with the
       committed run's.
 
 #### An error model from our sessions
 
-- [ ] Measure in a notebook with the user, over `session_sample_v3`: each fix's distance to the
+- [ ] With the user, measure in a notebook over `session_sample_v3`: each fix's distance to the
       rail, its accuracy, and the gaps.
-- [ ] Choose the model's form, and fit its settings to those measures, once the research doc is
-      read.
-- [ ] Write the model in `evaluation`, turning a train session's samples into a phone's fixes and
+- [ ] Once the research doc is read, choose the model's form, and fit its settings to those
+      measurements.
+- [ ] Write the model in `evaluation`. It turns a train session's samples into a phone's fixes and
       accuracies, seeded per session.
 
 #### The evaluation, varying the estimator
 
 - [ ] Tick each second between samples in `replay_session`, and bump `EVALUATION_VERSION` to
       `replay-v2`.
-- [ ] Add `--estimator` and the error model's settings to `evaluate`, recorded in
+- [ ] Add `--estimator` and the error model's settings to `evaluate`, and record them in
       `evaluation_run_v7`.
-- [ ] Migrate the committed runs from `evaluation_run_v6` to `_v7` through the row types, in a
-      binary committed and then removed.
+- [ ] Migrate the committed runs from `evaluation_run_v6` to `_v7` through the row types, with a
+      binary that is committed and then removed.
 - [ ] Read `evaluation_run_v7` in `/choose-predictor`'s `runs.sql` and in `evaluation-py`.
-- [ ] Run LightCone's chosen settings over the tune split with `last_move`, with and without the
-      error model: the baselines.
+- [ ] For the baselines, run LightCone's chosen settings over the tune split with `last_move`, with
+      and without the error model.
 
 #### A Kalman estimator
 
-- [ ] Choose the crate and the motion model with the user, as soon as the research doc is read.
-- [ ] Build one `f32` filter step with the chosen crate for Xtensa, through
+- [ ] Once the research doc is read, choose the crate and the motion model with the user.
+- [ ] Build one `f32` filter step with the chosen crate for Xtensa, with
       `cargo build --release -p m5-core` in the device's directory.
 - [ ] Write `Kalman` in `predictor`, implementing `Estimator`, and give `evaluate` its settings.
 - [ ] Sweep its settings over the tune split by F0.5, against the baselines.
 - [ ] Run each estimator's chosen settings once over the test split, and report the runs with
       `/choose-predictor`.
-- [ ] Choose the apps' estimator, its settings, and the longest extrapolation, with the user.
+- [ ] With the user, choose the apps' estimator, its settings, and the longest extrapolation.
 
 #### The apps: continuous update and recent fixes
 
-- [ ] Run the chosen estimator in the core's `Tracking`, at the chosen settings.
-- [ ] Add an effect asking the shell for its fixes within a lookback, and an event answering it,
-      to `app.rs`.
+- [ ] Run the chosen estimator, at its chosen settings, in the core's `Tracking`.
+- [ ] In `app.rs`, add an effect that asks the shell for its fixes within a lookback, and an event
+      that answers it.
 - [ ] Ask once there are crossings, and only of a shell that keeps fixes, as `Shell::draws_lines`
       decides for lines.
 - [ ] Move the outbox's localStorage reads and writes out of `gated/record/app.js`, into a module
-      `live.js` can share.
+      that `live.js` can share.
 - [ ] Keep the latest fixes `live.js` sends in localStorage, and answer the core's request in
       `lookout-predictor.js`. `/kiosk` answers with none.
-- [ ] Choose the lookback, once the sweep shows how long the filter takes to settle.
+- [ ] Once the sweep shows how long the filter takes to settle, choose the lookback.
 
 #### The device
 
 - [ ] Derive each fix's accuracy from its HDOP in `predictor`'s `Parser`, at the chosen UERE.
-- [ ] Tick the core each second from the board's timer, dated from the receiver's UTC, in
+- [ ] Tick the core each second from the board's timer, timestamped from the receiver's UTC, in
       `m5plus.rs`.
-- [ ] Build for the device, and hand over a flash. Check the boot log, and a soak without a reboot.
+- [ ] Build for the device, and hand the flash to the user. Check the boot log, and a soak without
+      a reboot.
 
 #### Wrap-up
 
 - [ ] Describe the estimate and the filter in `crates/predictor/README.md`, citing their sources.
-      It replaces "The speed comes from the fixes, not the receiver".
+      This replaces "The speed comes from the fixes, not the receiver".
 - [ ] Describe the ticks and the recent fixes in `crates/platform-core/README.md` and
       `docs/web.md`.
 - [ ] Describe the error model and the replay's ticks in `docs/evaluation.md`, and the device's
