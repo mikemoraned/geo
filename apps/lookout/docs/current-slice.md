@@ -190,7 +190,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed on 2
   rename `technical-writing:technical-writing` there. The rename landed with the plugin's removal,
   along with `does-it-bring-joy.md`'s, so the instructions never named a missing skill
 - [x] Write the `claude-dev-pull` and `claude-dev-push` skills in `.claude/shared/skills/`
-- [ ] Write `.claude/shared/README.md`: what claude-dev holds, the links a project commits, and the
+- [x] Write `.claude/shared/README.md`: what claude-dev holds, the links a project commits, and the
   first `git subtree add` by hand
 
 #### claude-dev as its own repo
