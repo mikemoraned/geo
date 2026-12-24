@@ -4,7 +4,8 @@ use server::auth::Allowing;
 
 use crate::support::{Server, get, signed_in_with_code};
 
-const PLAUSIBLE: &str = r#"<script async src="https://plausible.io/js/pa-44SpBrQMn7fLhyc-Qs-xM.js"></script>"#;
+const PLAUSIBLE: &str =
+    r#"<script async src="https://plausible.io/js/pa-44SpBrQMn7fLhyc-Qs-xM.js"></script>"#;
 const ABOUT: &str = r#"<a href="https://geo.houseofmoran.io/posts/2026-11-21/">About</a>"#;
 
 #[tokio::test]

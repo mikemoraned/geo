@@ -1,4 +1,4 @@
-use medallion::{DatasetSpec, Row, layers};
+use medallion::{DatasetRow, DatasetSpec, Row, layers};
 use serde::{Deserialize, Serialize};
 
 use domain::{DeviceId, DeviceType};
@@ -23,8 +23,6 @@ pub struct RawSampleRow {
 }
 
 impl Row for RawSampleRow {
-    type Layer = layers::Bronze;
-    const DATASET: DatasetSpec<Self::Layer> = RAW_SAMPLE;
     const INSTANTS: &'static [&'static str] = &["received_at"];
 
     fn example() -> Self {
@@ -34,6 +32,11 @@ impl Row for RawSampleRow {
             json: "{}".to_string(),
         }
     }
+}
+
+impl DatasetRow for RawSampleRow {
+    type Layer = layers::Bronze;
+    const DATASET: DatasetSpec<Self::Layer> = RAW_SAMPLE;
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -49,8 +52,6 @@ pub struct GpsReadingRowV2 {
 }
 
 impl Row for GpsReadingRowV2 {
-    type Layer = layers::Bronze;
-    const DATASET: DatasetSpec<Self::Layer> = GPS_READING_V2;
     const INSTANTS: &'static [&'static str] = &["t"];
 
     fn example() -> Self {
@@ -67,6 +68,11 @@ impl Row for GpsReadingRowV2 {
     }
 }
 
+impl DatasetRow for GpsReadingRowV2 {
+    type Layer = layers::Bronze;
+    const DATASET: DatasetSpec<Self::Layer> = GPS_READING_V2;
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AccelReadingRowV2 {
     pub device_id: DeviceId,
@@ -80,8 +86,6 @@ pub struct AccelReadingRowV2 {
 }
 
 impl Row for AccelReadingRowV2 {
-    type Layer = layers::Bronze;
-    const DATASET: DatasetSpec<Self::Layer> = ACCEL_READING_V2;
     const INSTANTS: &'static [&'static str] = &["t"];
 
     fn example() -> Self {
@@ -98,6 +102,11 @@ impl Row for AccelReadingRowV2 {
     }
 }
 
+impl DatasetRow for AccelReadingRowV2 {
+    type Layer = layers::Bronze;
+    const DATASET: DatasetSpec<Self::Layer> = ACCEL_READING_V2;
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DeviceSessionRowV2 {
     pub device_id: DeviceId,
@@ -110,8 +119,6 @@ pub struct DeviceSessionRowV2 {
 }
 
 impl Row for DeviceSessionRowV2 {
-    type Layer = layers::Bronze;
-    const DATASET: DatasetSpec<Self::Layer> = DEVICE_SESSION_V2;
     const INSTANTS: &'static [&'static str] = &["t"];
 
     fn example() -> Self {
@@ -125,6 +132,11 @@ impl Row for DeviceSessionRowV2 {
             os_version: Some("example".to_string()),
         }
     }
+}
+
+impl DatasetRow for DeviceSessionRowV2 {
+    type Layer = layers::Bronze;
+    const DATASET: DatasetSpec<Self::Layer> = DEVICE_SESSION_V2;
 }
 
 #[cfg(test)]

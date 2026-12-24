@@ -7,7 +7,7 @@ use futures::StreamExt;
 
 use crate::country::Country;
 use crate::layer::Layer;
-use crate::rows::{Geometry, Row, RowError, batch, fields};
+use crate::rows::{DatasetRow, Geometry, Row, RowError, batch, fields};
 use crate::write::WriteError;
 use arrow::array::{Array, ArrayRef, BinaryArray, RecordBatch};
 use arrow::datatypes::{DataType, Field, FieldRef, Schema, SchemaRef};
@@ -72,7 +72,7 @@ pub fn geometry_fields(country: Country) -> Result<[Field; 2], GeoError> {
     ])
 }
 
-pub fn file_schema<T: Row>(country: Country) -> Result<SchemaRef, GeoError> {
+pub fn file_schema<T: DatasetRow>(country: Country) -> Result<SchemaRef, GeoError> {
     let none: &[geo_types::Point<f64>] = &[];
     let batch = match T::GEOMETRY {
         Geometry::Absent => batch::<T>(&[])?,
@@ -92,14 +92,14 @@ pub struct Projector {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ZonedGeometry<G> {
-    geography: G,
+    lat_lon: G,
     projected: G,
     country: Country,
 }
 
 impl<G> ZonedGeometry<G> {
-    pub fn geography(&self) -> &G {
-        &self.geography
+    pub fn lat_lon(&self) -> &G {
+        &self.lat_lon
     }
 
     pub fn projected(&self) -> &G {
@@ -120,11 +120,11 @@ impl Projector {
         })
     }
 
-    pub fn project<G>(&self, geography: &G) -> Result<G, GeoError>
+    pub fn project<G>(&self, lat_lon: &G) -> Result<G, GeoError>
     where
         G: geo::MapCoords<f64, f64, Output = G>,
     {
-        geography.try_map_coords(|coord| {
+        lat_lon.try_map_coords(|coord| {
             // proj4rs takes radians for a geographic system, whatever the source states.
             let mut point = (coord.x.to_radians(), coord.y.to_radians(), 0.0);
             proj4rs::transform::transform(&self.from, &self.to, &mut point)?;
@@ -132,13 +132,13 @@ impl Projector {
         })
     }
 
-    pub fn zoned<G>(&self, geography: G) -> Result<ZonedGeometry<G>, GeoError>
+    pub fn zoned<G>(&self, lat_lon: G) -> Result<ZonedGeometry<G>, GeoError>
     where
         G: geo::MapCoords<f64, f64, Output = G>,
     {
-        let projected = self.project(&geography)?;
+        let projected = self.project(&lat_lon)?;
         Ok(ZonedGeometry {
-            geography,
+            lat_lon,
             projected,
             country: self.country,
         })
@@ -315,15 +315,17 @@ mod tests {
     }
 
     impl Row for PlaceRow {
-        type Layer = layers::Silver;
-        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::partitioned("place", "seen_date");
-        const GEOMETRY: Geometry = Geometry::LatLonAndProjected;
-
         fn example() -> Self {
             PlaceRow {
                 place_id: "example".to_string(),
             }
         }
+    }
+
+    impl DatasetRow for PlaceRow {
+        type Layer = layers::Silver;
+        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::partitioned("place", "seen_date");
+        const GEOMETRY: Geometry = Geometry::LatLonAndProjected;
     }
 
     #[derive(Serialize, Deserialize)]
@@ -332,14 +334,16 @@ mod tests {
     }
 
     impl Row for NoteRow {
-        type Layer = layers::Silver;
-        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::partitioned("note", "seen_date");
-
         fn example() -> Self {
             NoteRow {
                 note: "example".to_string(),
             }
         }
+    }
+
+    impl DatasetRow for NoteRow {
+        type Layer = layers::Silver;
+        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::partitioned("note", "seen_date");
     }
 
     fn names(schema: &Schema) -> Vec<&str> {
@@ -443,7 +447,7 @@ mod tests {
 
         let zoned = projector.zoned(BERLIN).unwrap();
 
-        assert_eq!(zoned.geography(), &BERLIN);
+        assert_eq!(zoned.lat_lon(), &BERLIN);
         assert_eq!(zoned.projected(), &projector.project(&BERLIN).unwrap());
         assert_eq!(zoned.country(), Country::Germany);
     }

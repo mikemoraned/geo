@@ -35,8 +35,8 @@ cache-keys = [
 [dependency-groups]
 dev = [
     "duckdb==2.0.1",
-    "geopandas==1.1.4",
-    "pyarrow==25.0.0",
+    "geopandas==1.2.1",
+    "pyarrow==25.0.1",
     "pytest>=9",
     # DuckDB reads a tz-aware timestamp column back through pytz.
     "pytz>=2025.2",

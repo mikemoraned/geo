@@ -1,5 +1,5 @@
 use chrono::{DateTime, Utc};
-use medallion::{Dataset, DatasetSpec, Root, Row};
+use medallion::{Dataset, DatasetRow, DatasetSpec, Root};
 use medallion_model::{AccelReadingRowV2, DeviceSessionRowV2, GpsReadingRowV2, RawSampleRow};
 use shared::{AccelReading, GpsReading, Message, SessionStart, V0Message, V1Message};
 use telemetry::RawSample;
@@ -112,7 +112,7 @@ impl Archive {
         })
     }
 
-    async fn write_dataset<T: Row>(
+    async fn write_dataset<T: DatasetRow>(
         &self,
         ingested_at: DateTime<Utc>,
         rows: &[T],

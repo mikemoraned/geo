@@ -268,7 +268,7 @@ mod tests {
         store(dir, 3).await
     }
 
-    async fn written<T: medallion::Row<Layer = medallion::layers::Gold>>(
+    async fn written<T: medallion::DatasetRow<Layer = medallion::layers::Gold>>(
         root: &Root,
         run_id: &RunId,
     ) -> Vec<T> {

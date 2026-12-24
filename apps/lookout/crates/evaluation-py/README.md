@@ -49,15 +49,15 @@ Given a split, `run` also returns a table under the key `split`: the counts its 
 against the store compared. A split that fails a check raises a `ValueError`, as does a store
 that holds no Overture extract of the country.
 
-A step's table crosses as Arrow, through the PyCapsule interface. A table of transitions, outcomes,
-a summary, a skew, or a split has the columns of the gold dataset of that name,
+A step's table crosses as Arrow, through the PyCapsule interface. A table of sessions, a summary, a
+skew, or a split has the columns of the gold dataset of that name,
 [`evaluation_session_v3`](../medallion-model/README.md#evaluation_session_v3),
-[`evaluation_transition_v1`](../medallion-model/README.md#evaluation_transition_v1),
-[`evaluation_outcome_v2`](../medallion-model/README.md#evaluation_outcome_v2),
 [`evaluation_summary_v3`](../medallion-model/README.md#evaluation_summary_v3), [`evaluation_skew_v2`](../medallion-model/README.md#evaluation_skew_v2),
-or [`evaluation_split_v1`](../medallion-model/README.md#evaluation_split_v1). A table handed back to
-a step is read through those columns. A table that lacks one, or that names a session the step was
-not given, raises a `ValueError`.
+or [`evaluation_split_v1`](../medallion-model/README.md#evaluation_split_v1). A table of
+transitions has the columns `session_id`, `crossing_compact_id`, `at`, `from`, and `to`. A table of
+outcomes has `session_id`, `crossing_compact_id`, `outcome`, `notified_at`, `crossed_at`, `lead`,
+`class`, and `score`. A table handed back to a step is read through those columns. A table that
+lacks one, or that names a session the step was not given, raises a `ValueError`.
 
 Gold stores a run's transitions and outcomes in fewer bytes than those tables take, as
 [`evaluation_episode_v1`](../medallion-model/README.md#evaluation_episode_v1) and

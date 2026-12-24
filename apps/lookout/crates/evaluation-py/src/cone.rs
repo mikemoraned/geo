@@ -5,7 +5,7 @@ use domain::Span;
 use evaluation::cone::{self as stages, ConeSettings, ConeStages, Step};
 use itertools::Itertools;
 use medallion_model::TrainSessionSamplePositionV3;
-use py_common::{runtime_error, table_of_batch, value_error};
+use py_common::{rows_of, runtime_error, table_of_batch, value_error};
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 use pyo3_arrow::PyTable;
@@ -164,9 +164,7 @@ pub fn cone_stages<'py>(
     horizon: &str,
     dwelling_metres: f64,
 ) -> PyResult<Bound<'py, PyDict>> {
-    let (batches, _) = samples.into_inner();
-    let samples: Vec<TrainSessionSamplePositionV3> =
-        medallion::from_batches(&batches).map_err(value_error)?;
+    let samples = rows_of::<TrainSessionSamplePositionV3>(samples)?;
     let settings = ConeSettings {
         horizon: Span::new(horizon).map_err(value_error)?.time_delta(),
         dwelling_metres,

@@ -16,7 +16,7 @@ use crate::dataset::DatasetSpec;
 use crate::geo::{GeoError, GeoParquetFile, write_geo_batches, write_geo_stream};
 use crate::layer::{Layer, LayerKind, Replaceable, layers};
 use crate::partition::{DATE_FORMAT, Partition, PathError};
-use crate::rows::{Row, RowError, batch};
+use crate::rows::{DatasetRow, RowError, batch};
 use crate::write::{WriteError, refuse_existing, write_batches};
 
 #[derive(Debug, thiserror::Error)]
@@ -148,7 +148,7 @@ impl Root {
         }
     }
 
-    pub fn rows_of<T: Row>(&self) -> Dataset<T::Layer> {
+    pub fn rows_of<T: DatasetRow>(&self) -> Dataset<T::Layer> {
         self.dataset(T::DATASET)
     }
 
@@ -309,7 +309,7 @@ impl<L: LayerKind> Dataset<L> {
         Ok(self.batch_file(at))
     }
 
-    pub async fn append_rows<T: Row>(
+    pub async fn append_rows<T: DatasetRow>(
         &self,
         at: DateTime<Utc>,
         rows: &[T],

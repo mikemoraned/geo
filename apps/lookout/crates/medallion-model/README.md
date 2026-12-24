@@ -128,11 +128,6 @@ survives. Only the modes [motis](../motis/README.md#what-counts-as-a-train) coun
 kept. [motis.md](../../docs/motis.md#a-legs-identity-is-its-source-trip-departure-stop-and-scheduled-departure)
 sets out what makes two captures one leg.
 
-#### `train_session_v3`
-
-A train's trip, shaped as a [recorded session](#session_v3) is, as derived before a session
-carried its source's method. [`train_session_v4`](#train_session_v4) takes its place.
-
 #### `train_session_v4`
 
 A train's trip, shaped as a [recorded session](#session_v3) is, so whatever replays a recorded
@@ -214,18 +209,6 @@ how many of its visits match no pass, and how far apart in time they lie.
 
 Given a split, the counts its checks compared, so a run keeps the evidence that its split held.
 [Checks of a split](../../docs/evaluation.md#checks-of-a-split) describes each check.
-
-#### `evaluation_transition_v1`
-
-Each change in a crossing's state within a session: the table a step of a run works on. A run
-stores its transitions as [episodes](#evaluation_episode_v1), and `transition_rows_of` rebuilds this
-table from them.
-
-#### `evaluation_outcome_v2`
-
-Each outcome with its instants: the table a step of a run works on. A run stores its outcomes as
-[`evaluation_outcome_v3`](#evaluation_outcome_v3), and `outcome_rows_of` rebuilds this table from
-them.
 
 ## Sessions keep every sample and flag the doubtful ones
 

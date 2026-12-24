@@ -1,11 +1,10 @@
 use medallion::{GoldTarget, RowError};
 
 use crate::{
-    EVALUATION_EPISODE_V1, EVALUATION_OUTCOME_V2, EVALUATION_OUTCOME_V3, EVALUATION_RUN_V7,
-    EVALUATION_SESSION_V3, EVALUATION_SKEW_V2, EVALUATION_SPLIT_V1, EVALUATION_SUMMARY_V3,
-    EVALUATION_TRANSITION_V1, EvaluationEpisodeRowV1, EvaluationOutcomeRowV2,
+    EVALUATION_EPISODE_V1, EVALUATION_OUTCOME_V3, EVALUATION_RUN_V7, EVALUATION_SESSION_V3,
+    EVALUATION_SKEW_V2, EVALUATION_SPLIT_V1, EVALUATION_SUMMARY_V3, EvaluationEpisodeRowV1,
     EvaluationOutcomeRowV3, EvaluationRunRowV7, EvaluationSessionRowV3, EvaluationSkewRowV2,
-    EvaluationSplitRowV1, EvaluationSummaryRowV3, EvaluationTransitionRowV1,
+    EvaluationSplitRowV1, EvaluationSummaryRowV3,
 };
 
 #[derive(Debug, thiserror::Error)]
@@ -18,7 +17,7 @@ pub enum GoldTargetError {
 
 type Definition = fn() -> Result<GoldTarget, RowError>;
 
-const TARGETS: [(&str, Definition); 9] = [
+const TARGETS: [(&str, Definition); 7] = [
     (EVALUATION_RUN_V7.name, GoldTarget::of::<EvaluationRunRowV7>),
     (
         EVALUATION_SESSION_V3.name,
@@ -27,14 +26,6 @@ const TARGETS: [(&str, Definition); 9] = [
     (
         EVALUATION_EPISODE_V1.name,
         GoldTarget::of::<EvaluationEpisodeRowV1>,
-    ),
-    (
-        EVALUATION_TRANSITION_V1.name,
-        GoldTarget::of::<EvaluationTransitionRowV1>,
-    ),
-    (
-        EVALUATION_OUTCOME_V2.name,
-        GoldTarget::of::<EvaluationOutcomeRowV2>,
     ),
     (
         EVALUATION_OUTCOME_V3.name,

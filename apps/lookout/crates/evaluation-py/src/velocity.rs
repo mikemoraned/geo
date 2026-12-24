@@ -2,7 +2,7 @@ use chrono::{DateTime, Utc};
 use domain::{Radius, Sample};
 use medallion_model::TrainSessionSamplePositionV3;
 use predictor::LastMove;
-use py_common::value_error;
+use py_common::{rows_of, value_error};
 use pyo3::prelude::*;
 use pyo3_arrow::PyTable;
 use serde::Serialize;
@@ -28,9 +28,7 @@ struct VelocityRow {
 #[pyfunction]
 #[pyo3(signature = (*, samples, still_within_metres))]
 pub fn velocities(samples: PyTable, still_within_metres: f64) -> PyResult<PyTable> {
-    let (batches, _) = samples.into_inner();
-    let samples: Vec<TrainSessionSamplePositionV3> =
-        medallion::from_batches(&batches).map_err(value_error)?;
+    let samples = rows_of::<TrainSessionSamplePositionV3>(samples)?;
     let still_within = Radius::new(still_within_metres).map_err(value_error)?;
     let rows = sessions_of(samples)
         .into_iter()

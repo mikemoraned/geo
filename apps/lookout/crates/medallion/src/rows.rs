@@ -26,33 +26,25 @@ pub enum Geometry {
 }
 
 pub trait Row: Serialize + for<'de> Deserialize<'de> {
+    const INSTANTS: &'static [&'static str] = &[];
+
+    const DURATIONS: &'static [&'static str] = &[];
+
+    fn example() -> Self;
+}
+
+pub trait DatasetRow: Row {
     type Layer: LayerKind;
 
     const DATASET: DatasetSpec<Self::Layer>;
 
     const GEOMETRY: Geometry = Geometry::Absent;
 
-    const INSTANTS: &'static [&'static str] = &[];
-
-    const DURATIONS: &'static [&'static str] = &[];
-
     const UNIQUE: &'static [&'static str] = &[];
-
-    fn example() -> Self;
 }
 
-pub trait Projection: Serialize + for<'de> Deserialize<'de> {
+pub trait Projection: Row {
     type Of: Row;
-
-    fn example() -> Self;
-}
-
-pub fn projected_columns<P: Projection>() -> Result<Vec<String>, RowError> {
-    let options = tracing_options();
-    Ok(Vec::<FieldRef>::from_samples(&[P::example()], options)?
-        .iter()
-        .map(|field| field.name().clone())
-        .collect())
 }
 
 fn tracing_options() -> TracingOptions {
@@ -61,7 +53,7 @@ fn tracing_options() -> TracingOptions {
         .map_as_struct(false)
 }
 
-pub trait Dated: Row {
+pub trait Dated: DatasetRow {
     fn partition_date(&self) -> NaiveDate;
 }
 
@@ -141,9 +133,6 @@ mod tests {
     }
 
     impl Row for Reading {
-        type Layer = crate::layer::layers::Bronze;
-        const DATASET: DatasetSpec<Self::Layer> =
-            DatasetSpec::partitioned("reading", "ingested_date");
         const INSTANTS: &'static [&'static str] = &["t"];
 
         fn example() -> Self {
@@ -152,6 +141,12 @@ mod tests {
                 ..row(1)
             }
         }
+    }
+
+    impl DatasetRow for Reading {
+        type Layer = crate::layer::layers::Bronze;
+        const DATASET: DatasetSpec<Self::Layer> =
+            DatasetSpec::partitioned("reading", "ingested_date");
     }
 
     fn row(id: i64) -> Reading {
@@ -172,8 +167,6 @@ mod tests {
     }
 
     impl Row for Waited {
-        type Layer = crate::layer::layers::Bronze;
-        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::unpartitioned("waited");
         const DURATIONS: &'static [&'static str] = &["waited", "lead"];
 
         fn example() -> Self {
@@ -184,18 +177,25 @@ mod tests {
         }
     }
 
+    impl DatasetRow for Waited {
+        type Layer = crate::layer::layers::Bronze;
+        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::unpartitioned("waited");
+    }
+
     #[derive(Debug, Serialize, Deserialize)]
     struct Nameless {
         name: Option<String>,
     }
 
     impl Row for Nameless {
-        type Layer = crate::layer::layers::Bronze;
-        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::unpartitioned("nameless");
-
         fn example() -> Self {
             Nameless { name: None }
         }
+    }
+
+    impl DatasetRow for Nameless {
+        type Layer = crate::layer::layers::Bronze;
+        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::unpartitioned("nameless");
     }
 
     #[derive(Debug, Serialize, Deserialize)]
@@ -204,14 +204,16 @@ mod tests {
     }
 
     impl Row for Inferred {
-        type Layer = crate::layer::layers::Bronze;
-        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::unpartitioned("inferred");
-
         fn example() -> Self {
             Inferred {
                 source: Source::Inferred,
             }
         }
+    }
+
+    impl DatasetRow for Inferred {
+        type Layer = crate::layer::layers::Bronze;
+        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::unpartitioned("inferred");
     }
 
     #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -243,15 +245,17 @@ mod tests {
     }
 
     impl Row for Coded {
-        type Layer = crate::layer::layers::Bronze;
-        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::unpartitioned("coded");
-
         fn example() -> Self {
             Coded {
                 id: 1,
                 code: Some(Code("a".to_string())),
             }
         }
+    }
+
+    impl DatasetRow for Coded {
+        type Layer = crate::layer::layers::Bronze;
+        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::unpartitioned("coded");
     }
 
     #[test]

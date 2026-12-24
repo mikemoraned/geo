@@ -4,20 +4,19 @@ use std::collections::BTreeMap;
 
 use arrow::datatypes::{Field, SchemaRef};
 use domain::{CrossingCompactId, DeviceType, StartedBy, StateKind, TrainNumber};
-use medallion::{Country, DatasetInfo, Row, file_schema};
+use medallion::{Country, DatasetInfo, DatasetRow, file_schema};
 use serde::{Deserialize, Serialize};
 use serde_reflection::{ContainerFormat, Format, Registry, Samples, Tracer, TracerConfig};
 
 use crate::{
     ALL, AccelReadingRowV2, CaptureMethod, DeviceSessionRowV2, EvaluationEpisodeRowV1,
-    EvaluationOutcomeRowV2, EvaluationOutcomeRowV3, EvaluationRunRowV7, EvaluationSessionRowV3,
-    EvaluationSkewRowV2, EvaluationSplitRowV1, EvaluationSummaryRowV3, EvaluationTransitionRowV1,
-    ExtractManifestRowV3, Feed, FloatType, GeometrySource, GersId, GpsReadingRowV2, MotisBaseUrl,
-    MotisPollRowV3, MotisPolylineRowV2, MotisSegmentRowV4, MotisSourceId, MotisSourceRowV5,
-    MotisVersion, NotificationClass, OVERTURE_EXTRACT, OutcomeKind, OverlapKind, OvertureRelease,
-    PredictorName, RailMode, RawSampleRow, SessionCrossingRowV3, SessionRowV3, SessionSampleRowV3,
-    TrainSegmentRowV4, TrainSessionCrossingRowV1, TrainSessionRowV3, TrainSessionRowV4,
-    TrainSessionSampleRowV3, WaterCrossingRowV2,
+    EvaluationOutcomeRowV3, EvaluationRunRowV7, EvaluationSessionRowV3, EvaluationSkewRowV2,
+    EvaluationSplitRowV1, EvaluationSummaryRowV3, ExtractManifestRowV3, Feed, FloatType,
+    GeometrySource, GersId, GpsReadingRowV2, MotisBaseUrl, MotisPollRowV3, MotisPolylineRowV2,
+    MotisSegmentRowV4, MotisSourceId, MotisSourceRowV5, MotisVersion, NotificationClass,
+    OVERTURE_EXTRACT, OutcomeKind, OverlapKind, OvertureRelease, PredictorName, RailMode,
+    RawSampleRow, SessionCrossingRowV3, SessionRowV3, SessionSampleRowV3, TrainSegmentRowV4,
+    TrainSessionCrossingRowV1, TrainSessionRowV4, TrainSessionSampleRowV3, WaterCrossingRowV2,
 };
 
 const EXTENSION_NAME: &str = "ARROW:extension:name";
@@ -60,7 +59,7 @@ enum Named {
     Newtype(String),
 }
 
-fn declaration<T: Row>(known: &Known) -> (&'static str, Declaration) {
+fn declaration<T: DatasetRow>(known: &Known) -> (&'static str, Declaration) {
     let info = T::DATASET.info();
     let schemas: Vec<(Country, SchemaRef)> = Country::ALL
         .into_iter()
@@ -157,7 +156,7 @@ fn crs_of(field: &Field) -> Option<String> {
     Some(format!("{}:{code}", id["authority"].as_str()?))
 }
 
-fn named_columns<T: Row>() -> BTreeMap<String, Named> {
+fn named_columns<T: DatasetRow>() -> BTreeMap<String, Named> {
     let mut tracer = Tracer::new(TracerConfig::default());
     let (row, _) = tracer
         .trace_value(&mut Samples::new(), &T::example())
@@ -316,18 +315,15 @@ fn every_dataset_keeps_its_recorded_declaration() {
         declaration::<TrainSegmentRowV4>(&known),
         declaration::<SessionRowV3>(&known),
         declaration::<SessionSampleRowV3>(&known),
-        declaration::<TrainSessionRowV3>(&known),
         declaration::<TrainSessionRowV4>(&known),
         declaration::<TrainSessionSampleRowV3>(&known),
         declaration::<WaterCrossingRowV2>(&known),
         declaration::<SessionCrossingRowV3>(&known),
         declaration::<TrainSessionCrossingRowV1>(&known),
         declaration::<ExtractManifestRowV3>(&known),
-        declaration::<EvaluationTransitionRowV1>(&known),
         declaration::<EvaluationRunRowV7>(&known),
         declaration::<EvaluationSessionRowV3>(&known),
         declaration::<EvaluationEpisodeRowV1>(&known),
-        declaration::<EvaluationOutcomeRowV2>(&known),
         declaration::<EvaluationOutcomeRowV3>(&known),
         declaration::<EvaluationSummaryRowV3>(&known),
         declaration::<EvaluationSkewRowV2>(&known),

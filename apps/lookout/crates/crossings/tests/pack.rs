@@ -10,7 +10,7 @@ use crossings::{pointset, silver};
 use domain::places::EDINBURGH;
 use domain::{CrossingCompactId, CrossingId};
 use geo_types::Point as GeoPoint;
-use medallion::{COUNTRY, Country, GeographyRow, Root, write_geography_rows_by_country};
+use medallion::{COUNTRY, Country, LatLonRow, Root, write_lat_lon_rows_by_country};
 use medallion_model::{OverlapKind, WaterCrossingRowV2};
 
 fn compact_id(n: usize) -> CrossingCompactId {
@@ -23,10 +23,10 @@ const LAT: f64 = 51.617567;
 const EXTRACT: &str = "20260727T193628Z";
 
 async fn store_with_crossings(root: &Root, country: Country, positions: &[(f64, f64)]) {
-    let rows: Vec<GeographyRow<WaterCrossingRowV2, GeoPoint<f64>>> = positions
+    let rows: Vec<LatLonRow<WaterCrossingRowV2, GeoPoint<f64>>> = positions
         .iter()
         .enumerate()
-        .map(|(n, &(lon, lat))| GeographyRow {
+        .map(|(n, &(lon, lat))| LatLonRow {
             row: WaterCrossingRowV2 {
                 crossing_id: CrossingId::new(format!("water:track:rail@{n}")).expect("id"),
                 crossing_compact_id: compact_id(n),
@@ -45,11 +45,11 @@ async fn store_with_crossings(root: &Root, country: Country, positions: &[(f64, 
                 merge_distance_m: 100.0,
                 min_crossing_m: 5.0,
             },
-            geography: GeoPoint::new(lon, lat),
+            geometry: GeoPoint::new(lon, lat),
             country,
         })
         .collect();
-    write_geography_rows_by_country(root, &rows)
+    write_lat_lon_rows_by_country(root, &rows)
         .await
         .expect("write the crossings");
 }

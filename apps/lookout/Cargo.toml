@@ -35,12 +35,12 @@ nutype = { version = "0.8", features = ["serde"] }
 uuid = { version = "1", features = ["v4", "v5", "serde"] }
 # `tokio-rustls-comp` opens `rediss://` URLs over rustls. `tls-rustls-webpki-roots`
 # bundles the CA roots, so TLS to Upstash works without the runtime image's cert store.
-redis = { version = "1.7", features = ["tokio-rustls-comp", "tls-rustls-webpki-roots"] }
+redis = { version = "1.8", features = ["tokio-rustls-comp", "tls-rustls-webpki-roots"] }
 rustls = { version = "0.23", features = ["ring"] }
 async-trait = "0.1"
 passkey = { version = "0.6", features = ["rust-crypto"] }
 webauthn-rs = "0.5"
-backon = "1.6"
+backon = "1.7"
 clap = { version = "4", features = ["derive", "env"] }
 libtest-mimic = "0.8"
 geojson = "1.0"
@@ -56,8 +56,8 @@ sedona-geoparquet = { git = "https://github.com/apache/sedona-db", tag = "apache
 # `RecordBatch` from a query is the same type as one we build. geoparquet 0.7 is the last
 # release on arrow 57 (0.8 moved to 59); serde_arrow gates its arrow support per version.
 datafusion = "52.5"
-arrow = "57.1"
-parquet = { version = "57.1", features = ["object_store"] }
+arrow = "57.3"
+parquet = { version = "57.3", features = ["object_store"] }
 # `LocalFileSystem` stages writes to a temp file and renames, so a file appears at its path
 # only once complete. 0.12 is what both parquet and datafusion depend on.
 object_store = "0.12"

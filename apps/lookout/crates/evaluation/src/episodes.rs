@@ -4,7 +4,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 use domain::{CrossingCompactId, SessionId, StateKind};
 use itertools::Itertools;
 use medallion_model::{
-    EpisodePath, EvaluationEpisodeRowV1, EvaluationSessionRowV3, EvaluationTransitionRowV1,
+    EpisodePath, EvaluationEpisodeRowV1, EvaluationSessionRowV3, EvaluationTransitionRow,
     IllegalPath,
 };
 
@@ -34,13 +34,13 @@ pub enum EpisodeError {
 }
 
 struct Opened<'a> {
-    first: &'a EvaluationTransitionRowV1,
-    transitions: Vec<&'a EvaluationTransitionRowV1>,
+    first: &'a EvaluationTransitionRow,
+    transitions: Vec<&'a EvaluationTransitionRow>,
 }
 
 pub fn episode_rows(
     sessions: &[EvaluationSessionRowV3],
-    transitions: &[EvaluationTransitionRowV1],
+    transitions: &[EvaluationTransitionRow],
 ) -> Result<Vec<EvaluationEpisodeRowV1>, EpisodeError> {
     let sessions: BTreeMap<&SessionId, &EvaluationSessionRowV3> = sessions
         .iter()
@@ -71,9 +71,7 @@ pub fn episode_rows(
     Ok(episodes)
 }
 
-fn episodes_of<'a>(
-    chain: &[&'a EvaluationTransitionRowV1],
-) -> Result<Vec<Opened<'a>>, EpisodeError> {
+fn episodes_of<'a>(chain: &[&'a EvaluationTransitionRow]) -> Result<Vec<Opened<'a>>, EpisodeError> {
     let mut episodes: Vec<Opened<'a>> = Vec::new();
     let mut entered = StateKind::OutOfReach;
     for &transition in chain {
@@ -133,7 +131,7 @@ fn milliseconds(session_id: &SessionId, span: TimeDelta) -> Result<u32, EpisodeE
 pub fn transition_rows_of(
     sessions: &[EvaluationSessionRowV3],
     episodes: &[EvaluationEpisodeRowV1],
-) -> Result<Vec<EvaluationTransitionRowV1>, EpisodeError> {
+) -> Result<Vec<EvaluationTransitionRow>, EpisodeError> {
     let sessions: BTreeMap<u32, &EvaluationSessionRowV3> = sessions
         .iter()
         .map(|session| (session.session_index, session))
@@ -180,7 +178,7 @@ fn expanded(
     session: &EvaluationSessionRowV3,
     position: usize,
     episode: &EvaluationEpisodeRowV1,
-) -> Vec<(EvaluationTransitionRowV1, usize, usize)> {
+) -> Vec<(EvaluationTransitionRow, usize, usize)> {
     let start = session.started_at + TimeDelta::milliseconds(episode.start_offset_ms.into());
     let instants = std::iter::once(start).chain(episode.gaps_ms.iter().scan(start, |at, gap| {
         *at += TimeDelta::milliseconds((*gap).into());
@@ -193,7 +191,7 @@ fn expanded(
         .enumerate()
         .map(|(step, (at, (from, to)))| {
             (
-                EvaluationTransitionRowV1 {
+                EvaluationTransitionRow {
                     session_id: session.session_id.clone(),
                     crossing_compact_id: episode.crossing_compact_id,
                     at,
@@ -231,8 +229,8 @@ mod tests {
         seconds: i64,
         from: StateKind,
         to: StateKind,
-    ) -> EvaluationTransitionRowV1 {
-        EvaluationTransitionRowV1 {
+    ) -> EvaluationTransitionRow {
+        EvaluationTransitionRow {
             session_id: session(index).session_id,
             crossing_compact_id: CrossingCompactId::new(crossing),
             at: instant(seconds),
@@ -326,7 +324,7 @@ mod tests {
     fn crossing_transitions(
         index: u32,
         crossing: u32,
-    ) -> impl Strategy<Value = Vec<EvaluationTransitionRowV1>> {
+    ) -> impl Strategy<Value = Vec<EvaluationTransitionRow>> {
         (1usize..12)
             .prop_flat_map(chain)
             .prop_flat_map(|states| {
@@ -346,8 +344,7 @@ mod tests {
             })
     }
 
-    fn run() -> impl Strategy<Value = (Vec<EvaluationSessionRowV3>, Vec<EvaluationTransitionRowV1>)>
-    {
+    fn run() -> impl Strategy<Value = (Vec<EvaluationSessionRowV3>, Vec<EvaluationTransitionRow>)> {
         prop::collection::vec(
             (0u32..3, 0u32..4)
                 .prop_flat_map(|(index, crossing)| crossing_transitions(index, crossing)),
@@ -355,7 +352,7 @@ mod tests {
         )
         .prop_map(|chains| {
             let mut seen = std::collections::BTreeSet::new();
-            let transitions: Vec<EvaluationTransitionRowV1> = chains
+            let transitions: Vec<EvaluationTransitionRow> = chains
                 .into_iter()
                 .filter(|chain| {
                     chain.first().is_none_or(|first| {

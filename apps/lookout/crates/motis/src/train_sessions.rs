@@ -4,8 +4,8 @@ use domain::{Bbox, NotAPercentage, Percentage, Span, implied_speed, path_through
 use geo::BoundingRect;
 use geo_types::{LineString, Point};
 use medallion::{
-    Countries, Country, GeographyRow, GeometryRow, GeometryRowWriter, Projector, Projectors,
-    Replaced, Root, ZonedGeometry,
+    Countries, Country, GeometryRow, GeometryRowWriter, LatLonRow, Projector, Projectors, Replaced,
+    Root, ZonedGeometry,
 };
 use medallion_model::{
     CaptureMethod, Label, MotisSourceId, MotisSourceRowV5, TrainSessionRowV4,
@@ -124,7 +124,7 @@ pub async fn derive_train_sessions(
     let mut projectors = Projectors::default();
     let mut sample_writer = GeometryRowWriter::<TrainSessionSampleRowV3>::new(root)?;
     let mut pending: Vec<GeometryRow<TrainSessionSampleRowV3, Point<f64>>> = Vec::new();
-    let mut sessions: Vec<GeographyRow<TrainSessionRowV4, LineString<f64>>> = Vec::new();
+    let mut sessions: Vec<LatLonRow<TrainSessionRowV4, LineString<f64>>> = Vec::new();
     for trip in trips {
         let placed = trip.legs.sampled(interval)?;
         let session = session_of(&trip, &placed, projectors.for_country(trip.country)?)?;
@@ -132,9 +132,9 @@ pub async fn derive_train_sessions(
             outcome.dropped.too_fast += 1;
         } else {
             pending.extend(session.samples);
-            sessions.push(GeographyRow {
+            sessions.push(LatLonRow {
                 row: session.row,
-                geography: session.path,
+                geometry: session.path,
                 country: trip.country,
             });
         }
@@ -148,7 +148,7 @@ pub async fn derive_train_sessions(
     let samples = sample_writer.finish().await?;
     outcome.samples = samples.rows;
     outcome.sample_partitions = samples.partitions;
-    let written = medallion::write_geography_rows(root, &sessions).await?;
+    let written = medallion::write_lat_lon_rows(root, &sessions).await?;
     outcome.sessions = written.rows;
     outcome.session_partitions = written.partitions;
     Ok(outcome)
@@ -278,7 +278,7 @@ fn session_of(
         .zip(&zoned)
         .zip(speeds)
         .enumerate()
-        .map(|(seq, ((sample, geometry), implied_speed_mps))| {
+        .map(|(seq, ((sample, zoned), implied_speed_mps))| {
             let row = TrainSessionSampleRowV3 {
                 session_id: session_id.clone(),
                 source_id: trip.source_id,
@@ -291,10 +291,7 @@ fn session_of(
                 geometry_source: sample.geometry_source,
                 realtime: sample.time_source == TimeSource::Realtime,
             };
-            Ok(GeometryRow {
-                row,
-                geometry: *geometry,
-            })
+            Ok(GeometryRow { row, zoned: *zoned })
         })
         .collect::<Result<Vec<_>, IngestError>>()?;
 

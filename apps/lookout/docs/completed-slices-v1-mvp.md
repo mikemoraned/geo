@@ -915,6 +915,44 @@ existing water layer, with no new dataset in silver.
 - **The core holds rail and water as decoded geometry**, and the view writes WKB at its boundary,
   where writing is now infallible.
 
+## Slice: Rationalise Medallion Types
+
+Every reader of the store now sees each column as the type its row type declares. The code names
+silver's lat/lon column in the standards' terms, and DuckDB reads the store through generated views.
+
+### Geometry in the standards' terms
+
+- **Silver keeps planar edges, and the lat/lon column keeps the name `geometry`.** Every standard
+  calls a lon/lat column with straight edges a geometry. Every reader tested either ignores a
+  spherical declaration or refuses measures on it.
+- **The code's "geography" names became lat/lon names.** `medallion.md` records the planar
+  declaration as a known issue, immaterial at the length of silver's edges.
+
+### A dictionary over the WKB
+
+- **Silver keeps every shape of a geometry column in the column's dictionary**, which cut the train
+  segments from 7.6 GB to 772 MB.
+
+### Rows with and without a dataset
+
+- **`DatasetRow` splits from `Row`**, so a type can have an Arrow encoding without a dataset. A
+  projection became a `Row` too.
+- **The fuller transition and outcome rows left gold**, as in-memory rows rebuilt from the compact
+  layouts a run stores. `train_session_v3` went too.
+- **Two versions of a dataset coexist only while readers move from one to the next**, such as
+  during a migration.
+
+### DuckDB views
+
+- **A checked-in `views.sql` defines a view of each dataset outside landing.** A test generates it
+  from the row types, and rewrites it on a change.
+- **A view reads each duration as an interval, and sets each geometry's CRS.** A dataset with a
+  projected column also has a view per country, in the country's zone.
+- **The views load only from a store that holds every dataset**, since DuckDB refuses a view over a
+  pattern that matches no files.
+- **A test runs every view in DuckDB**, against a store holding one example of each row type.
+- **The evaluation report's query reads the views**, and its output is unchanged.
+
 ## Slice: share Claude instructions through `claude-dev`, with `prose-gate` and `doclinks` as repos of their own
 
 The Claude Code rules, skills, and notes that hold in any project moved out of geo into

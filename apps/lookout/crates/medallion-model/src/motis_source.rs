@@ -3,7 +3,7 @@ use std::str::FromStr;
 
 use chrono::{DateTime, Utc};
 use hashfn::hashfn;
-use medallion::{Country, DatasetSpec, Row, layers};
+use medallion::{Country, DatasetRow, DatasetSpec, Row, layers};
 use nutype::nutype;
 use semver::Version;
 use serde::{Deserialize, Serialize, Serializer};
@@ -422,8 +422,6 @@ pub struct MotisSourceRowV5 {
 }
 
 impl Row for MotisSourceRowV5 {
-    type Layer = layers::Bronze;
-    const DATASET: DatasetSpec<Self::Layer> = MOTIS_SOURCE_V5;
     const INSTANTS: &'static [&'static str] = &["registered_at"];
 
     #[expect(
@@ -445,6 +443,11 @@ impl Row for MotisSourceRowV5 {
             registered_at: DateTime::UNIX_EPOCH,
         }
     }
+}
+
+impl DatasetRow for MotisSourceRowV5 {
+    type Layer = layers::Bronze;
+    const DATASET: DatasetSpec<Self::Layer> = MOTIS_SOURCE_V5;
 }
 
 #[cfg(test)]

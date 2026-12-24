@@ -18,8 +18,8 @@ use evaluation::{
 use geo_types::Point;
 use medallion::Country;
 use medallion_model::{
-    EvaluationEpisodeRowV1, EvaluationOutcomeRowV2, EvaluationOutcomeRowV3, EvaluationSessionRowV3,
-    EvaluationTransitionRowV1, FloatType, TrainSessionRowV4,
+    EvaluationEpisodeRowV1, EvaluationOutcomeRow, EvaluationOutcomeRowV3, EvaluationSessionRowV3,
+    EvaluationTransitionRow, FloatType, TrainSessionRowV4,
 };
 use py_common::{
     query_error, root_or_default, rows_of, run_error, runtime, runtime_error, table_of, value_error,
@@ -395,7 +395,7 @@ fn session_rows(
 /// `sessions` is a table of `session_rows`' columns, and `predictor` an `Oracle`, a `CrowFlies`,
 /// or a `LightCone`.
 /// The replay runs in `float_type`, `"f32"` or `"f64"`. Each row is one crossing's change of state
-/// at one sample, with the columns of gold `evaluation_transition_v1`. Given `split`, a
+/// at one sample: its `session_id`, `crossing_compact_id`, `at`, `from`, and `to`. Given `split`, a
 /// `ScoredSplit`, the replay first checks the split against the store, and a split that fails a
 /// check raises a `ValueError`.
 #[pyfunction]
@@ -436,8 +436,8 @@ fn replay(
 /// Score the notifications in `transitions` against each session's passes, as an Arrow table.
 ///
 /// `transitions` is a table of `replay`'s columns for the sessions in `sessions`. Each row is one
-/// notification or one missed pass, with the columns of gold `evaluation_outcome_v2`. Given
-/// `split`, a `ScoredSplit`, the table holds only the outcomes of crossings in that split, and a
+/// notification or one missed pass: its `session_id`, `crossing_compact_id`, `outcome`,
+/// `notified_at`, `crossed_at`, `lead`, `class`, and `score`. Given `split`, a `ScoredSplit`, the table holds only the outcomes of crossings in that split, and a
 /// split that fails a check against the store raises a `ValueError`.
 #[pyfunction]
 #[pyo3(signature = (*, country, sessions, transitions, scoring, split=None, root=None))]
@@ -452,7 +452,7 @@ fn score(
 ) -> PyResult<PyTable> {
     let country = country.parse::<Country>().map_err(value_error)?;
     let sessions = sessions_of(sessions)?;
-    let transitions = rows_of::<EvaluationTransitionRowV1>(transitions)?;
+    let transitions = rows_of::<EvaluationTransitionRow>(transitions)?;
     let scoring = scoring.scoring;
     let split = split.map(|split| split.split.clone());
     let root = root_or_default(root)?;
@@ -486,7 +486,7 @@ fn summarise(
     bootstrap: PyRef<'_, Bootstrap>,
 ) -> PyResult<PyTable> {
     let sessions = sessions_of(sessions)?;
-    let outcomes = rows_of::<EvaluationOutcomeRowV2>(outcomes)?;
+    let outcomes = rows_of::<EvaluationOutcomeRow>(outcomes)?;
 
     let summary =
         steps::summarise(&sessions, &outcomes, &bootstrap.bootstrap).map_err(step_error)?;
@@ -497,8 +497,8 @@ fn summarise(
 /// Expand a run's `episodes` into its transitions, as an Arrow table.
 ///
 /// `episodes` is a table of gold `evaluation_episode_v1`'s columns, and `sessions` the run's table of
-/// gold `evaluation_session_v3`. Each row of the result is one transition, with the columns of gold
-/// `evaluation_transition_v1`, ordered by session, time, and crossing. An episode naming a session
+/// gold `evaluation_session_v3`. Each row of the result is one transition, with `replay`'s columns,
+/// ordered by session, time, and crossing. An episode naming a session
 /// index that `sessions` lacks raises a `ValueError`.
 #[pyfunction]
 #[pyo3(signature = (*, sessions, episodes))]
@@ -512,8 +512,8 @@ fn transitions_of(sessions: PyTable, episodes: PyTable) -> PyResult<PyTable> {
 /// Rebuild a run's outcomes from their compact rows, as an Arrow table.
 ///
 /// `outcomes` is a table of gold `evaluation_outcome_v3`'s columns, and `sessions` the run's table of
-/// gold `evaluation_session_v3`. Each row of the result has the columns of gold
-/// `evaluation_outcome_v2`, which `summarise` takes. An outcome naming a session index that
+/// gold `evaluation_session_v3`. Each row of the result has `score`'s columns, which `summarise`
+/// takes. An outcome naming a session index that
 /// `sessions` lacks raises a `ValueError`.
 #[pyfunction]
 #[pyo3(signature = (*, sessions, outcomes))]
