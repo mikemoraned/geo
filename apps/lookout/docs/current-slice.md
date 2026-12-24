@@ -386,9 +386,12 @@ diff and shared with every clone.
   `settings.json` and `skills/`. bobby's external memory holds two notes, `ghcr-pat-rotation.md`
   and `no-slice-phase-refs-in-code-comments.md`. The memory for `~/Code/mine` itself holds a third,
   on verifying a change with an integration test. geo's holds only a pointer into the repo
-- [ ] Move each external note that still holds into its project's `.claude/memory/`, or into
+- [x] Move each external note that still holds into its project's `.claude/memory/`, or into
   claude-dev's `memory/` if it holds in any project, and index it in that project's `CLAUDE.md`.
-  Then delete the external copy
+  Then delete the external copy. The GHCR token rotation went into bobby's `docs/remote-setup.md`,
+  since it describes bobby's system. The note on integration tests went into claude-dev's
+  `working-with-claude.md`, and the note on slice references in comments went nowhere, since the
+  shared Rust rule states it
 - [x] Delete bobby's committed `.claude/projects/`, a copy of external memory, once what holds of
   it sits in `.claude/memory/`. Its notes on `just` and `uv` were covered already, and its burn
   pins went into the comment above them in `face-detection`'s `Cargo.toml`
@@ -397,6 +400,10 @@ diff and shared with every clone.
 - [x] Drop the `technical-writing` marketplace from the user-level `~/.claude/settings.json`, since
   claude-dev vendors the skill. Decide whether its two enabled plugins, `rust-analyzer-lsp` and
   `marimo-pair`, move into the settings of the projects that use them. Both stay user-level
+- [ ] Add a step to `/claude-dev-pull`: when a pull changes a note in `memory/`, compare the note
+  with its index line in the project's `CLAUDE.md`, and propose an updated line. A pull leaves
+  `CLAUDE.md` alone, so an index line otherwise goes on describing a note's old content, and
+  Claude finds a note only through that line
 - [ ] Remove the `claude-dev-migrate` recipe, once this phase needs neither bobby's checkout nor
   `~/.claude/projects/`
 
