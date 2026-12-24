@@ -285,19 +285,19 @@ recipe in each project, rather than as a test inside lookout's workspace.
   - [x] Add a `test-doc-links` recipe to lookout's `Justfile`, running the binary against
     `apps/lookout`, and run it from `just test` and `just test-no-docker`
   - [x] Repoint lookout's README and the crate's own README at the new path and recipe
-- [ ] Create `mikemoraned/doclinks` on GitHub, after the user confirms
-  - [ ] Clone it to `~/Code/mine/doclinks`, and add that path to `claude-dev-migrate`'s
+- [x] Create `mikemoraned/doclinks` on GitHub, after the user confirms
+  - [x] Clone it to `~/Code/mine/doclinks`, and add that path to `claude-dev-migrate`'s
     `--add-dirs`
   - [x] On a copy of geo, run `git filter-repo` keeping `tools/doclinks` and
     `apps/lookout/crates/doclinks`, renamed to the repo root, and push it as doclinks' `main`.
     `git subtree split` would drop the history from before the move
-  - [ ] In doclinks, rewrite the README's "Running it" for a `cargo install --git` install, and port
+  - [x] In doclinks, rewrite the README's "Running it" for a `cargo install --git` install, and port
     prose-gate's `test`, `outdated`, `audit` and `audit-update` recipes
-  - [ ] Check that `cargo install --git https://github.com/mikemoraned/doclinks` puts `doclinks` on
+  - [x] Check that `cargo install --git https://github.com/mikemoraned/doclinks` puts `doclinks` on
     `PATH`, outside the sandbox
-  - [ ] Add the `cargo install --git` line to geo's `just prerequisites`, and change
+  - [x] Add the `cargo install --git` line to geo's `just prerequisites`, and change
     `test-doc-links` to run `doclinks` on `PATH`
-  - [ ] In geo, delete `tools/doclinks`
+  - [x] In geo, delete `tools/doclinks`
 - [ ] Make doclinks report each checked file as a test of its own, which passes or fails alone.
   [libtest-mimic](https://github.com/LukasKalbertodt/libtest-mimic) is one candidate
 - [ ] Run doclinks in each other project, as geo does: the `cargo install --git` line in

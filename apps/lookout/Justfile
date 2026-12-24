@@ -148,7 +148,7 @@ test-no-docker: test-python test-js test-doc-links test-doc
 
 # Check that every link between the app's docs resolves.
 test-doc-links:
-    cargo run --release --quiet --manifest-path ../../tools/doclinks/Cargo.toml -- .
+    doclinks .
 
 # Clippy over every crate and target, tests included.
 clippy:

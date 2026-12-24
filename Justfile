@@ -15,3 +15,4 @@ claude-dev-migrate:
 # Install the repo-wide tools an app relies on, once per machine.
 prerequisites:
     cargo install --git https://github.com/mikemoraned/prose-gate
+    cargo install --git https://github.com/mikemoraned/doclinks

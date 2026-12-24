@@ -90,7 +90,7 @@ draw a grid's cells on a map.
 
 `just test` runs everything, `just test-no-docker` everything a sandbox can. Both run the doctests
 separately from nextest, which does not support them. Both also run `just test-doc-links`, which
-checks with [doclinks](../../tools/doclinks/README.md) that the links between these docs still
+checks with [doclinks](https://github.com/mikemoraned/doclinks) that the links between these docs still
 resolve.
 
 `just mutants-on-diff` runs [cargo-mutants](https://mutants.rs/) over the Rust a branch changes
