@@ -255,7 +255,8 @@ Run from a `just claude-dev-migrate` session, in `~/Code/mine/prose-gate`.
 - [x] Survey prose-gate's code against each shared rule, and list the changes as subtasks here
 - [ ] Make the surveyed changes, only after the survey lands
   - [x] Move `src/main.rs` to `src/bin/prose-gate.rs`, as `rust.md`'s binary layout requires
-  - [ ] Add a `rust-toolchain.toml` pinning Rust 1.100.0, with rustfmt and clippy
+  - [x] Add a `rust-toolchain.toml` pinning Rust 1.100.0, with rustfmt and clippy. It pins 1.100.1,
+    the latest stable, as `rust.md` asks
   - [ ] Add lookout's `[lints.clippy]` to `Cargo.toml`, and a `clippy.toml` allowing `unwrap` and
     `expect` in tests
   - [ ] Run `cargo nextest run` in `just test`, and install cargo-nextest in `just prerequisites`
