@@ -315,7 +315,7 @@ recipe in each project, rather than as a test inside lookout's workspace.
   - [x] prose-gate
   - [x] doclinks itself, against its own docs. It runs the checkout's own build, so it needs no
     install
-- [ ] Check claude-dev's links in every project that copies it: the `test-doc-links` of geo,
+- [x] Check claude-dev's links in every project that copies it: the `test-doc-links` of geo,
   prose-gate, bobby and fosdem also checks `.claude/shared/`. claude-dev itself gets no `Justfile`,
   since every project copies all of it. doclinks skips dotted directories, so the recipe passes
   `.claude/shared/` as a doc root of its own. Two links in the vendored softaworks skill's
@@ -325,7 +325,7 @@ recipe in each project, rather than as a test inside lookout's workspace.
   - [x] geo
   - [x] prose-gate, after a `/claude-dev-pull` brings in `doclinks.toml`
   - [x] fosdem, after a `/claude-dev-pull` brings in `doclinks.toml`
-  - [ ] bobby, after its `git subtree add`
+  - [x] bobby, after its `git subtree add`
 
 #### fosdem on claude-dev
 
@@ -356,13 +356,14 @@ Run from a `just claude-dev-migrate` session, in `~/Code/mine/fosdem_worktrees/f
 
 Run from a `just claude-dev-migrate` session, in `~/Code/mine/bobby_worktrees/claude-dev-migrate/`.
 
-- [ ] Run `git subtree add --prefix=.claude/shared` from claude-dev by hand, and commit the links
-- [ ] Delete bobby's `.claude/rules/rust.md` and `slices.md`, and its `choose-slice` and
+- [x] Run `git subtree add --prefix=.claude/shared` from claude-dev by hand, and commit the links
+- [x] Delete bobby's `.claude/rules/rust.md` and `slices.md`, and its `choose-slice` and
   `complete-slice` skills
-- [ ] Compare bobby's `.claude/rules/python.md` with the shared `python-conventions.md`, and keep
-  only bobby's own rules in it
-- [ ] Wire the `prose-gate` Stop hook into bobby's `.claude/settings.json`
-- [ ] Index the shared notes in bobby's `CLAUDE.md`, and drop what they now cover
+- [x] Compare bobby's `.claude/rules/python.md` with the shared `python-conventions.md`, and keep
+  only bobby's own rules in it. Its one rule, to manage Python with `uv`, is in the shared note, so
+  the file went
+- [x] Wire the `prose-gate` Stop hook into bobby's `.claude/settings.json`
+- [x] Index the shared notes in bobby's `CLAUDE.md`, and drop what they now cover
 - [ ] Group the nine slices in `docs/next-slices.md` under milestones the user chooses
 - [-] Survey bobby's code against each shared rule, and list the changes as subtasks here. Moved
   to a slice of its own in bobby, for a session in bobby to decompose and carry out
@@ -370,7 +371,7 @@ Run from a `just claude-dev-migrate` session, in `~/Code/mine/bobby_worktrees/cl
 - [-] Run bobby's `just test` and `cargo clippy`. Moved to bobby's new slice
 - [x] Add a slice to bobby's `docs/next-slices.md` whose Target covers the survey, its changes, and
   the test and clippy run
-- [ ] Check that bobby's `.claude/` holds no file that claude-dev also holds
+- [x] Check that bobby's `.claude/` holds no file that claude-dev also holds
 
 #### Nothing of Claude's outside the repos
 
