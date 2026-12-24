@@ -94,7 +94,8 @@ Decisions taken before starting, as each changes what gets built. Confirmed on 2
 
 - geo's sandbox cannot read bobby or fosdem. A `just claude-dev-migrate` session started from geo
   got read/write access to each checkout the slice changed, so the whole slice ran from geo. Each
-  checkout left the recipe once no open task needed it, and the recipe went with the last, bobby's.
+  checkout left the recipe once no open task needed it. The recipe now grants only bobby's
+  checkout and `~/.claude/projects/`, for moving what Claude keeps outside the repos into them.
   claude-dev is reached through its GitHub URL alone.
 - geo's Stop hook in `.claude/settings.json`, `just prerequisites`, and `CLAUDE.md` name the
   binary's path under `tools/prose-gate`, and change once it leaves.
@@ -394,6 +395,8 @@ diff and shared with every clone.
 - [ ] Drop the `technical-writing` marketplace from the user-level `~/.claude/settings.json`, since
   claude-dev vendors the skill. Decide whether its two enabled plugins, `rust-analyzer-lsp` and
   `marimo-pair`, move into the settings of the projects that use them
+- [ ] Remove the `claude-dev-migrate` recipe, once this phase needs neither bobby's checkout nor
+  `~/.claude/projects/`
 
 #### Wrap-up
 
