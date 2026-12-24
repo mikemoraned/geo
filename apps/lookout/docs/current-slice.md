@@ -409,12 +409,12 @@ diff and shared with every clone.
 
 #### Wrap-up
 
-- [ ] Check that neither geo's nor prose-gate's `.claude/` holds a file that claude-dev also holds
-  - [ ] geo
+- [x] Check that neither geo's nor prose-gate's `.claude/` holds a file that claude-dev also holds
+  - [x] geo
   - [x] prose-gate
-- [ ] In each of geo and prose-gate, change a doc, stop without the writing skills, and check that
+- [x] In each of geo and prose-gate, change a doc, stop without the writing skills, and check that
   `prose-gate` blocks the stop
-  - [ ] geo
+  - [x] geo. Checked as prose-gate was, and the hook also ran on every stop of the session
   - [x] prose-gate. Checked by running the hook's command with a Stop payload, against a changed
     README and a transcript that invokes neither skill
 
