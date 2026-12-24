@@ -336,7 +336,8 @@ Run from a `just claude-dev-migrate` session, in `~/Code/mine/fosdem_worktrees/f
   2027 doc takes only the minimal update, since the pre-conference list becomes the current slice.
   Each year is a milestone, and every project now keeps a completed-slices doc per milestone,
   which `/complete-slice` appends to. lookout's history became `completed-slices-v1-mvp.md`
-- [ ] Start `docs/current-slice.md` and `docs/next-slices.md`
+- [x] Start `docs/current-slice.md` and `docs/next-slices.md`. The 2024 clustering items moved
+  to neither, since the connections view they served was removed in 2026
 - [ ] Find each mention of `todos/` and repoint it at the slice docs, then delete `todos/`, only
   after its content sits in the slice docs. The site's front page links to `todos/` on GitHub,
   from `webapp/templates/index.html`
