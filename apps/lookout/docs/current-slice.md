@@ -318,8 +318,8 @@ recipe in each project, rather than as a test inside lookout's workspace.
   link targets. doclinks now reads a `doclinks.toml` at each root, naming links to ignore with a
   reason each, and claude-dev's own `doclinks.toml` ignores those two
   - [x] geo
-  - [ ] prose-gate, after a `/claude-dev-pull` brings in `doclinks.toml`
-  - [ ] fosdem, after a `/claude-dev-pull` brings in `doclinks.toml`
+  - [x] prose-gate, after a `/claude-dev-pull` brings in `doclinks.toml`
+  - [x] fosdem, after a `/claude-dev-pull` brings in `doclinks.toml`
   - [ ] bobby, after its `git subtree add`
 
 #### fosdem on claude-dev
