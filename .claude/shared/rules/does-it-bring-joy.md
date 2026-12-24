@@ -18,7 +18,7 @@ smaller function can carry, and a reader loses something real without it. A doc 
 public item is no exception, and faces the same question.
 
 Whatever survives is prose, so it goes through `writing-clearly-and-concisely` and
-`technical-writing@technical-writing`.
+`technical-writing`.
 
 ## Where the rest goes
 

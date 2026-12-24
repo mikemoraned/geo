@@ -1,7 +1,4 @@
-# Completed Slices
-
-Append-only history of finished slices. Never edit existing entries; `/complete-slice`
-adds a new condensed summary here when a slice is done.
+# Completed Slices: V1 MVP
 
 ## bootstrap getting sensor data and saving it in rerun.io format
 
@@ -955,3 +952,47 @@ silver's lat/lon column in the standards' terms, and DuckDB reads the store thro
   pattern that matches no files.
 - **A test runs every view in DuckDB**, against a store holding one example of each row type.
 - **The evaluation report's query reads the views**, and its output is unchanged.
+
+## Slice: share Claude instructions through `claude-dev`, with `prose-gate` and `doclinks` as repos of their own
+
+The Claude Code rules, skills, and notes that hold in any project moved out of geo into
+[claude-dev](https://github.com/mikemoraned/claude-dev). Two tools moved out as repos of their own,
+each with its history and installed with `cargo install --git`.
+geo, [prose-gate](https://github.com/mikemoraned/prose-gate),
+[bobby](https://github.com/mikemoraned/bobby) and [fosdem](https://github.com/mikemoraned/fosdem)
+now share one set of instructions.
+
+### Three new repos
+
+- **claude-dev** holds the shared rules, skills, and notes, extracted from geo with each file's
+  history. It vendors the `technical-writing` skill, so no project needs the plugin.
+- **prose-gate**, the Stop hook that blocks a session which changed prose without the writing
+  skills, left `tools/` for a repo of its own.
+- **[doclinks](https://github.com/mikemoraned/doclinks)** replaced lookout's `doclinks` crate. It
+  runs over doc roots, reports each file as a test of its own, and ignores a link only where a
+  root's config names it with a reason.
+
+### How a project takes claude-dev
+
+- **Each project commits a squashed `git subtree` copy at `.claude/shared/`**, linked into
+  `.claude/rules/` and `.claude/skills/`, so every clone works as checked out.
+- **`/claude-dev-push` and `/claude-dev-pull` sync a copy.** A push lists the commits that a split
+  holds and claude-dev lacks. A pull now proposes updated index lines for any note it changed.
+- **Each project runs prose-gate as its Stop hook, and doclinks over its docs and its copy.**
+
+### Conventions that changed
+
+- **A slice is chosen only from a milestone, and names it.** Each milestone keeps its own
+  completed-slices doc, so lookout's history became V1 MVP's.
+- **Every memory and setting lives in a repo.** The notes Claude kept outside the repos moved in,
+  and the copies outside were deleted.
+- **A doc records nothing of its own history**, and a change is verified with an integration test.
+
+### The other projects
+
+- **fosdem's yearly TODO lists became a completed-slices doc per year**, one milestone each. Its
+  unfinished items became its current and next slices.
+- **bobby's next slices gained a V2 milestone.** Its older copies of the shared rules and skills
+  gave way to claude-dev's.
+- **The survey of fosdem's and bobby's code against the shared rules sits in their own slice
+  docs**, for a session in each project to carry out.

@@ -11,11 +11,9 @@ geo is an umbrella monorepo for geo-related projects, containing different areas
 
 ## Memory (read before starting)
 
-**Every memory belongs in this repo, in `.claude/memory/` — never in Claude Code's
-external memory store.** That covers project knowledge, working preferences, and
-corrections alike: anything worth remembering is worth reviewing in a diff, sharing with
-whoever else works here, and keeping in step with the code it describes. A note written
-outside the repo is invisible to all of that, so if you find one there, move it in.
+**Every memory belongs in this repo, in `.claude/memory/`, or in claude-dev's `memory/` when it
+holds in any project — never in Claude Code's external memory store.** The Memory section of
+[`working-with-claude.md`](.claude/shared/memory/working-with-claude.md#memory) gives the reasons.
 
 Read the relevant note before working on that area, and add or update one when you learn
 something a future session shouldn't have to re-derive. Index new notes here.
@@ -25,32 +23,36 @@ itself — the hardware, an upstream API, a data format, the shape of the pipeli
 an app's `docs/`, written for anyone working on the code rather than for Claude. Notes are
 for working practice and for the limits of this environment. Current notes:
 
-- [`.claude/memory/python-conventions.md`](.claude/memory/python-conventions.md) — keep
-  Python minimal, in a uv project dir, no low-level fiddliness, and polars rather than pandas
-- [`.claude/memory/docs-style.md`](.claude/memory/docs-style.md) — reference docs are
-  written abstractly (no component names in rules) and in dry language, a README change cites
+- [`.claude/shared/memory/python-conventions.md`](.claude/shared/memory/python-conventions.md) —
+  keep Python minimal, in a uv project dir, no low-level fiddliness, and polars rather than pandas
+- [`.claude/shared/memory/docs-style.md`](.claude/shared/memory/docs-style.md) — reference docs
+  are written abstractly (no component names in rules) and in dry language, a README change cites
   the sources behind it, another project is linked at its first mention, and an interface is a
   trait, not a port
-- [`.claude/memory/test-expectations.md`](.claude/memory/test-expectations.md) — a test writes
-  its expected values as literals, never through the code's own constants or helpers, so a
-  mutated constant or a renamed key fails it, and names a literal that stands for something,
-  such as a box corner, in a test-local `const`, and writes a geometry from named
-  coordinates rather than embedding its bytes
-- [`.claude/memory/open-source-dependencies.md`](.claude/memory/open-source-dependencies.md) —
-  prefer community-governed open-source libraries and formats, such as MapLibre's, over a vendor's
+- [`.claude/shared/memory/test-expectations.md`](.claude/shared/memory/test-expectations.md) — a
+  test writes its expected values as literals, never through the code's own constants or helpers,
+  so a mutated constant or a renamed key fails it, and names a literal that stands for something,
+  such as a box corner, in a test-local `const`, and writes a geometry from named coordinates
+  rather than embedding its bytes
+- [`.claude/shared/memory/open-source-dependencies.md`](.claude/shared/memory/open-source-dependencies.md)
+  — prefer community-governed open-source libraries and formats, such as MapLibre's, over a
+  vendor's
 - [`.claude/memory/testing-limits.md`](.claude/memory/testing-limits.md) — Docker tests
   don't run in the sandbox, so binaries need running directly
 - [`.claude/memory/illustrating-notebooks.md`](.claude/memory/illustrating-notebooks.md) — a
   notebook for a post only reads what the store holds, never runs or derives anything new, and
   its text names what each figure draws without stating findings
-- [`.claude/memory/working-with-claude.md`](.claude/memory/working-with-claude.md) —
-  committing only on explicit instruction, staging only the files the work changed, recording each step as a tree until it is
-  committed, keeping a slice's decomposition to a plan the user can check, keeping formatting
-  out of feature commits, tracing a repeat to its source before
-  memoising it, keeping an optimisation only once a measurement justifies it, writing a store
-  migration through the row types and medallion's interfaces, why Claude cannot flash the device and asks the user to build it,
-  keeping shell plain, fitting a workspace build into the free disk, and clearing prose that
-  states a rejected design
+- [`.claude/shared/memory/working-with-claude.md`](.claude/shared/memory/working-with-claude.md) —
+  committing only on explicit instruction, staging only the files the work changed, recording each
+  step as a tree until it is committed, keeping a slice's decomposition to a plan the user can
+  check, keeping formatting out of feature commits, tracing a repeat to its source before
+  memoising it, keeping an optimisation only once a measurement justifies it, committing a spike
+  before removing it, keeping every memory and setting in a repo, verifying a change with an
+  integration test, keeping shell plain, and clearing prose that states a rejected design
+- [`.claude/memory/working-on-geo.md`](.claude/memory/working-on-geo.md) — why Claude cannot
+  flash the device and asks the user to build it, writing a store migration through the row types
+  and medallion's interfaces, sending no request to an external service, and fitting a workspace
+  build into the free disk
 
 Lookout's own facts are in [`apps/lookout/docs/`](apps/lookout/docs/): `medallion.md` (the
 store), `architecture.md` (the pipeline), `telemetry.md` (the wire a device sends),
@@ -79,7 +81,7 @@ string in code that a person reads: an `allow`'s `reason`, an `expect` or `panic
 error's `#[error]` text, a log line, a CLI argument's help, and an assertion's message. The skills:
 
 - `softaworks-agent-toolkit-writing-clearly-and-concisely`
-- `technical-writing:technical-writing`
+- `technical-writing`
 
 Invoke them before the first draft, not after. Drafting from memory of the rules and then
 reviewing against them fails: the sentences are already written, and the review reads as
@@ -88,10 +90,10 @@ rules without invoking the skills does not count — if neither appears in the t
 is unstarted, however finished the text looks.
 
 A Stop hook enforces this. When a session changed prose without invoking both skills, the hook
-blocks the stop and names the missing one. [`tools/prose-gate`](tools/prose-gate/README.md) is the
-gate, `.claude/settings.json` wires it, and `just prerequisites` builds the binary it names — once
-per checkout. It reads the transcript for the invocation rather than for the skill's name, so
-quoting a rule satisfies nothing.
+blocks the stop and names the missing one. [prose-gate](https://github.com/mikemoraned/prose-gate)
+is the gate, `.claude/settings.json` wires it, and `just prerequisites` installs it, once per
+machine. It reads the transcript for the invocation rather than for the skill's name, so quoting a
+rule satisfies nothing.
 
 [Conventions / Style](#conventions--style) states what each skill covers and the three
 departures this repo takes from them.
@@ -106,15 +108,17 @@ they operate on the `docs/` relative to your current directory:
   `docs/current-slice.md`
 - `/decompose-slice` — break the current slice into decisions and tasks, before building any
   of it
-- `/complete-slice` — archive the finished current slice into `docs/completed-slices.md`
+- `/complete-slice` — archive the finished current slice into its milestone's
+  `docs/completed-slices-<milestone>.md`
 
 Each app's slice docs:
 
-- `docs/current-slice.md` — currently active slice and remaining tasks
+- `docs/current-slice.md` — currently active slice, its milestone, and remaining tasks
 - `docs/next-slices.md` — upcoming slices, grouped by milestone
-- `docs/completed-slices.md` — append-only history of completed slices
+- `docs/completed-slices-<milestone>.md` — append-only history of each milestone's completed
+  slices
 
-The three slice skills and the `.claude/rules/slices.md` rule are shared at the repo root
+The three slice skills and the `.claude/shared/rules/slices.md` rule are shared at the repo root
 and reused across apps.
 
 ### Test-Driven Development
@@ -141,11 +145,11 @@ When doing TDD, always keep the code compiling at every step:
   - `softaworks-agent-toolkit-writing-clearly-and-concisely` carries the general principles —
     active voice, positive form, concrete language, no needless words, and none of the puffery
     it lists.
-  - `technical-writing:technical-writing` carries what technical text additionally needs — one
-    term per concept, sentence-length caps, condition before command, procedural and
-    descriptive passages kept apart, and no hedging (`should`, `may`, `simply`, `just`).
+  - `technical-writing` carries what technical text additionally needs — one term per concept,
+    sentence-length caps, condition before command, procedural and descriptive passages kept
+    apart, and no hedging (`should`, `may`, `simply`, `just`).
   - Reference docs additionally follow
-    [`.claude/memory/docs-style.md`](.claude/memory/docs-style.md).
+    [`.claude/shared/memory/docs-style.md`](.claude/shared/memory/docs-style.md).
   - Three deliberate departures. **British spelling** throughout (`visualise`, `colour`,
     `metres`) and **`data` as a singular mass noun** ("data is stored") override the 1918
     source. **Permission-sense `may`** ("a projected column may additionally be
@@ -153,10 +157,10 @@ When doing TDD, always keep the code compiling at every step:
     rather than softening a claim; possibility-sense `may` still becomes `can`. Everything
     else in both skills applies, including the serial comma.
 - **Write no comment by default** — see
-  [`.claude/rules/does-it-bring-joy.md`](.claude/rules/does-it-bring-joy.md), which covers Rust,
-  Python, JavaScript and `Justfile`s. Naming and structure carry what a comment would have said; a convention goes in a
-  README, and a durable fact about the system goes in the app's `docs/`. A comment survives
-  only where you can justify that one.
+  [`.claude/shared/rules/does-it-bring-joy.md`](.claude/shared/rules/does-it-bring-joy.md), which
+  covers Rust, Python, JavaScript and `Justfile`s. Naming and structure carry what a comment would
+  have said; a convention goes in a README, and a durable fact about the system goes in the app's
+  `docs/`. A comment survives only where you can justify that one.
 - **Prefer existing libraries; don't hand-roll — especially in notebook cells.** Reach for a
   well-known library (numpy, scipy, scikit-learn, networkx, shapely/geopandas, matplotlib,
   lonboard's `colormap` helpers, …) instead of writing a bespoke algorithm: graph
