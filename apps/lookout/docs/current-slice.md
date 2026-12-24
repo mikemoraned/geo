@@ -29,6 +29,8 @@ At the end:
 - bobby's slice docs use milestones, and fosdem's plans move from `todos/` into slice docs.
 - prose-gate's code follows every shared rule, and bobby and fosdem each hold that work in their
   own slice docs.
+- Claude Code keeps no memory or configuration of its own outside the repos, beyond what a
+  machine needs to run it.
 
 Claude Code comes first; other agents are secondary.
 
@@ -369,6 +371,26 @@ Run from a `just claude-dev-migrate` session, in `~/Code/mine/bobby_worktrees/cl
 - [x] Add a slice to bobby's `docs/next-slices.md` whose Target covers the survey, its changes, and
   the test and clippy run
 - [ ] Check that bobby's `.claude/` holds no file that claude-dev also holds
+
+#### Nothing of Claude's outside the repos
+
+Every memory, rule and skill that Claude Code uses lives in a source repo, where it is reviewed in a
+diff and shared with every clone.
+
+- [ ] List what Claude Code keeps under `~/.claude/` for geo, prose-gate, doclinks, claude-dev,
+  bobby and fosdem: each worktree's memory under `~/.claude/projects/`, and the user-level
+  `settings.json` and `skills/`. bobby's external memory holds two notes, `ghcr-pat-rotation.md`
+  and `no-slice-phase-refs-in-code-comments.md`
+- [ ] Move each external note that still holds into its project's `.claude/memory/`, or into
+  claude-dev's `memory/` if it holds in any project, and index it in that project's `CLAUDE.md`.
+  Then delete the external copy
+- [ ] Delete bobby's committed `.claude/projects/`, a copy of external memory, once what holds of
+  it sits in `.claude/memory/`
+- [ ] Move the rule that every memory lives in the repo into claude-dev, so every project carries
+  it. Only geo's `CLAUDE.md` states it today
+- [ ] Drop the `technical-writing` marketplace from the user-level `~/.claude/settings.json`, since
+  claude-dev vendors the skill. Decide whether its two enabled plugins, `rust-analyzer-lsp` and
+  `marimo-pair`, move into the settings of the projects that use them
 
 #### Wrap-up
 
