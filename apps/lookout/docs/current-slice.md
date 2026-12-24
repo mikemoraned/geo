@@ -268,6 +268,21 @@ Run from a `just claude-dev-migrate` session, in `~/Code/mine/prose-gate`.
     skill's name. Low-priority: do it while already in the file
 - [x] Run prose-gate's `just test` and `cargo clippy`
 
+#### fosdem on claude-dev
+
+Run from a `just claude-dev-migrate` session, in `~/Code/mine/fosdem_worktrees/fosdem-2027-pre/`.
+
+- [ ] Run `git subtree add --prefix=.claude/shared` from claude-dev by hand, and commit the links
+- [ ] Write fosdem's `CLAUDE.md`, indexing the shared notes
+- [ ] Wire the `prose-gate` Stop hook into a new `.claude/settings.json`
+- [ ] Turn each year's `todos/TODO_<year>*.md` files into `docs/completed-slices-<year>.md`
+- [ ] Start `docs/current-slice.md` and `docs/next-slices.md`. What they hold waits on the 2027 open
+  question
+- [ ] Delete `todos/`, only after its content sits in the slice docs
+- [ ] Survey fosdem's code against each shared rule, and list the changes as subtasks here
+- [ ] Make the surveyed changes, only after the survey lands
+- [ ] Run fosdem's tests and `cargo clippy`
+
 #### bobby on claude-dev
 
 Run from a `just claude-dev-migrate` session, in `~/Code/mine/bobby_worktrees/claude-dev-migrate/`.
@@ -283,21 +298,6 @@ Run from a `just claude-dev-migrate` session, in `~/Code/mine/bobby_worktrees/cl
 - [ ] Survey bobby's code against each shared rule, and list the changes as subtasks here
 - [ ] Make the surveyed changes, only after the survey lands
 - [ ] Run bobby's `just test` and `cargo clippy`
-
-#### fosdem on claude-dev
-
-Run from a `just claude-dev-migrate` session, in `~/Code/mine/fosdem_worktrees/fosdem-2027-pre/`.
-
-- [ ] Run `git subtree add --prefix=.claude/shared` from claude-dev by hand, and commit the links
-- [ ] Write fosdem's `CLAUDE.md`, indexing the shared notes
-- [ ] Wire the `prose-gate` Stop hook into a new `.claude/settings.json`
-- [ ] Turn each year's `todos/TODO_<year>*.md` files into `docs/completed-slices-<year>.md`
-- [ ] Start `docs/current-slice.md` and `docs/next-slices.md`. What they hold waits on the 2027 open
-  question
-- [ ] Delete `todos/`, only after its content sits in the slice docs
-- [ ] Survey fosdem's code against each shared rule, and list the changes as subtasks here
-- [ ] Make the surveyed changes, only after the survey lands
-- [ ] Run fosdem's tests and `cargo clippy`
 
 #### Wrap-up
 
