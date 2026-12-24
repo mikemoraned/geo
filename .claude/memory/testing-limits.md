@@ -55,7 +55,7 @@ What a passing test run does and doesn't prove when Claude runs it.
 - **Nothing in a crate depending on `esp-idf-*` can be run here at all** — it cannot even be
   compiled for the host. A clean device build proves it compiles and links for the target and
   nothing more; behaviour needs a flash, which Claude cannot do. See
-  [working-with-claude.md](working-with-claude.md).
+  [working-with-claude.md](../shared/memory/working-with-claude.md).
 - **Once pip has a newer release, a device build writes to `~/.espressif`.** When the
   `esp-idf-sys` build script runs, it upgrades pip in ESP-IDF's Python environment there. The
   sandbox refuses that write, and the build ends in `Could not install esp-idf`. One device build

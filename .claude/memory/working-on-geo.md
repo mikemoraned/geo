@@ -1,7 +1,7 @@
 # Working with Claude on geo
 
 Corrections and confirmed working practices that hold only in geo, beyond what CLAUDE.md and
-[working-with-claude.md](working-with-claude.md) state.
+[working-with-claude.md](../shared/memory/working-with-claude.md) state.
 
 ## Flashing the M5 device
 
@@ -21,7 +21,7 @@ fails later, far from its cause.
 ## Migrating the store
 
 A one-off migration of the store, such as a backfill binary, follows the
-[spike rule](working-with-claude.md#spikes): commit it with the data it rewrote, then remove it in
+[spike rule](../shared/memory/working-with-claude.md#spikes): commit it with the data it rewrote, then remove it in
 a later commit.
 
 Write the migration at the level of the row types. Map each old row type to the new one in Rust.

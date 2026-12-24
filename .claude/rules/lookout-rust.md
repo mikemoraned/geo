@@ -5,7 +5,7 @@ paths:
 
 # Lookout Rust Rules
 
-These rules add to [`rust.md`](rust.md) for lookout's crates.
+These rules add to [`rust.md`](shared/rust.md) for lookout's crates.
 
 - **An age is an `Age`, never a bare number or duration.** A maximum age, a lookback, or any
   other measure of how old something may be is a positive span held in the `Age` newtype, whose

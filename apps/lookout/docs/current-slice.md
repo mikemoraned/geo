@@ -174,14 +174,16 @@ Decisions taken before starting, as each changes what gets built. Confirmed on 2
 - [x] Drop `enabledPlugins` from `.claude/settings.json`, and change the hook's
   `--require technical-writing:technical-writing` to `--require technical-writing`, only after the
   copy and its link land
-- [ ] `git mv` `rust.md`, `slices.md` and `does-it-bring-joy.md` into `.claude/shared/rules/`
-- [ ] `git mv` the three slice skills and the softaworks skill into `.claude/shared/skills/`
-- [ ] `git mv` `docs-style.md`, `test-expectations.md`, `python-conventions.md`,
+- [x] `git mv` `rust.md`, `slices.md` and `does-it-bring-joy.md` into `.claude/shared/rules/`
+- [x] `git mv` the three slice skills and the softaworks skill into `.claude/shared/skills/`
+- [x] `git mv` `docs-style.md`, `test-expectations.md`, `python-conventions.md`,
   `open-source-dependencies.md` and the shared `working-with-claude.md` into
   `.claude/shared/memory/`
-- [ ] Commit the `.claude/rules/shared` link, and a link in `.claude/skills/` for each shared skill
-- [ ] Fix the relative links inside moved files: `slices.md` to `decompose-slice`,
-  `decompose-slice` to `docs-style.md`, and `rust.md` to `does-it-bring-joy.md`
+- [x] Commit the `.claude/rules/shared` link, and a link in `.claude/skills/` for each shared skill
+- [x] Fix the relative links inside moved files: `slices.md` to `decompose-slice`,
+  `decompose-slice` to `docs-style.md`, and `rust.md` to `does-it-bring-joy.md`. Those moved
+  together and still resolve. The broken links were into the moved files: `working-on-geo.md` and
+  `testing-limits.md` to `working-with-claude.md`, and `lookout-rust.md` to `rust.md`
 - [ ] Point `CLAUDE.md`'s note index and its `does-it-bring-joy.md` link at the new paths, and
   rename `technical-writing:technical-writing` there. The rename landed with the plugin's removal,
   along with `does-it-bring-joy.md`'s, so the instructions never named a missing skill
