@@ -169,7 +169,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed on 2
   `.claude/memory/working-on-geo.md`
 - [x] Replace the lookout examples in `test-expectations.md`, `docs-style.md` and
   `python-conventions.md` with neutral ones
-- [ ] Copy `SKILL.md` and `LICENSE` from rnorth/technical-writing into
+- [x] Copy `SKILL.md` and `LICENSE` from rnorth/technical-writing into
   `.claude/shared/skills/technical-writing/`, and link it into `.claude/skills/`
 - [ ] Drop `enabledPlugins` from `.claude/settings.json`, and change the hook's
   `--require technical-writing:technical-writing` to `--require technical-writing`, only after the
