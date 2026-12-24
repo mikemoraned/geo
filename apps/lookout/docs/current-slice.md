@@ -253,7 +253,7 @@ Run from a `just claude-dev-migrate` session, in `~/Code/mine/prose-gate`.
   project would run this checkout's build. The hook runs `target/release/prose-gate` instead, and
   `just prerequisites` builds it
 - [x] Survey prose-gate's code against each shared rule, and list the changes as subtasks here
-- [ ] Make the surveyed changes, only after the survey lands
+- [x] Make the surveyed changes, only after the survey lands
   - [x] Move `src/main.rs` to `src/bin/prose-gate.rs`, as `rust.md`'s binary layout requires
   - [x] Add a `rust-toolchain.toml` pinning Rust 1.100.0, with rustfmt and clippy. It pins 1.100.1,
     the latest stable, as `rust.md` asks
@@ -263,10 +263,10 @@ Run from a `just claude-dev-migrate` session, in `~/Code/mine/prose-gate`.
   - [x] Derive `Clone`, `PartialEq`, `Eq` and `Default` on `StopPayload`
   - [x] Hold `StopPayload`'s `cwd` and `transcript_path` as `PathBuf`, and a required skill as a
     `Skill` newtype
-  - [ ] Drop the doc comment on `invocation` in `tests/transcript.rs`, carrying it in the name
-  - [ ] Change the `TECHNICAL` fixture in `tests/transcript.rs` to `technical-writing`, the vendored
+  - [x] Drop the doc comment on `invocation` in `tests/transcript.rs`, carrying it in the name
+  - [x] Change the `TECHNICAL` fixture in `tests/transcript.rs` to `technical-writing`, the vendored
     skill's name. Low-priority: do it while already in the file
-- [ ] Run prose-gate's `just test` and `cargo clippy`
+- [x] Run prose-gate's `just test` and `cargo clippy`
 
 #### bobby on claude-dev
 
