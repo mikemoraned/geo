@@ -196,9 +196,9 @@ Decisions taken before starting, as each changes what gets built. Confirmed on 2
 #### claude-dev as its own repo
 
 - [x] Create `mikemoraned/claude-dev` on GitHub, after the user confirms
-- [ ] On a copy of geo, run `git filter-repo` keeping `.claude/shared/` and each moved file's
+- [x] On a copy of geo, run `git filter-repo` keeping `.claude/shared/` and each moved file's
   earlier paths, renamed to the repo root, and push it as claude-dev's `main`
-- [ ] Check that `git log --follow rules/rust.md` in claude-dev reaches geo's first commit of it
+- [x] Check that `git log --follow rules/rust.md` in claude-dev reaches geo's first commit of it
 - [ ] In geo, replace `.claude/shared/` with a `git subtree add` from claude-dev, in one commit,
   with `--squash`
 - [ ] Push a one-line change with `/claude-dev-push`, and bring it into another geo worktree with
