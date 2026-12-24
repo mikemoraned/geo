@@ -11,11 +11,9 @@ geo is an umbrella monorepo for geo-related projects, containing different areas
 
 ## Memory (read before starting)
 
-**Every memory belongs in this repo, in `.claude/memory/` — never in Claude Code's
-external memory store.** That covers project knowledge, working preferences, and
-corrections alike: anything worth remembering is worth reviewing in a diff, sharing with
-whoever else works here, and keeping in step with the code it describes. A note written
-outside the repo is invisible to all of that, so if you find one there, move it in.
+**Every memory belongs in this repo, in `.claude/memory/`, or in claude-dev's `memory/` when it
+holds in any project — never in Claude Code's external memory store.** The Memory section of
+[`working-with-claude.md`](.claude/shared/memory/working-with-claude.md#memory) gives the reasons.
 
 Read the relevant note before working on that area, and add or update one when you learn
 something a future session shouldn't have to re-derive. Index new notes here.
@@ -49,7 +47,8 @@ for working practice and for the limits of this environment. Current notes:
   step as a tree until it is committed, keeping a slice's decomposition to a plan the user can
   check, keeping formatting out of feature commits, tracing a repeat to its source before
   memoising it, keeping an optimisation only once a measurement justifies it, committing a spike
-  before removing it, keeping shell plain, and clearing prose that states a rejected design
+  before removing it, keeping every memory and setting in a repo, verifying a change with an
+  integration test, keeping shell plain, and clearing prose that states a rejected design
 - [`.claude/memory/working-on-geo.md`](.claude/memory/working-on-geo.md) — why Claude cannot
   flash the device and asks the user to build it, writing a store migration through the row types
   and medallion's interfaces, sending no request to an external service, and fitting a workspace
