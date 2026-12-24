@@ -298,8 +298,9 @@ recipe in each project, rather than as a test inside lookout's workspace.
   - [x] Add the `cargo install --git` line to geo's `just prerequisites`, and change
     `test-doc-links` to run `doclinks` on `PATH`
   - [x] In geo, delete `tools/doclinks`
-- [ ] Make doclinks report each checked file as a test of its own, which passes or fails alone.
-  [libtest-mimic](https://github.com/LukasKalbertodt/libtest-mimic) is one candidate
+- [x] Make doclinks report each checked file as a test of its own, which passes or fails alone.
+  [libtest-mimic](https://github.com/LukasKalbertodt/libtest-mimic) is one candidate. It is the
+  harness. The roots stay positional, and arguments after `--` go to it, such as a filter
 - [ ] Run doclinks in each other project, as geo does: the `cargo install --git` line in
   `just prerequisites`, and a `test-doc-links` recipe that `just test` runs
   - [ ] bobby
