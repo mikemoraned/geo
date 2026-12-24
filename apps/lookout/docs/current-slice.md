@@ -2,12 +2,14 @@
 
 ### Target
 
-Two new repos, each brought over from [geo](https://github.com/mikemoraned/geo) with its history:
+Three new repos, each brought over from [geo](https://github.com/mikemoraned/geo) with its history:
 
 - [claude-dev](https://github.com/mikemoraned/claude-dev): the rules and skills that hold in any
   project.
 - [prose-gate](https://github.com/mikemoraned/prose-gate): the prose Stop hook, installed with
   `cargo install`.
+- [doclinks](https://github.com/mikemoraned/doclinks): the check that links between docs resolve,
+  installed with `cargo install`.
 
 geo, prose-gate, [bobby](https://github.com/mikemoraned/bobby) and
 [fosdem](https://github.com/mikemoraned/fosdem) each commit a copy of claude-dev at
@@ -20,6 +22,8 @@ At the end:
 
 - No project keeps its own copy of what moved.
 - geo, prose-gate, bobby and fosdem all run `prose-gate`.
+- geo, prose-gate, bobby, fosdem and doclinks all run `doclinks` over their own docs. The four with
+  a copy of claude-dev also run it over `.claude/shared/`.
 - bobby's slice docs use milestones, and fosdem's plans move from `todos/` into slice docs.
 - The code of prose-gate, bobby and fosdem follows every shared rule.
 
@@ -76,6 +80,10 @@ Decisions taken before starting, as each changes what gets built. Confirmed on 2
   Each add or pull lands as one squashed commit and a merge. Full history would put each shared
   file's history into geo twice, its own and the copy `git filter-repo` rewrote, and would bring
   geo's history into every other project. `git subtree push` works either way.
+- **fosdem's unfinished items become slices**, confirmed on 24 December 2026. Each year's
+  completed-slices doc takes only its finished items. The unticked items, the deferred upgrades and
+  the ideas go to `docs/next-slices.md`, and the 2027 pre-conference work becomes
+  `docs/current-slice.md`.
 
 #### Consequences elsewhere
 
@@ -110,8 +118,6 @@ Decisions taken before starting, as each changes what gets built. Confirmed on 2
 - Whether `CLAUDE.md`'s general sections move to a shared note. Prose, Test-Driven Development,
   Committing, and Conventions / Style hold in any project, but each would then reach Claude through
   an index link rather than `CLAUDE.md` itself.
-- What becomes of fosdem's 2027 plans and the unticked items of earlier years. A completed-slices
-  doc holds only finished work, so these can go to `docs/next-slices.md` instead.
 - Which milestones bobby's eight slices fall under. The user chooses them in bobby's session.
 
 ### Starting points
@@ -268,17 +274,52 @@ Run from a `just claude-dev-migrate` session, in `~/Code/mine/prose-gate`.
     skill's name. Low-priority: do it while already in the file
 - [x] Run prose-gate's `just test` and `cargo clippy`
 
+#### doclinks as its own repo
+
+Run from a `just claude-dev-migrate` session. doclinks then runs from a `just test-doc-links`
+recipe in each project, rather than as a test inside lookout's workspace.
+
+- [ ] Move `apps/lookout/crates/doclinks` to a crate of its own at `tools/doclinks`, as a binary
+  that checks every `.md` under a doc root it is given
+  - [ ] Add a `test-doc-links` recipe to lookout's `Justfile`, running the binary against
+    `apps/lookout`, and run it from `just test` and `just test-no-docker`
+  - [ ] Repoint lookout's README and the crate's own README at the new path and recipe
+- [ ] Create `mikemoraned/doclinks` on GitHub, after the user confirms
+  - [ ] Clone it to `~/Code/mine/doclinks`, and add that path to `claude-dev-migrate`'s
+    `--add-dirs`
+  - [ ] In geo, run `git subtree split --prefix=tools/doclinks` and push the branch as doclinks'
+    `main`
+  - [ ] Check that `cargo install --git https://github.com/mikemoraned/doclinks` puts `doclinks` on
+    `PATH`, outside the sandbox
+  - [ ] Add the `cargo install --git` line to geo's `just prerequisites`, and change
+    `test-doc-links` to run `doclinks` on `PATH`
+  - [ ] In geo, delete `tools/doclinks`
+- [ ] Make doclinks report each checked file as a test of its own, which passes or fails alone.
+  [libtest-mimic](https://github.com/LukasKalbertodt/libtest-mimic) is one candidate
+- [ ] Run doclinks in each other project, as geo does: the `cargo install --git` line in
+  `just prerequisites`, and a `test-doc-links` recipe that `just test` runs
+  - [ ] bobby
+  - [ ] fosdem
+  - [ ] prose-gate
+  - [ ] doclinks itself, against its own docs
+- [ ] Check claude-dev's links in every project that copies it: the `test-doc-links` of geo,
+  prose-gate, bobby and fosdem also checks `.claude/shared/`. claude-dev itself gets no `Justfile`,
+  since every project copies all of it. doclinks skips dotted directories, so the recipe passes
+  `.claude/shared/` as a doc root of its own
+
 #### fosdem on claude-dev
 
 Run from a `just claude-dev-migrate` session, in `~/Code/mine/fosdem_worktrees/fosdem-2027-pre/`.
 
-- [ ] Run `git subtree add --prefix=.claude/shared` from claude-dev by hand, and commit the links
-- [ ] Write fosdem's `CLAUDE.md`, indexing the shared notes
-- [ ] Wire the `prose-gate` Stop hook into a new `.claude/settings.json`
+- [x] Run `git subtree add --prefix=.claude/shared` from claude-dev by hand, and commit the links
+- [x] Write fosdem's `CLAUDE.md`, indexing the shared notes
+- [x] Wire the `prose-gate` Stop hook into a new `.claude/settings.json`. fosdem had no
+  `prerequisites` recipe, so one now installs `prose-gate`, as geo's does
 - [ ] Turn each year's `todos/TODO_<year>*.md` files into `docs/completed-slices-<year>.md`
-- [ ] Start `docs/current-slice.md` and `docs/next-slices.md`. What they hold waits on the 2027 open
-  question
-- [ ] Delete `todos/`, only after its content sits in the slice docs
+- [ ] Start `docs/current-slice.md` and `docs/next-slices.md`
+- [ ] Find each mention of `todos/` and repoint it at the slice docs, then delete `todos/`, only
+  after its content sits in the slice docs. The site's front page links to `todos/` on GitHub,
+  from `webapp/templates/index.html`
 - [ ] Survey fosdem's code against each shared rule, and list the changes as subtasks here
 - [ ] Make the surveyed changes, only after the survey lands
 - [ ] Run fosdem's tests and `cargo clippy`
