@@ -1,5 +1,7 @@
 # Current Slice: share Claude instructions through `claude-dev`, and `prose-gate` as its own repo
 
+Milestone: V1 MVP
+
 ### Target
 
 Three new repos, each brought over from [geo](https://github.com/mikemoraned/geo) with its history:
@@ -332,8 +334,8 @@ Run from a `just claude-dev-migrate` session, in `~/Code/mine/fosdem_worktrees/f
   `prerequisites` recipe, so one now installs `prose-gate`, as geo's does
 - [x] Turn each year's `todos/TODO_<year>*.md` files into `docs/completed-slices-<year>.md`. The
   2027 doc takes only the minimal update, since the pre-conference list becomes the current slice.
-  `/complete-slice` appends to `docs/completed-slices.md`, so fosdem's per-year docs need it
-  changed or a decision on where 2027's later slices go
+  Each year is a milestone, and every project now keeps a completed-slices doc per milestone,
+  which `/complete-slice` appends to. lookout's history became `completed-slices-v1-mvp.md`
 - [ ] Start `docs/current-slice.md` and `docs/next-slices.md`
 - [ ] Find each mention of `todos/` and repoint it at the slice docs, then delete `todos/`, only
   after its content sits in the slice docs. The site's front page links to `todos/` on GitHub,

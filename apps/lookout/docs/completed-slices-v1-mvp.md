@@ -1,7 +1,4 @@
-# Completed Slices
-
-Append-only history of finished slices. Never edit existing entries; `/complete-slice`
-adds a new condensed summary here when a slice is done.
+# Completed Slices: V1 MVP
 
 ## bootstrap getting sensor data and saving it in rerun.io format
 

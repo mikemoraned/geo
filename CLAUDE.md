@@ -109,13 +109,15 @@ they operate on the `docs/` relative to your current directory:
   `docs/current-slice.md`
 - `/decompose-slice` — break the current slice into decisions and tasks, before building any
   of it
-- `/complete-slice` — archive the finished current slice into `docs/completed-slices.md`
+- `/complete-slice` — archive the finished current slice into its milestone's
+  `docs/completed-slices-<milestone>.md`
 
 Each app's slice docs:
 
-- `docs/current-slice.md` — currently active slice and remaining tasks
+- `docs/current-slice.md` — currently active slice, its milestone, and remaining tasks
 - `docs/next-slices.md` — upcoming slices, grouped by milestone
-- `docs/completed-slices.md` — append-only history of completed slices
+- `docs/completed-slices-<milestone>.md` — append-only history of each milestone's completed
+  slices
 
 The three slice skills and the `.claude/shared/rules/slices.md` rule are shared at the repo root
 and reused across apps.
