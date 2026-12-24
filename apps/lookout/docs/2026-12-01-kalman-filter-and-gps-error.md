@@ -1,18 +1,18 @@
 # A Kalman filter for the fixes, and a model of GPS error
 
 *Research of 2026-12-01, with nothing built. It supports the slice "Improve Position/Velocity
-Accuracy and Liveness" in [current-slice.md](current-slice.md). It assumes a reader who knows a
-Kalman filter in outline: a state with a covariance, a predict step, and an update step. It sets
-out the filter the slice needs, compares three Rust crates that implement one, and compares models
-of GPS error for the evaluation. The evidence is each crate's documentation on docs.rs, and the
-sources each section links. What the slice adopts moves to the predictor's
-[README](../crates/predictor/README.md) and to [evaluation.md](evaluation.md), and the rest goes
+Accuracy and Liveness" in [current-slice.md](current-slice.md). It assumes the reader knows a
+Kalman filter in outline: a state with a covariance, a predict step, and an update step. It
+describes the filter the slice needs, compares three Rust crates that implement one, and compares
+models of GPS error for the evaluation. Its sources are each crate's docs.rs page and the links in
+each section. What the slice adopts moves to the predictor's
+[README](../crates/predictor/README.md) and to [evaluation.md](evaluation.md). The rest goes
 stale.*
 
 ## The plan in one paragraph
 
 Today the core takes the train's position from the latest fix, and its velocity from its last
-move. The slice replaces both with the estimate of a Kalman filter. The filter tracks position and
+move. The slice replaces both with a Kalman filter's estimate. The filter tracks position and
 velocity in metres, and assumes constant velocity between steps. Each fix's reported accuracy sets
 how much the filter trusts that fix. Between fixes, a tick runs the predict step alone, so the
 estimate keeps moving. To show that the filter helps, the evaluation adds simulated GPS error to
@@ -88,13 +88,12 @@ has two fewer states.
 `F` and `Q` depend on `dt`, so the filter builds them at each step from the time since the previous
 step. After a long gap the prediction is wide, so the filter weighs the next fix heavily.
 
-A tick asks for the estimate at the tick's time, and leaves the filter unchanged. The estimate is
-the last fix's state, moved forward by the predict step to the tick's time. The filter itself stays
-at the last fix. A fix stamped before the latest tick, as a browser's often is, therefore still
-updates the filter in timestamp order.
+A tick runs the predict step from the last fix to the tick's time, and returns the result without
+storing it. The filter stays at the last fix. A fix timestamped before the latest tick, as a
+browser's often is, therefore still updates the filter in timestamp order.
 
 `P` grows with each second of prediction. After long enough without a fix, the estimate says
-little, and the core stops moving it. How long is a setting.
+little, and the core stops moving it. That time limit is a setting.
 
 ### From a fix's accuracy to `R`
 
@@ -140,8 +139,8 @@ so consecutive fixes share much of their error. In vehicles, the correlation las
 minutes
 ([*Improving Localization Accuracy: Successive Measurements Error Modeling*](https://www.mdpi.com/1424-8220/15/7/15540)).
 
-The filter averages correlated fixes as though they were independent. `P` then shrinks faster than the
-true error does, and the filter mistakes a slow drift for motion. Two remedies exist:
+The filter averages correlated fixes as though they were independent. `P` then shrinks faster than
+the true error does, and the filter mistakes a slow drift for motion. Two remedies exist:
 
 - **Inflate `R`.** Each fix then counts for less. A sweep over a scale factor on the accuracy finds
   how much less.
@@ -208,21 +207,21 @@ to the device. The figures come from crates.io, lib.rs, GitHub, and RustSec on 2
 | Published by | its CI alone, through crates.io's trusted publishing | its owner's token | its owner's token |
 | CI | build and test, and release | pull requests, pushes, and release | 10 workflows, among them an STM32 build, WebAssembly, and Kani proofs |
 
-Three things hold of all three. Each is, in effect, one person's work: one author made all but one
+Three facts hold for all three. Each is in effect one person's work: one author made all but one
 of its commits. None has a security policy, and RustSec lists no advisory against any of them.
 Each takes the MIT licence, and adskalman and minikalman offer Apache-2.0 as well.
 
-[nalgebra](https://nalgebra.rs/), which adskalman and kfilter build on, is used at another scale.
+[nalgebra](https://nalgebra.rs/), which adskalman and kfilter build on, is far more widely used.
 The dimforge organisation maintains it, 2,232 crates depend on it, and it has 106 million
 downloads. It patches older releases as well as the newest: 0.33.3 and 0.34.2 came out in March
 2026. RustSec lists one advisory against it, RUSTSEC-2021-0070, patched in 0.27.1.
 
 ### How they compare
 
-kfilter trails the other two. minikalman has kfilter's features: it builds without `std`, and
-offers the extended and unscented filters. adskalman is far more widely used. kfilter's docs show no guard on `P`, and
-every example uses `f64`. No crate depends on it, and its traits changed incompatibly in August
-2025.
+kfilter trails the other two. minikalman matches its features: it builds without `std`, and offers
+the extended and unscented filters. adskalman is far more widely used. kfilter's docs show no guard
+on `P`, and every example uses `f64`. No crate depends on it, and its traits changed incompatibly
+in August 2025.
 
 adskalman has the longest record and the widest use, with five times the all-time downloads of the
 next crate.
