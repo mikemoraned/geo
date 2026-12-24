@@ -260,7 +260,7 @@ Run from a `just claude-dev-migrate` session, in `~/Code/mine/prose-gate`.
   - [x] Add lookout's `[lints.clippy]` to `Cargo.toml`, and a `clippy.toml` allowing `unwrap` and
     `expect` in tests
   - [x] Run `cargo nextest run` in `just test`, and install cargo-nextest in `just prerequisites`
-  - [ ] Derive `Clone`, `PartialEq`, `Eq` and `Default` on `StopPayload`
+  - [x] Derive `Clone`, `PartialEq`, `Eq` and `Default` on `StopPayload`
   - [ ] Hold `StopPayload`'s `cwd` and `transcript_path` as `PathBuf`, and a required skill as a
     `Skill` newtype
   - [ ] Drop the doc comment on `invocation` in `tests/transcript.rs`, carrying it in the name
