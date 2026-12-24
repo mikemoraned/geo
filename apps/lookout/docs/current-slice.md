@@ -330,7 +330,10 @@ Run from a `just claude-dev-migrate` session, in `~/Code/mine/fosdem_worktrees/f
 - [x] Write fosdem's `CLAUDE.md`, indexing the shared notes
 - [x] Wire the `prose-gate` Stop hook into a new `.claude/settings.json`. fosdem had no
   `prerequisites` recipe, so one now installs `prose-gate`, as geo's does
-- [ ] Turn each year's `todos/TODO_<year>*.md` files into `docs/completed-slices-<year>.md`
+- [x] Turn each year's `todos/TODO_<year>*.md` files into `docs/completed-slices-<year>.md`. The
+  2027 doc takes only the minimal update, since the pre-conference list becomes the current slice.
+  `/complete-slice` appends to `docs/completed-slices.md`, so fosdem's per-year docs need it
+  changed or a decision on where 2027's later slices go
 - [ ] Start `docs/current-slice.md` and `docs/next-slices.md`
 - [ ] Find each mention of `todos/` and repoint it at the slice docs, then delete `todos/`, only
   after its content sits in the slice docs. The site's front page links to `todos/` on GitHub,
