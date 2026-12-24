@@ -18,7 +18,7 @@ Every project copies all of it, so it holds nothing else.
 
 From the project's repository root:
 
-1. Add the copy:
+1. Add the copy, into a project that has no `.claude/shared/` yet:
 
        git subtree add --prefix=.claude/shared https://github.com/mikemoraned/claude-dev main --squash
 
