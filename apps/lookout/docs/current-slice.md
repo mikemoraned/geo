@@ -301,12 +301,15 @@ recipe in each project, rather than as a test inside lookout's workspace.
 - [x] Make doclinks report each checked file as a test of its own, which passes or fails alone.
   [libtest-mimic](https://github.com/LukasKalbertodt/libtest-mimic) is one candidate. It is the
   harness. The roots stay positional, and arguments after `--` go to it, such as a filter
-- [ ] Run doclinks in each other project, as geo does: the `cargo install --git` line in
+- [x] Run doclinks in each other project, as geo does: the `cargo install --git` line in
   `just prerequisites`, and a `test-doc-links` recipe that `just test` runs
-  - [ ] bobby
-  - [ ] fosdem
-  - [ ] prose-gate
-  - [ ] doclinks itself, against its own docs
+  - [x] bobby
+  - [x] fosdem. It had no `test` recipe, so a new one runs `test-doc-links` and then the Rust
+    tests. Its blog posts link to site routes such as `/bookmarks`, so doclinks now leaves a path
+    starting with `/` alone, as it does a URL
+  - [x] prose-gate
+  - [x] doclinks itself, against its own docs. It runs the checkout's own build, so it needs no
+    install
 - [ ] Check claude-dev's links in every project that copies it: the `test-doc-links` of geo,
   prose-gate, bobby and fosdem also checks `.claude/shared/`. claude-dev itself gets no `Justfile`,
   since every project copies all of it. doclinks skips dotted directories, so the recipe passes
