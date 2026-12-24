@@ -134,6 +134,34 @@ Decisions taken before starting, as each changes what gets built. Confirmed on 2
 - On 23 December 2026, headless Claude Code in a scratch repo read every file through the links. A
   rule with no `paths:` loaded at the start. A rule with `paths: "**/*.txt"` loaded once a `.txt`
   file was read, and not before. A skill linked into `.claude/skills/` ran when invoked.
+- On 23 December 2026, `just claude-dev-migrate` failed to start. safehouse refuses a path that
+  does not exist, and `git -C` fails on a missing worktree. The recipe starts once claude-dev is
+  cloned and both worktrees exist.
+- On 23 December 2026, prose-gate's block message named `CLAUDE.md` as the file requiring the
+  skills, which a project keeping its rules elsewhere would contradict. It now says "The project
+  requires each of them".
+- On 23 December 2026, `cargo install --git` warned that `Cargo.lock` held `serde`, `serde_core`
+  and `serde_derive` 1.0.229, all yanked. `just audit` also flagged three `serde_json` advisories,
+  among them RUSTSEC-2026-0659. `just audit-update` moved serde to 1.0.230 and serde_json to
+  1.0.157, and the second audit passed.
+- On 24 December 2026, `git filter-repo --paths-from-file` kept all of geo when the file held
+  `.claude/shared/==>`, a rename to the root with an empty target. A `--path` and a
+  `--path-rename .claude/shared/:` for each path filtered as intended.
+- On 24 December 2026, the first `git subtree split` after the add made a merge whose first parent
+  was geo's own commit removing `.claude/shared/`. A push would have sent all of geo's history to
+  claude-dev. `git subtree split` passes through unchanged a commit with no subtree whose parents
+  had one, and geo held `.claude/shared/` before the add. Amending the add's merge to carry
+  `git-subtree-dir`, `git-subtree-mainline` and `git-subtree-split` trailers, the join that
+  `split --rejoin` writes, stops the walk there. The split then equalled claude-dev's `main`, and a
+  trial change split to one commit on top of it. A project that never held the directory needs no
+  trailers.
+- On 24 December 2026, a `git subtree split` in a fresh clone of geo failed: the clone lacked the
+  claude-dev commit the squash names. `git subtree push` fetches that commit from the repository it
+  is given.
+- On 24 December 2026, Claude Code dropped the softaworks skill while `.claude/shared/` was
+  removed. It stayed unlisted for the rest of the session, though the subtree restored its files.
+  `/claude-dev-pull` never removes the directory, so only a first add from an existing copy causes
+  this.
 
 ### Tasks
 
@@ -199,7 +227,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed on 2
 - [x] On a copy of geo, run `git filter-repo` keeping `.claude/shared/` and each moved file's
   earlier paths, renamed to the repo root, and push it as claude-dev's `main`
 - [x] Check that `git log --follow rules/rust.md` in claude-dev reaches geo's first commit of it
-- [ ] In geo, replace `.claude/shared/` with a `git subtree add` from claude-dev, in one commit,
+- [x] In geo, replace `.claude/shared/` with a `git subtree add` from claude-dev, in one commit,
   with `--squash`
 - [ ] Push a one-line change with `/claude-dev-push`, and bring it into another geo worktree with
   `/claude-dev-pull`
