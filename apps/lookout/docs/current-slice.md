@@ -91,9 +91,9 @@ Decisions taken before starting, as each changes what gets built. Confirmed on 2
 #### Consequences elsewhere
 
 - geo's sandbox cannot read bobby or fosdem. A `just claude-dev-migrate` session started from geo
-  gets read/write access to `~/Code/mine/prose-gate`, `~/Code/mine/claude-dev`,
-  `~/Code/mine/bobby_worktrees/claude-dev-migrate/` and `~/Code/mine/fosdem_worktrees/fosdem-2027-pre/`,
-  so the whole slice runs from geo.
+  gets read/write access to `~/Code/mine/bobby_worktrees/claude-dev-migrate/`, so the whole slice
+  runs from geo. It gave up the checkouts of prose-gate, claude-dev, doclinks and fosdem once no
+  open task needed them. claude-dev is reached through its GitHub URL alone.
 - geo's Stop hook in `.claude/settings.json`, `just prerequisites`, and `CLAUDE.md` name the
   binary's path under `tools/prose-gate`, and change once it leaves.
 
@@ -373,6 +373,11 @@ Run from a `just claude-dev-migrate` session, in `~/Code/mine/bobby_worktrees/cl
 #### Wrap-up
 
 - [ ] Check that neither geo's nor prose-gate's `.claude/` holds a file that claude-dev also holds
+  - [ ] geo
+  - [x] prose-gate
 - [ ] In each of geo and prose-gate, change a doc, stop without the writing skills, and check that
   `prose-gate` blocks the stop
+  - [ ] geo
+  - [x] prose-gate. Checked by running the hook's command with a Stop payload, against a changed
+    README and a transcript that invokes neither skill
 
