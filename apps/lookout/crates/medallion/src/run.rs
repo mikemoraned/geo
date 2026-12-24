@@ -9,7 +9,7 @@ use crate::dataset::DatasetSpec;
 use crate::layer::layers;
 use crate::partition::{Partition, PathError};
 use crate::path::{Replaced, Root};
-use crate::rows::{Geometry, Row, RowError, batch};
+use crate::rows::{DatasetRow, Geometry, RowError, batch};
 use crate::table::{GoldTarget, TableError, TableWritten};
 use crate::write::WriteError;
 
@@ -78,7 +78,7 @@ pub enum RunError {
     Write(#[from] WriteError),
 }
 
-pub async fn write_run<T: Row<Layer = layers::Gold>>(
+pub async fn write_run<T: DatasetRow<Layer = layers::Gold>>(
     root: &Root,
     date: NaiveDate,
     run_id: &RunId,
@@ -167,6 +167,7 @@ mod tests {
 
     use super::*;
     use crate::query::{Query, QueryError};
+    use crate::rows::Row;
 
     #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
     struct Scored {
@@ -175,16 +176,18 @@ mod tests {
     }
 
     impl Row for Scored {
-        type Layer = layers::Gold;
-        const DATASET: DatasetSpec<Self::Layer> =
-            DatasetSpec::partitioned_within("scored", RUN_DATE, &[RUN_ID]);
-
         fn example() -> Self {
             Scored {
                 notification_id: "example".to_string(),
                 score: 1.0,
             }
         }
+    }
+
+    impl DatasetRow for Scored {
+        type Layer = layers::Gold;
+        const DATASET: DatasetSpec<Self::Layer> =
+            DatasetSpec::partitioned_within("scored", RUN_DATE, &[RUN_ID]);
     }
 
     #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -195,9 +198,6 @@ mod tests {
     }
 
     impl Row for Led {
-        type Layer = layers::Gold;
-        const DATASET: DatasetSpec<Self::Layer> =
-            DatasetSpec::partitioned_within("led", RUN_DATE, &[RUN_ID]);
         const DURATIONS: &'static [&'static str] = &["lead"];
 
         fn example() -> Self {
@@ -208,20 +208,28 @@ mod tests {
         }
     }
 
+    impl DatasetRow for Led {
+        type Layer = layers::Gold;
+        const DATASET: DatasetSpec<Self::Layer> =
+            DatasetSpec::partitioned_within("led", RUN_DATE, &[RUN_ID]);
+    }
+
     #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
     struct Exported {
         name: String,
     }
 
     impl Row for Exported {
-        type Layer = layers::Gold;
-        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::partitioned("exported", "made_date");
-
         fn example() -> Self {
             Exported {
                 name: "example".to_string(),
             }
         }
+    }
+
+    impl DatasetRow for Exported {
+        type Layer = layers::Gold;
+        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::partitioned("exported", "made_date");
     }
 
     fn scored(count: u32) -> Vec<Scored> {

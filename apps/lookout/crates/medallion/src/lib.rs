@@ -1,6 +1,6 @@
 //! ```no_run
 //! use chrono::Utc;
-//! use medallion::{DatasetSpec, Row, layers};
+//! use medallion::{DatasetRow, DatasetSpec, Row, layers};
 //! use serde::{Deserialize, Serialize};
 //!
 //! const GPS_READING: DatasetSpec<layers::Bronze> =
@@ -15,8 +15,6 @@
 //! }
 //!
 //! impl Row for GpsReadingRow {
-//!     type Layer = layers::Bronze;
-//!     const DATASET: DatasetSpec<Self::Layer> = GPS_READING;
 //!     const INSTANTS: &'static [&'static str] = &["t"];
 //!
 //!     fn example() -> Self {
@@ -27,6 +25,11 @@
 //!             lon: 0.0,
 //!         }
 //!     }
+//! }
+//!
+//! impl DatasetRow for GpsReadingRow {
+//!     type Layer = layers::Bronze;
+//!     const DATASET: DatasetSpec<Self::Layer> = GPS_READING;
 //! }
 //!
 //! # async fn append(rows: &[GpsReadingRow]) -> Result<(), Box<dyn std::error::Error>> {
@@ -44,6 +47,7 @@ mod args;
 mod country;
 mod dataset;
 mod derive;
+mod duckdb;
 pub mod duration;
 mod fingerprint;
 mod geo;
@@ -63,9 +67,10 @@ pub use country::{COUNTRY, Countries, Country, UnknownCountry};
 pub use datafusion::scalar::ScalarValue;
 pub use dataset::{DatasetInfo, DatasetSpec};
 pub use derive::{
-    GeographyRow, GeometryRow, GeometryRowWriter, write_geography_rows,
-    write_geography_rows_by_country, write_rows,
+    GeometryRow, GeometryRowWriter, LatLonRow, write_lat_lon_rows, write_lat_lon_rows_by_country,
+    write_rows,
 };
+pub use duckdb::{duckdb_country_view, duckdb_view, duckdb_zone_macro};
 pub use fingerprint::{Fingerprint, FingerprintError, fingerprint_in};
 pub use geo::{
     GEOMETRY, GeoError, PROJECTED_GEOMETRY, Projector, Projectors, ZonedGeometry, file_schema,
@@ -80,8 +85,7 @@ pub use path::{
 pub use query::{Query, QueryError, countries_of, rows_of_every_country, table_references};
 pub use read::Read;
 pub use rows::{
-    Dated, Geometry, Projection, Row, RowError, batch, fields, fields_of, from_batches,
-    projected_columns,
+    DatasetRow, Dated, Geometry, Projection, Row, RowError, batch, fields, fields_of, from_batches,
 };
 pub use run::{NotARunId, RUN_DATE, RUN_ID, RunError, RunId, write_run, write_run_table};
 pub use table::{GoldTarget, SilverTarget, TableError, TableWritten, write_table};

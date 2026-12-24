@@ -24,6 +24,29 @@ naming its rows, and a reader of a dataset it did not write reads it back throug
 Instants are declared as UTC millisecond timestamps in that one place, so no two datasets can
 drift apart on how time is stored.
 
+## A row type, and the dataset that stores it
+
+A `Row` is a struct with an Arrow encoding. It gives an example, and names the columns that hold
+instants and durations. Code indifferent to where its rows come from takes a `Row`, as `batch`
+does.
+
+A `DatasetRow` is a `Row` that a dataset stores. It adds the dataset, the dataset's layer, its
+geometry, and its unique columns. Code that reads or writes one version on disk takes a
+`DatasetRow`, as `Query::read` does. `Dated` extends `DatasetRow`.
+
+A `Projection` is a `Row` whose columns are a subset of another `Row`'s, which it names as `Of`.
+`Read::rows_as` reads a projection of the rows a read covers, and scans only the projection's
+columns.
+
+Four rules govern the types:
+
+- A `Row` can live in memory only, and a `DatasetRow` is always a `Row`.
+- Where possible, one type is both, and stands for its concept.
+- Two `DatasetRow` types stand for one concept only while readers move from one to the next,
+  such as during a migration.
+- A version suffix belongs on a type tied to one stored version: a `DatasetRow`, or a projection
+  of one. A `Row` tied to no stored version carries none.
+
 ## A dataset's schema is traced from its row type
 
 A dataset's schema is traced through serde from an example of its row type, so no schema is written
@@ -56,18 +79,20 @@ example, with `enum Colour { Red, Green, Blue }`:
 1. Define the dataset as a `DatasetSpec` constant, with a name ending in `_v1` and any partition
    key.
 2. Define its row type beside it, with one field per column, deriving `Serialize` and `Deserialize`.
-3. Implement `Row` for the row type, setting `DATASET` to the dataset.
-4. Set `GEOMETRY` for rows written with a geometry, `INSTANTS` for fields holding instants,
-   `DURATIONS` for fields holding spans of time, and `UNIQUE` for identifying columns. A field
-   named in `DURATIONS` holds a `TimeDelta`, serialised with `medallion::duration::milliseconds`,
-   or `milliseconds_option` for an `Option<TimeDelta>`.
+3. Implement `Row` for the row type. Set `INSTANTS` for fields holding instants, and `DURATIONS`
+   for fields holding spans of time. A field named in `DURATIONS` holds a `TimeDelta`, serialised
+   with `medallion::duration::milliseconds`, or `milliseconds_option` for an `Option<TimeDelta>`.
+4. Implement `DatasetRow` for the row type, setting `DATASET` to the dataset. Set `GEOMETRY` for
+   rows written with a geometry, and `UNIQUE` for identifying columns.
 5. If the dataset is partitioned by date, implement `Dated` to give the date each row is stored
    under.
 6. Implement `example`, returning a row that follows the two rules for an example.
 7. Call `fields` on the row type in a test. An example that breaks either rule then fails the tests,
    not the first write.
-8. Add the row type to the list in `crates/medallion-model/src/declaration.rs`.
-9. Run `just test-no-docker`, which records the dataset's snapshot.
+8. Add the row type to the list in `crates/medallion-model/src/declaration.rs`, and to both lists
+   in `crates/medallion-model/src/views.rs`: the views, and the examples the DuckDB test writes.
+9. Run `just test-no-docker`. The run records the dataset's snapshot, adds its view to
+   `views.sql`, and fails once. The next run passes.
 
 ## Each dataset's declaration is snapshotted
 
@@ -142,13 +167,13 @@ language derived a dataset does not change what is stored.
 
 Either way the caller supplies rows and the definition supplies the rest. The date a row is stored
 under is read from the row itself, so a partition key and the column feeding it are paired where
-the dataset is defined. A `GeographyRow` holds a row's lat/lon and its country, and the store
-derives the row's geometry. The zone a country's metres are in is the store's choice, and deriving
-it here is what stops a caller projecting into one zone while the file declares another. A caller
-that needs those metres itself asks `Projector` for a `ZonedGeometry`, and hands that over in a
-`GeometryRow`. Only `Projector` builds a `ZonedGeometry`, and it names the country it projected for,
-so the same rule holds and each geography is projected once. Partition values are read from the
-columns the layout names, and go into the path rather than the file.
+the dataset is defined. A `LatLonRow` holds a row's lat/lon and its country, and the store
+derives the row's projected geometry. The zone a country's metres are in is the store's choice, and
+deriving it here is what stops a caller projecting into one zone while the file declares another.
+A caller that needs those metres itself asks `Projector` for a `ZonedGeometry`, and hands that over
+in a `GeometryRow`. Only `Projector` builds a `ZonedGeometry`, and it names the country it
+projected for, so the same rule holds and each lat/lon geometry is projected once. Partition values
+are read from the columns the layout names, and go into the path rather than the file.
 
 Emptiness has to be said with a table rather than implied by silence. A query matching nothing
 still writes a readable, correctly typed file, since a partition holding no rows is an answer. A
@@ -157,8 +182,9 @@ no batches at all carries no schema to check, and does nothing.
 
 ## Geometry, and the CRS it declares
 
-A row's geography is its lat/lon, on the round Earth. Its geometry is the same shape in a country's
-metres, on a plane. [Silver's rules](../../docs/medallion.md#silver) set out the distinction.
+A row has two geometries: its shape in lat/lon, and the same shape in a country's metres. Both
+have straight edges, so the standards call both geometries rather than geographies.
+[Silver's rules](../../docs/medallion.md#silver) set out the terms.
 
 Both are WKB simple features, with the CRS in the file metadata as PROJJSON. The `geoparquet`
 encoder produces that metadata rather than this crate assembling it, so a file conforms to the spec
@@ -166,6 +192,17 @@ version that crate implements.
 
 [One projected zone per country](../../docs/medallion.md#silver), chosen here, so a dataset states
 which country's geometry it holds and never picks a zone of its own.
+
+A struct whose fields map to a file's columns names each field after its column: `geometry` for
+the lat/lon and `geometry_projected` for the country's metres. Any other struct names them
+`lat_lon` and `projected`. A field holding both, as a `ZonedGeometry` does, is named `zoned`.
+
+## DuckDB views
+
+`duckdb_view` returns the SQL of a view over a dataset's files, and `duckdb_country_view` the SQL
+of a view over one country's partition. `duckdb_zone_macro` returns the SQL of a macro that gives a
+zone's PROJJSON, which the country views call.
+[Reading in DuckDB](../../docs/medallion.md#reading-in-duckdb) sets out what each view converts.
 
 ## Reading the store, and summarising it
 

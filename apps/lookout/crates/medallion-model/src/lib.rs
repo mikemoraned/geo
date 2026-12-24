@@ -15,6 +15,7 @@ mod silver;
 mod telemetry;
 mod testing;
 mod train_session;
+mod views;
 
 use medallion::DatasetInfo;
 
@@ -27,11 +28,11 @@ pub use episode::{
     EVALUATION_EPISODE_V1, EpisodePath, EvaluationEpisodeRowV1, IllegalPath, path_is_legal,
 };
 pub use evaluation::{
-    EVALUATION_OUTCOME_V2, EVALUATION_OUTCOME_V3, EVALUATION_RUN_V7, EVALUATION_SESSION_V3,
-    EVALUATION_SKEW_V2, EVALUATION_SPLIT_V1, EVALUATION_SUMMARY_V3, EVALUATION_TRANSITION_V1,
-    EvaluationOutcomeRowV2, EvaluationOutcomeRowV3, EvaluationRunRowV7, EvaluationSessionRowV3,
-    EvaluationSkewRowV2, EvaluationSplitRowV1, EvaluationSummaryRowV3, EvaluationTransitionRowV1,
-    FloatType, NotificationClass, OutcomeKind, PredictorName,
+    EVALUATION_OUTCOME_V3, EVALUATION_RUN_V7, EVALUATION_SESSION_V3, EVALUATION_SKEW_V2,
+    EVALUATION_SPLIT_V1, EVALUATION_SUMMARY_V3, EvaluationOutcomeRow, EvaluationOutcomeRowV3,
+    EvaluationRunRowV7, EvaluationSessionRowV3, EvaluationSkewRowV2, EvaluationSplitRowV1,
+    EvaluationSummaryRowV3, EvaluationTransitionRow, FloatType, NotificationClass, OutcomeKind,
+    PredictorName,
 };
 pub use gers::{GersId, NotAGersId};
 pub use gold::{GoldTargetError, gold_target};
@@ -59,11 +60,11 @@ pub use telemetry::{
     GpsReadingRowV2, RAW_SAMPLE, RawSampleRow,
 };
 pub use train_session::{
-    GeometrySource, TRAIN_SESSION_SAMPLE_V3, TRAIN_SESSION_V3, TRAIN_SESSION_V4, TrainSessionRowV3,
-    TrainSessionRowV4, TrainSessionSamplePositionV3, TrainSessionSampleRowV3, train_session_id,
+    GeometrySource, TRAIN_SESSION_SAMPLE_V3, TRAIN_SESSION_V4, TrainSessionRowV4,
+    TrainSessionSamplePositionV3, TrainSessionSampleRowV3, train_session_id,
 };
 
-pub const ALL: [DatasetInfo; 28] = [
+pub const ALL: [DatasetInfo; 25] = [
     RAW_SAMPLE.info(),
     GPS_READING_V2.info(),
     ACCEL_READING_V2.info(),
@@ -75,7 +76,6 @@ pub const ALL: [DatasetInfo; 28] = [
     TRAIN_SEGMENT_V4.info(),
     SESSION_V3.info(),
     SESSION_SAMPLE_V3.info(),
-    TRAIN_SESSION_V3.info(),
     TRAIN_SESSION_V4.info(),
     TRAIN_SESSION_SAMPLE_V3.info(),
     WATER_CROSSING_V2.info(),
@@ -83,12 +83,10 @@ pub const ALL: [DatasetInfo; 28] = [
     TRAIN_SESSION_CROSSING_V1.info(),
     OVERTURE_EXTRACT.info(),
     EXTRACT_MANIFEST_V3.info(),
-    EVALUATION_TRANSITION_V1.info(),
     EVALUATION_RUN_V7.info(),
     EVALUATION_SESSION_V3.info(),
     EVALUATION_EPISODE_V1.info(),
     EVALUATION_OUTCOME_V3.info(),
-    EVALUATION_OUTCOME_V2.info(),
     EVALUATION_SUMMARY_V3.info(),
     EVALUATION_SKEW_V2.info(),
     EVALUATION_SPLIT_V1.info(),
@@ -97,7 +95,7 @@ pub const ALL: [DatasetInfo; 28] = [
 #[cfg(test)]
 mod tests {
     use arrow::datatypes::DataType;
-    use medallion::Row;
+    use medallion::{DatasetRow, Row};
 
     use super::*;
 
@@ -129,21 +127,18 @@ mod tests {
             replaceable,
             [
                 "evaluation_episode_v1",
-                "evaluation_outcome_v2",
                 "evaluation_outcome_v3",
                 "evaluation_run_v7",
                 "evaluation_session_v3",
                 "evaluation_skew_v2",
                 "evaluation_split_v1",
                 "evaluation_summary_v3",
-                "evaluation_transition_v1",
                 "session_crossing_v3",
                 "session_sample_v3",
                 "session_v3",
                 "train_segment_v4",
                 "train_session_crossing_v1",
                 "train_session_sample_v3",
-                "train_session_v3",
                 "train_session_v4",
                 "water_crossing_v2"
             ]
@@ -184,13 +179,17 @@ mod tests {
         }
     }
 
-    fn check_rows_of<T: Row>() {
+    fn check_rows_of<T: DatasetRow>() {
         assert!(
             ALL.contains(&T::DATASET.info()),
             "{} is not among the datasets defined here",
             T::DATASET.name
         );
+        check_instants_of::<T>();
+    }
 
+    fn check_instants_of<T: Row>() {
+        let name = std::any::type_name::<T>();
         let fields = medallion::fields::<T>().expect("describe the rows");
         for instant in T::INSTANTS {
             let field = fields
@@ -198,18 +197,22 @@ mod tests {
                 .find(|field| field.name() == instant)
                 .unwrap_or_else(|| {
                     panic!(
-                        "{}: no column named `{instant}`, so nothing would convert it and it \
-                         would be stored as the integer it travels as",
-                        T::DATASET.name
+                        "{name}: no column named `{instant}`, so nothing would convert it and it \
+                         would be stored as the integer it travels as"
                     )
                 });
             assert!(
                 matches!(field.data_type(), DataType::Timestamp(..)),
-                "{}: `{instant}` is {:?}, not a timestamp",
-                T::DATASET.name,
+                "{name}: `{instant}` is {:?}, not a timestamp",
                 field.data_type()
             );
         }
+    }
+
+    #[test]
+    fn every_in_memory_row_type_names_its_own_instant_columns() {
+        check_instants_of::<EvaluationTransitionRow>();
+        check_instants_of::<EvaluationOutcomeRow>();
     }
 
     #[test]
@@ -225,19 +228,16 @@ mod tests {
         check_rows_of::<TrainSegmentRowV4>();
         check_rows_of::<SessionRowV3>();
         check_rows_of::<SessionSampleRowV3>();
-        check_rows_of::<TrainSessionRowV3>();
         check_rows_of::<TrainSessionRowV4>();
         check_rows_of::<TrainSessionSampleRowV3>();
         check_rows_of::<WaterCrossingRowV2>();
         check_rows_of::<SessionCrossingRowV3>();
         check_rows_of::<TrainSessionCrossingRowV1>();
         check_rows_of::<ExtractManifestRowV3>();
-        check_rows_of::<EvaluationTransitionRowV1>();
         check_rows_of::<EvaluationRunRowV7>();
         check_rows_of::<EvaluationSessionRowV3>();
         check_rows_of::<EvaluationEpisodeRowV1>();
         check_rows_of::<EvaluationOutcomeRowV3>();
-        check_rows_of::<EvaluationOutcomeRowV2>();
         check_rows_of::<EvaluationSummaryRowV3>();
         check_rows_of::<EvaluationSkewRowV2>();
         check_rows_of::<EvaluationSplitRowV1>();

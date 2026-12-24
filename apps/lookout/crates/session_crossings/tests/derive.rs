@@ -10,8 +10,8 @@ use domain::{CrossingCompactId, CrossingId, Gps};
 use geo_types::LineString;
 use geo_types::Point;
 use medallion::{
-    Countries, Country, GeographyRow, Query, Root, Row, write_geography_rows,
-    write_geography_rows_by_country,
+    Countries, Country, LatLonRow, Query, Root, Row, write_lat_lon_rows,
+    write_lat_lon_rows_by_country,
 };
 use medallion_model::{
     OverlapKind, TrainSessionRowV4, TrainSessionSampleRowV3, WaterCrossingRowV2,
@@ -113,10 +113,10 @@ async fn store_with_a_session(root: &Root, samples: usize) {
 }
 
 async fn store_with_crossings(root: &Root, at_metres: &[f64]) {
-    let rows: Vec<GeographyRow<WaterCrossingRowV2, Point<f64>>> = at_metres
+    let rows: Vec<LatLonRow<WaterCrossingRowV2, Point<f64>>> = at_metres
         .iter()
         .enumerate()
-        .map(|(n, metres)| GeographyRow {
+        .map(|(n, metres)| LatLonRow {
             row: WaterCrossingRowV2 {
                 crossing_id: CrossingId::new(format!("water:track:rail@{n}")).expect("id"),
                 crossing_compact_id: CrossingCompactId::new(n as u32),
@@ -135,11 +135,11 @@ async fn store_with_crossings(root: &Root, at_metres: &[f64]) {
                 merge_distance_m: 100.0,
                 min_crossing_m: 5.0,
             },
-            geography: Point::new(east_of_berlin(*metres), BERLIN.y()),
+            geometry: Point::new(east_of_berlin(*metres), BERLIN.y()),
             country: Country::Germany,
         })
         .collect();
-    write_geography_rows_by_country(root, &rows)
+    write_lat_lon_rows_by_country(root, &rows)
         .await
         .expect("write the crossings");
 }
@@ -378,9 +378,9 @@ async fn store_with_a_train_session_along(root: &Root, steps: &[f64]) {
         sample_count: last + 1,
         ..TrainSessionRowV4::example()
     };
-    let sample_rows: Vec<GeographyRow<TrainSessionSampleRowV3, Point<f64>>> = (0..)
+    let sample_rows: Vec<LatLonRow<TrainSessionSampleRowV3, Point<f64>>> = (0..)
         .zip(&points)
-        .map(|(seq, point)| GeographyRow {
+        .map(|(seq, point)| LatLonRow {
             row: TrainSessionSampleRowV3 {
                 session_id: session.session_id.clone(),
                 t: at(seq),
@@ -389,22 +389,22 @@ async fn store_with_a_train_session_along(root: &Root, steps: &[f64]) {
                 lon: point.x(),
                 ..TrainSessionSampleRowV3::example()
             },
-            geography: *point,
+            geometry: *point,
             country: Country::Germany,
         })
         .collect();
 
-    write_geography_rows(
+    write_lat_lon_rows(
         root,
-        &[GeographyRow {
+        &[LatLonRow {
             row: session,
-            geography: LineString::from(points),
+            geometry: LineString::from(points),
             country: Country::Germany,
         }],
     )
     .await
     .expect("write the train session");
-    write_geography_rows(root, &sample_rows)
+    write_lat_lon_rows(root, &sample_rows)
         .await
         .expect("write the train samples");
 }

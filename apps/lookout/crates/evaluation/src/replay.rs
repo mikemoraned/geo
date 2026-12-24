@@ -129,7 +129,7 @@ mod tests {
     use domain::StateKind;
     use domain::{CrossingCompact, CrossingCompactId, CrossingId, Radius, SessionId};
     use geo_types::Point;
-    use medallion::{GeographyRow, Row, write_geography_rows};
+    use medallion::{LatLonRow, Row, write_lat_lon_rows};
     use medallion_model::{TrainSessionCrossingRowV1, TrainSessionSampleRowV3};
     use predictor::{
         Alerting, Confidence, CrowFlies, LastMove, Prediction, Predictions, Radii, Watching,
@@ -322,9 +322,9 @@ mod tests {
         name: &str,
         seq: u32,
         seconds: i64,
-    ) -> GeographyRow<TrainSessionSampleRowV3, Point<f64>> {
+    ) -> LatLonRow<TrainSessionSampleRowV3, Point<f64>> {
         let latitude = DRESDEN_HBF.y() + 0.002 * f64::from(seq);
-        GeographyRow {
+        LatLonRow {
             row: TrainSessionSampleRowV3 {
                 session_id: named(name),
                 t: instant(seconds),
@@ -333,7 +333,7 @@ mod tests {
                 lon: DRESDEN_HBF.x(),
                 ..TrainSessionSampleRowV3::example()
             },
-            geography: Point::new(DRESDEN_HBF.x(), latitude),
+            geometry: Point::new(DRESDEN_HBF.x(), latitude),
             country: Country::Germany,
         }
     }
@@ -371,10 +371,10 @@ mod tests {
 
     async fn stored(
         dir: &std::path::Path,
-        samples: &[GeographyRow<TrainSessionSampleRowV3, Point<f64>>],
+        samples: &[LatLonRow<TrainSessionSampleRowV3, Point<f64>>],
     ) -> Root {
         let root = Root::new(dir);
-        write_geography_rows(&root, samples)
+        write_lat_lon_rows(&root, samples)
             .await
             .expect("write the samples");
         root
@@ -382,7 +382,7 @@ mod tests {
 
     fn every_session_samples(
         names: &[&str],
-    ) -> Vec<GeographyRow<TrainSessionSampleRowV3, Point<f64>>> {
+    ) -> Vec<LatLonRow<TrainSessionSampleRowV3, Point<f64>>> {
         names
             .iter()
             .flat_map(|&name| (0..4).map(move |seq| stored_sample(name, seq, i64::from(seq) * 10)))

@@ -11,7 +11,8 @@ that ends in a choice of predictor and settings for the apps. The report is a da
 
 ## Steps
 
-1. **Read every run.** Run `duckdb -json < ../../.claude/skills/choose-predictor/runs.sql`. Each
+1. **Read every run.** Run
+   `duckdb -json -cmd ".read views.sql" < ../../.claude/skills/choose-predictor/runs.sql`. Each
    row is one run's settings joined to its summary. If gold holds no run, say so and stop.
 
 2. **Find the runs no report covers.** A report names each run it covers by its `run_id`. Search

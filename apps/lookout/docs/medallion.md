@@ -143,8 +143,8 @@ and scalable lookup. Metadata that makes queries faster, such as bboxes, is embe
 
 - A geometry column holds [WKB](https://libgeos.org/specifications/wkb/)-encoded
   [simple features](https://www.ogc.org/standards/sfa).
-- A clean lat/lon geography in a global CRS (CRS 84) is always present, in a column named
-  the same across every dataset. A reader therefore finds a dataset's geography without
+- A clean lat/lon geometry in a global CRS (CRS 84) is always present, in a column named
+  the same across every dataset. A reader therefore finds a dataset's lat/lon geometry without
   knowing which dataset it is.
 - A column in the projected CRS most appropriate to the entity may additionally be
   pre-computed, since metric distance calculations must not be performed in degrees. It is
@@ -166,17 +166,22 @@ and scalable lookup. Metadata that makes queries faster, such as bboxes, is embe
   transformation](https://proj.org/en/stable/usage/transformation.html) counts the steps the
   journey takes. A zone on the same datum as the lat/lon column skips all of it.
 - CRS is recorded in the GeoParquet metadata as PROJJSON.
-- **The lat/lon column holds a row's geography, and the projected column holds its geometry.** A
-  geography holds angular coordinates on the round Earth, where a distance runs along a great
-  circle. A geometry holds coordinates on a plane, where a distance is a straight line. [Section 4.3
-  of the PostGIS manual](https://postgis.net/docs/using_postgis_dbmanagement.html#PostGIS_Geography)
-  states the distinction. A projection always lands on a plane, so a projected column holds a
-  geometry. A geometry need not be projected, since a PostGIS geometry can hold lat/lon.
-- **A file does not state this distinction.** Both columns are simple features, so the term
-  *geometry column* covers both. Neither sets the `edges` key of
-  [GeoParquet](https://geoparquet.org/releases/v1.1.0/), so a reader of the file takes both as
-  planar. The column named `geometry` holds the geography, and `geometry_projected` holds the
-  geometry.
+- **Both columns hold geometries, in the standards' terms.** Parquet's
+  [`GEOMETRY` type](https://github.com/apache/parquet-format/blob/apache-parquet-format-2.11.0/Geospatial.md#logical-types)
+  joins two vertices with a straight line, and its `GEOGRAPHY` type joins them along the Earth's
+  surface, such as by a great-circle arc. GeoParquet's
+  [`edges` key](https://github.com/opengeospatial/geoparquet/blob/v1.1.0/format-specs/geoparquet.md#edges)
+  makes the same distinction: `planar`, the default, for a straight line, and `spherical` for a
+  great-circle arc. [PostGIS](https://postgis.net/docs/using_postgis_dbmanagement.html#PostGIS_Geography),
+  [GeoJSON](https://www.rfc-editor.org/rfc/rfc7946#section-3.1.1), and
+  [Iceberg](https://iceberg.apache.org/spec/) separate the two types the same way. Each makes a
+  lon/lat column with straight edges a geometry, and a geography a separate type whose edges
+  follow the Earth's surface. GeoParquet's
+  [guidance for plain Parquet](https://github.com/opengeospatial/geoparquet/blob/v2.0.0/format-specs/compatible-parquet.md)
+  ties a column's name to its edges: a column named `geometry` has planar edges, and one named
+  `geography` has spherical edges. Neither column sets `edges`, so a file declares both planar.
+  The column named `geometry` holds a row's shape in lat/lon, and `geometry_projected` holds the
+  same shape in its country's zone.
 - **Follow the upstream schema** when extending or subsetting a reference dataset, and also
   when creating a dataset from scratch, as a mature upstream schema generally already fits
   the requirement.
@@ -197,22 +202,23 @@ the store applies the format. Four things follow from the dataset's definition, 
 in one place:
 
 - which partition a row belongs to
-- the CRS its geography is projected into and declared in
+- the CRS its lat/lon geometry is projected into and declared in
 - the deletion of a partition a rebuild no longer produces
 - the names a definition says identify a row
 
 A writer that projected its own geometry, or that swept only the partitions it remembered to,
 would be a second implementation of the format with nothing holding it to the first.
 
-A row's geometry is therefore derived from its geography rather than supplied alongside it. The
-country whose zone it is written in is stated per row rather than per run.
+The store therefore derives a row's projected geometry from its lat/lon geometry, rather than
+taking both from the caller. The country whose zone it is written in is stated per row rather than
+per run.
 Which entity a row belongs to is what decides where it is measured, so the rows making up one
 entity are measured in one zone, wherever they individually fall.
 
 A derivation that needs a row's metres itself, such as for a speed, takes them from the store's
-projector. The projector returns the geography paired with its geometry and its country. A
-derivation can hand over only that pair, so the store still decides the zone and each geography is
-projected once.
+projector. The projector returns the lat/lon geometry with its projection and its country. A
+derivation can hand over only what the projector returns, so the store still decides the zone and
+projects each lat/lon geometry once.
 
 An open file keeps its latest row group in memory, even after a flush. The object store's writer
 buffers the group's last chunk as a slice of the group's whole allocation. A derivation that hands
@@ -338,6 +344,17 @@ costs about its full size in a pack
 ([`git pack-objects`](https://git-scm.com/docs/git-pack-objects)). Identical files cost one object,
 so runs that write the same file, such as the sessions of runs over one pick and split, share it.
 
+**Silver keeps every shape of a geometry column in the column's dictionary.** A silver dataset
+repeats each shape across many rows, such as every segment that follows one route. A Parquet writer
+falls back to plain encoding once a column's dictionary page passes a limit. The limit is 1 MB by
+default in parquet-rs, and a column of WKB passes it early. Silver's writer sets the limit to
+256 MiB on both geometry columns, through parquet-rs's
+[`set_column_dictionary_page_size_limit`](https://docs.rs/parquet/57.3.3/parquet/file/properties/struct.WriterPropertiesBuilder.html#method.set_column_dictionary_page_size_limit).
+At that limit, 3.0 million train segments take 772 MB, against 7.6 GB at the default. The writer
+holds a file's dictionary in memory until the file closes, which for the largest file is 68 MB in
+one geometry column. Bronze keeps the default, since the shapes of an upstream extract are
+distinct.
+
 ## Reading from another language
 
 A read from outside the store's own language goes through the same binding as a write, and names
@@ -357,6 +374,33 @@ parsing it out of a path. A read of an upstream extract names a theme and type r
 extract: one table cannot span themes whose columns differ, and a theme and type covers every
 extract taken, each row carrying the id of the extract it came from, so the provenance table joins
 to the rows in plain SQL. Geometry comes back as the upstream file holds it.
+
+## Reading in DuckDB
+
+DuckDB's Parquet reader reads Parquet's own types, and ignores the Arrow schema a file stores in
+its key-value metadata. Parquet has no duration type
+([ARROW-6780](https://issues.apache.org/jira/browse/ARROW-6780)), so DuckDB reads a duration as an
+integer of milliseconds. It reads a geometry column from the file's `geo` metadata, as a `GEOMETRY`
+with no CRS.
+
+`views.sql`, at the app's root, defines a view of each dataset outside landing, named after the
+dataset. A view reads the dataset's files with hive partitioning, so each partition key arrives as
+a column. It reads each duration as an `INTERVAL`, through `to_milliseconds`, and sets the lat/lon
+geometry's CRS to `OGC:CRS84`. A dataset with a projected column also has a view per country, such
+as `train_session_v4_de`, which adds the projected column in the country's zone. The view across
+countries leaves the projected column out, since a column carries one CRS.
+
+A view names a zone by its PROJJSON. DuckDB 2.0.1 knows `OGC:CRS84` by name, and refuses an EPSG
+code unless its spatial extension is loaded. A macro per zone, such as `epsg_25832()`, returns the
+zone's PROJJSON, so the file holds each zone once.
+
+A view's paths are relative to the directory DuckDB runs in. A session in the app's directory loads
+the views with `.read views.sql`. DuckDB refuses a view over a pattern that matches no files, and
+the load stops at the first such view. The file therefore loads only in a store that holds every
+dataset it views. Landing has no view, since a drain empties it.
+
+A test generates `views.sql` from the row types, and fails when the checked-in file differs. The
+failing run rewrites the file, so the next run passes and the diff shows the change.
 
 ## What a read costs
 
@@ -417,6 +461,12 @@ significant, they give the dataset a new version, as for a change to its declara
 A new partition key makes a new version like any other change to a declaration, and that version's
 files are all written afresh. A dataset reads under one layout, so files laid out under another key
 do not read as part of it.
+
+**A dataset's name stands for one concept, and two of its versions coexist only while readers move
+from one to the next, such as during a migration.** Rows that a reader rebuilds from a dataset, in a
+fuller layout, are no version of it. They stay in memory, as dbt's [intermediate
+models](https://docs.getdbt.com/best-practices/how-we-structure/3-intermediate) stay out of the
+schema its readers query.
 
 A reader at an earlier commit needs no support from a later version. That commit holds its own
 bronze, and its own code can rederive the silver it reads.
@@ -496,8 +546,8 @@ that knowing one dataset's columns is knowing them all.
   or any other span of time is stored as a duration, never as a number whose name carries its
   unit. Parquet has no duration type, so a file stores the column as a 64-bit integer and records
   the duration type in its Arrow schema. DataFusion and pyarrow read that schema and return a
-  duration. DuckDB ignores it and returns the integer, which `to_milliseconds` turns into an
-  interval.
+  duration. DuckDB ignores it and returns the integer, so DuckDB reads the store through
+  [views](#reading-in-duckdb) that return an interval.
 - **A value drawn from a closed set of names is stored as the name**, in a string column. It
   is not stored as a code to be resolved elsewhere, and not as a union type whose reading the
   engines disagree on.
@@ -652,6 +702,33 @@ Rewriting the same rows keeps the fingerprint. Adding a partition changes it, an
 change of rows that moves a count, a size, or a statistic. A writer that encodes the same rows
 differently, such as after an upgrade of its compression, changes the sizes and so the fingerprint.
 A file that is not parquet does not count, and a dataset never written has no fingerprint.
+
+## Known issues
+
+**The lat/lon column is declared planar, but the code measures it on the sphere.** A file
+declares straight edges in lon/lat, the GeoParquet default. Where the code measures or
+interpolates along the column, it uses Haversine distances and great-circle arcs instead. A
+reader of the column has to know to do the same, rather than treat it as planar.
+
+Planar edges are inexact on the globe, but over silver's edges the difference is immaterial. A
+great-circle edge bulges away from the straight lon/lat line between its vertices. For two points
+10 km apart on the 52°N parallel, at 13.000°E and 13.146°E, the great circle peaks at 52.000023°N.
+That midpoint lies about 2.5 m north of the straight line, as Chris Veness's
+[latitude/longitude calculator](https://www.movable-type.co.uk/scripts/latlong.html) shows. Most of
+silver's edges run tens to hundreds of metres, between GPS fixes a second apart or between a
+timetable polyline's vertices, so their bulge is far smaller. A long edge, such as one side of a
+bbox, bulges further.
+
+Declaring the column spherical gains little. A lat/lon column is typically declared planar, as
+Overture's are, and each reader treats a spherical column as follows:
+
+| Reader | Reads a spherical column as | Effect |
+| --- | --- | --- |
+| SedonaDB 0.4.1, built without its `s2geography` feature | A geography | `ST_AsBinary`, `ST_X`, and `ST_Y` accept it. `ST_Intersects`, `ST_Distance`, and `ST_Length` refuse it. |
+| DuckDB 2.0.1 | `GEOMETRY` | None, since DuckDB ignores `edges`. |
+| geopandas 1.2.1 | A planar geometry | It warns that it ignores spherical edges. |
+| lonboard 0.16.0 | A planar geometry | None. |
+| georust | WKB | None. |
 
 ## Options considered or deferred
 

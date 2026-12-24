@@ -1,14 +1,11 @@
 use chrono::{DateTime, NaiveDate, Utc};
 use domain::{Bbox, Percentage, SessionId};
 use geo_types::Rect;
-use medallion::{DatasetSpec, Dated, Geometry, Projection, Row, layers};
+use medallion::{DatasetRow, DatasetSpec, Dated, Geometry, Projection, Row, layers};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::{CaptureMethod, Label, MotisSourceId, MotisSourceRowV5, TrainSegmentRowV4, TripId};
-
-pub const TRAIN_SESSION_V3: DatasetSpec<layers::Silver> =
-    DatasetSpec::partitioned("train_session_v3", "start_date");
 
 pub const TRAIN_SESSION_V4: DatasetSpec<layers::Silver> =
     DatasetSpec::partitioned("train_session_v4", "start_date");
@@ -30,50 +27,6 @@ pub enum GeometrySource {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct TrainSessionRowV3 {
-    pub session_id: SessionId,
-    pub source_id: MotisSourceId,
-    pub source_label: Option<Label>,
-    pub trip_id: TripId,
-    #[serde(with = "chrono::serde::ts_milliseconds")]
-    pub started_at: DateTime<Utc>,
-    #[serde(with = "chrono::serde::ts_milliseconds")]
-    pub ended_at: DateTime<Utc>,
-    pub sample_count: u32,
-    pub realtime_percentage: Percentage,
-    pub bbox: Bbox,
-}
-
-impl Row for TrainSessionRowV3 {
-    type Layer = layers::Silver;
-    const DATASET: DatasetSpec<Self::Layer> = TRAIN_SESSION_V3;
-    const GEOMETRY: Geometry = Geometry::LatLonAndProjected;
-    const INSTANTS: &'static [&'static str] = &["started_at", "ended_at"];
-    const UNIQUE: &'static [&'static str] = &["session_id"];
-
-    fn example() -> Self {
-        let session = TrainSessionRowV4::example();
-        Self {
-            session_id: session.session_id,
-            source_id: session.source_id,
-            source_label: session.source_label,
-            trip_id: session.trip_id,
-            started_at: session.started_at,
-            ended_at: session.ended_at,
-            sample_count: session.sample_count,
-            realtime_percentage: session.realtime_percentage,
-            bbox: session.bbox,
-        }
-    }
-}
-
-impl Dated for TrainSessionRowV3 {
-    fn partition_date(&self) -> NaiveDate {
-        self.started_at.date_naive()
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TrainSessionRowV4 {
     pub session_id: SessionId,
     pub source_id: MotisSourceId,
@@ -90,11 +43,7 @@ pub struct TrainSessionRowV4 {
 }
 
 impl Row for TrainSessionRowV4 {
-    type Layer = layers::Silver;
-    const DATASET: DatasetSpec<Self::Layer> = TRAIN_SESSION_V4;
-    const GEOMETRY: Geometry = Geometry::LatLonAndProjected;
     const INSTANTS: &'static [&'static str] = &["started_at", "ended_at"];
-    const UNIQUE: &'static [&'static str] = &["session_id"];
 
     fn example() -> Self {
         let source = MotisSourceRowV5::example();
@@ -112,6 +61,13 @@ impl Row for TrainSessionRowV4 {
             bbox: Bbox::of(Rect::new((0.0, 0.0), (1.0, 1.0))),
         }
     }
+}
+
+impl DatasetRow for TrainSessionRowV4 {
+    type Layer = layers::Silver;
+    const DATASET: DatasetSpec<Self::Layer> = TRAIN_SESSION_V4;
+    const GEOMETRY: Geometry = Geometry::LatLonAndProjected;
+    const UNIQUE: &'static [&'static str] = &["session_id"];
 }
 
 impl Dated for TrainSessionRowV4 {
@@ -136,9 +92,6 @@ pub struct TrainSessionSampleRowV3 {
 }
 
 impl Row for TrainSessionSampleRowV3 {
-    type Layer = layers::Silver;
-    const DATASET: DatasetSpec<Self::Layer> = TRAIN_SESSION_SAMPLE_V3;
-    const GEOMETRY: Geometry = Geometry::LatLonAndProjected;
     const INSTANTS: &'static [&'static str] = &["t"];
 
     fn example() -> Self {
@@ -158,6 +111,12 @@ impl Row for TrainSessionSampleRowV3 {
     }
 }
 
+impl DatasetRow for TrainSessionSampleRowV3 {
+    type Layer = layers::Silver;
+    const DATASET: DatasetSpec<Self::Layer> = TRAIN_SESSION_SAMPLE_V3;
+    const GEOMETRY: Geometry = Geometry::LatLonAndProjected;
+}
+
 impl Dated for TrainSessionSampleRowV3 {
     fn partition_date(&self) -> NaiveDate {
         self.t.date_naive()
@@ -174,8 +133,8 @@ pub struct TrainSessionSamplePositionV3 {
     pub lon: f64,
 }
 
-impl Projection for TrainSessionSamplePositionV3 {
-    type Of = TrainSessionSampleRowV3;
+impl Row for TrainSessionSamplePositionV3 {
+    const INSTANTS: &'static [&'static str] = &["t"];
 
     fn example() -> Self {
         let sample = TrainSessionSampleRowV3::example();
@@ -187,6 +146,10 @@ impl Projection for TrainSessionSamplePositionV3 {
             lon: sample.lon,
         }
     }
+}
+
+impl Projection for TrainSessionSamplePositionV3 {
+    type Of = TrainSessionSampleRowV3;
 }
 
 #[cfg(test)]
@@ -211,10 +174,7 @@ mod tests {
     #[test]
     fn a_sample_position_reads_only_columns_its_sample_holds() {
         let held = column_names::<TrainSessionSampleRowV3>();
-        let read: BTreeSet<String> = medallion::projected_columns::<TrainSessionSamplePositionV3>()
-            .expect("describe the position")
-            .into_iter()
-            .collect();
+        let read = column_names::<TrainSessionSamplePositionV3>();
 
         assert!(
             read.is_subset(&held),

@@ -442,71 +442,6 @@ Before we apply any of these improvements in the App and Shell we need to:
   1. Have a model of GPS error, perhaps based on what we've seen for real + external research on typical GPS error
   2. Apply that model as error on top of the motis-derived sessions so that we can slot-in different position/velocity predictors to prove that our Kalman-filter based method is an improvement. This would take everything else as a fixed variable (e.g. LightCone as Pass Predictor) and we vary the position/velocity method.
 
-## Slice: SedonaDB 0.5.0 and the arrow generation
-
-### Target
-
-SedonaDB 0.5.0 moves arrow and parquet to 58.3, datafusion to 54.1, and object_store to 0.13.
-Every crate the store shares a `RecordBatch` with moves with them. The move fixes no known bug:
-0.5.0 still has the panic in
-[2026-10-03-sedona-nested-column-panic.md](2026-10-03-sedona-nested-column-panic.md). It keeps the
-pins current, and gets the arrow generation off 57 before more code depends on it.
-
-### Decisions
-
-- **parquet and arrow lock at 58.4.2 or later**, so the move keeps RUSTSEC-2026-0595 cleared. The
-  advisory holds for 58.3, and for the 58.4.0 in SedonaDB's own lock.
-- **arrow 58 moves the geo crates with it.** geoparquet, geoarrow-schema, and geoarrow-array go
-  to 0.8, pyo3-arrow to 0.17, and serde_arrow to 0.14 with its `arrow-58` feature. None of them
-  builds against arrow 58 alone, so they share one commit. The workspace comment in `Cargo.toml`
-  is wrong that geoparquet 0.8 moved to arrow 59: 0.8 builds on 58.
-- **geo moves to 0.33, the version `sedona-geo` resolves at 0.5.0.** `crates/domain` and
-  `crates/predictor` pin `geo` themselves, at 0.32. Until they move too, the lock fails. The
-  device build depends on both, so the move needs a device build.
-
-#### Open questions
-
-- **0.5.0, or 0.6.0 once it is released.** SedonaDB
-  [#1430](https://github.com/apache/sedona-db/pull/1430) fixes the panic, but only on main, which
-  is 0.6.0 in development. `branch-0.5.0` carries no fix. With 0.6.0, bronze's Overture `segment`
-  files could be read through SedonaDB, and the workaround removed. 0.6.0 also moves arrow and
-  parquet to 59.3, datafusion to 55.2, and pyo3 to 0.30, so the geo crates would need releases
-  that build on arrow 59. Arrow 59 is also what pyo3-arrow 0.19 needs, the first pyo3-arrow on
-  pyo3 0.29, so only 0.6.0 clears the pyo3 advisories. The answer changes every version the
-  decisions name.
-
-## Slice: Rationalise Medallion Types
-
-### Target
-
-Make every reader of the store see each column as the type its row type declares.
-
-Silver's files say what its two geometry columns hold. The column named `geometry` holds the
-geography, in lat/lon, and `geometry_projected` holds the geometry, in a country's metres. The code
-measures the first on the round Earth and the second on a plane, but a file declares both as planar.
-[2026-11-02-geography-and-geometry-columns.md](2026-11-02-geography-and-geometry-columns.md) holds
-the assessment.
-
-DuckDB reads each dataset through a view that medallion generates from the dataset's row type. The
-view converts what DuckDB's Parquet reader drops, such as a duration, which it reads as an integer
-of milliseconds. [2026-11-15-duckdb-types.md](2026-11-15-duckdb-types.md) holds the assessment and
-the alternatives.
-
-### Tasks
-
-- [ ] Check each reader of the lat/lon column against a file with spherical edges. SedonaDB treats
-      such a column as a separate type, with its own set of functions.
-- [ ] If the readers allow it, declare the lat/lon column's edges as spherical. Compare every
-      derived dataset before and after.
-- [ ] Rename the columns to `geography` and `geometry`, as new versions of the six datasets that
-      hold them.
-- [ ] Measure a dictionary over the WKB, then GeoArrow-native encoding once SedonaDB reads it.
-- [ ] Answer the DuckDB doc's open questions: a CRS on `GEOMETRY`, partition pruning through a
-      view, and where the views live.
-- [ ] Generate a DuckDB view per dataset from its row type, converting each duration with
-      `to_milliseconds`, and each geometry as the first answer allows.
-- [ ] Read the views in `/choose-predictor`'s `runs.sql`, in place of its own conversions.
-
 ## Slice: Demonstrable Behaviour
 
 ### Target
@@ -567,8 +502,10 @@ Some of the key areas to cover:
   one or more notebooks that demonstrate the evaluation's behaviours or steps, then remove them,
   with their answers in the removing commit. `explore3.py`, `explore4.py`, `explore8.py`, and
   `explore9.py` read gold datasets that runs no longer write, `evaluation_transition_v1`,
-  `evaluation_outcome_v2`, and `evaluation_session_v2` among them. Each needs moving to the
-  datasets that replace them before it runs.
+  `evaluation_outcome_v2`, and `evaluation_session_v2` among them. `explore2.py`,
+  `explore2_spacing.py`, `explore3.py`, `explore4.py`, `explore6.py`, `explore8.py`, and
+  `explore9.py` read `train_session_v3`, which "Rationalise Medallion Types" deletes. Each notebook
+  needs moving to the replacement datasets before it runs.
 
 # Milestone: V2
 
@@ -702,6 +639,36 @@ crossings they check came from whichever extract built them.
 
 Enrich the water crossings dataset with an angle relative to the train line and travel direction. That allows a recommendation about which direction to look from the train seat.
 
+## Slice: SedonaDB 0.6.0 and the arrow generation
+
+### Target
+
+The store moves to SedonaDB 0.6.0 once it is released, and skips 0.5.0. On `main` in December
+2026, 0.6.0 moves arrow and parquet to 59.3, datafusion to 55.2, and pyo3 to 0.30. Every crate the
+store shares a `RecordBatch` with moves with them.
+
+0.6.0 carries [#1430](https://github.com/apache/sedona-db/pull/1430), the fix for the panic in
+[2026-10-03-sedona-nested-column-panic.md](2026-10-03-sedona-nested-column-panic.md). Bronze's
+Overture `segment` files then read through SedonaDB, and the workaround goes. Arrow 59 also
+reaches pyo3-arrow 0.19, the first on pyo3 0.29, which clears the pyo3 advisories.
+
+### Decisions
+
+- **The slice starts once 0.6.0 is released, and the geo crates build on arrow 59.** geoparquet,
+  geoarrow-schema, geoarrow-array, pyo3-arrow, and serde_arrow each need a release on arrow 59.
+  None of them builds against a new arrow alone, so they share one commit.
+- **0.5.0 is skipped.** It fixes no bug the store has, and 0.6.0 would repeat its move to arrow 58.
+  Releases have come three to four months apart, and 0.5.0 came out on 2 October 2026.
+- **geo moves to the version `sedona-geo` resolves.** `crates/domain` and `crates/predictor` pin
+  `geo` themselves. Until they move too, the lock fails. The device build depends on both, so the
+  move needs a device build.
+- **parquet and arrow lock at a release `just audit` does not flag.**
+
+#### Open questions
+
+- **Whether 0.6.0's `object_store` clears the `quick-xml` advisories.** `quick-xml` 0.38 reaches
+  the store only through `object_store` 0.12, and 0.41 fixes the advisories.
+
 # Unassigned
 
 Anything that doesn't clearly fit in V1 or V2.
@@ -722,10 +689,17 @@ since each needs a major version or a dependent's upgrade:
   and 0.13 hold it, through geo 0.31 in SedonaDB and geo 0.32 in the workspace. rstar 0.14 is on
   heapless 0.9.4. `Cargo.lock` also holds rstar 0.8 to 0.11, with heapless 0.6.1 and 0.7.17, which
   no build compiles.
-- **css-what 6.2.2** (GHSA-2xp8-p559-r942, GHSA-4x64-245j-54h4, GHSA-9j36-46c5-8qff), fixed in
-  8.1. css-select 5.2.2 holds it, through linkedom 0.18.12 in the Deno snapshot tests.
+- **domutils 3.2.2** (six advisories, among them GHSA-42h4-gpjh-8xhf and GHSA-67qx-9g9r-35qr),
+  fixed in 4.1. htmlparser2 10.1.0 holds it, through linkedom 0.18.15 in the Deno snapshot tests.
+  linkedom 0.18.15 moved css-select to 7.0.0, which cleared the css-what advisories.
 - **The unmaintained crates** with no fixed release, such as chrono, bincode, and paste. Each needs
   a replacement, or a reason to keep it written into the audit's configuration.
+
+On the same date, the compatible upgrades stopped rustls at 0.23.46. rustls 0.23.48 deprecates its
+*ring* provider, which lacks post-quantum algorithms, and the server, recorder, and motis binaries
+install that provider. ureq 3.6 needs the later rustls, so the upgrades also stopped ureq, which
+libduckdb-sys pulls in, at 3.3.0. Upgrading either means moving those binaries to the aws-lc-rs
+provider.
 
 pyo3, quick-xml, and heapless all move with SedonaDB and the arrow and geo generations, so this
 slice follows that one or joins it.
@@ -899,3 +873,60 @@ What "Slice: MOTIS as ground truth for the UK" learned beyond
 - **The evaluation's pick.** A run picks sessions with `--realtime-at-least`, and Germany's runs
   passed 90. Sessions from the UK capture hold no realtime, so they pass only at 0. Sessions with
   realtime would let a UK run pick as Germany's runs do.
+
+## Slice: GeoParquet 2.0
+
+### Target
+
+Silver writes GeoParquet 2.0. Each geometry column holds Parquet's native `GEOMETRY` type, with its
+CRS in the Parquet schema. Every reader in use reads the files, and finds each column's CRS.
+
+### Starting points
+
+- **The format.** GeoParquet 2.0.0, released on 5 November 2026, requires the native types and
+  removes the GeoArrow encodings. The Parquet `crs` property holds the CRS, and the `geo` metadata
+  restates it. The [release](https://github.com/opengeospatial/geoparquet/releases) does not say
+  whether a 1.1 file remains valid.
+- **The writer.** arrow-rs 57 writes `GEOMETRY` from a GeoArrow WKB field under its `geospatial`
+  feature, which silver does not enable. The GeoParquet encoder's output schema keeps the
+  extension's name and drops its metadata. The writer therefore receives no CRS for either column.
+- **The readers.** Arrow C++ from 21.0.0, parquet-java from 1.16.0, arrow-rs from 57.0.0, and DuckDB
+  from 1.4.0 support the native types
+  ([implementation status](https://parquet.apache.org/docs/file-format/implementationstatus/)).
+  SedonaDB 0.4.0 writes GeoParquet 2.0, and geopandas 1.2.0 reads and writes it. DuckDB 2.0.1 writes
+  the native type when `GEOPARQUET_VERSION` is `V2` or `BOTH`. Overture writes it beside GeoParquet
+  1.1 metadata.
+- **The gap it addresses.** lonboard reads the Arrow schema, and warns "No CRS exists on data" for
+  every silver file. No test shows whether the native type ends the warning.
+- **The store's rule.** `medallion.md` lists the native types as unused until every reader in use
+  reads them, and this slice revisits that entry.
+
+## Slice: measure distances on a local plane
+
+### Target
+
+Lat/lon distances and bearings come from a local plane, scaled by WGS84's radii at a reference
+latitude, in place of Haversine. The device, the predictor, and the evaluation all measure this way.
+Sampling and densifying interpolate linearly in lon/lat, as the store's files declare planar edges.
+
+### Starting points
+
+- **Priority.** Low. A spatial index over the carried crossings, such as a tree, shrinks the
+  device's work another way. A fix then measures only the crossings near it. The plane's accuracy
+  gain holds either way.
+- **Accuracy at 52°N, against the WGS84 geodesic.** Haversine errs by 0.32% at every distance, since
+  its sphere stands in for the ellipsoid. A local plane on WGS84's radii at the fix errs by 0.004% at
+  1 km, and 0.019% at 5 km. Raw degrees err by 62%, and reverse an order: a point 1,200 m north
+  measures nearer than one 900 m east.
+- **The device's work.** Each fix measures the Haversine distance to all 10,254 carried crossings
+  twice, in `f32`. One scan finds the crossings within 5 km to watch, and the other a pass within
+  250 m. A fix arrives once a second. Each call computes two sines, two cosines, a square root, and an
+  arcsine. The ESP32's floating point unit handles single precision only. The time per fix is
+  unmeasured, so the slice measures it first.
+- **The edges.** Sampling and densifying interpolate on great circles, while the store's files
+  declare planar edges. Interpolating linearly in lon/lat follows the declared edges.
+- **The costs.** geo 0.32 has no local-plane measure. The Rust port of
+  [cheap-ruler](https://github.com/mapbox/cheap-ruler), `cheap-ruler` 0.4.0, has had no release
+  since November 2023. Every distance the predictor reports moves by up to 0.32%. The device's
+  nearest-crossing test, 2.3 km from Dresden, allows 1 m, and the distance moves by up to 7.5 m.
+  Evaluation runs before and after the change differ for that reason alone.

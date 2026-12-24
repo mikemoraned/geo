@@ -45,10 +45,10 @@ cache-keys = [
 dev = [
     # The store's own writer, so a test writes the sessions it picks from as the store holds them.
     "lookout-medallion",
-    "pyarrow==25.0.0",
+    "pyarrow==25.0.1",
     "pytest>=9",
     "scipy==1.18.1",
-    "shapely==2.1.2",
+    "shapely==2.2.0",
 ]
 
 [tool.uv.sources]

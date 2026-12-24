@@ -20,12 +20,7 @@ async fn a_browser_asks_the_server_before_reusing_the_record_page() {
 async fn a_browser_asks_the_server_before_reusing_any_other_file() {
     let server = Server::hosted(Allowing::ByAdmin);
 
-    for path in [
-        "/",
-        "/signin/",
-        "/signin/signin.js",
-        "/map.pmtiles",
-    ] {
+    for path in ["/", "/signin/", "/signin/signin.js", "/map.pmtiles"] {
         let reply = get(&server.app, path, None).await;
         assert_eq!(reply.cache_control(), Some("no-cache"), "{path}");
     }

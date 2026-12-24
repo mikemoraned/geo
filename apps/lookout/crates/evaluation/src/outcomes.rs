@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use chrono::{DateTime, TimeDelta, Utc};
 use domain::{CrossingCompactId, SessionId};
 use itertools::Itertools;
-use medallion_model::{EvaluationOutcomeRowV2, EvaluationOutcomeRowV3, EvaluationSessionRowV3};
+use medallion_model::{EvaluationOutcomeRow, EvaluationOutcomeRowV3, EvaluationSessionRowV3};
 
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
 pub enum CompactError {
@@ -29,7 +29,7 @@ pub enum CompactError {
 
 pub fn compact_outcome_rows(
     sessions: &[EvaluationSessionRowV3],
-    outcomes: &[EvaluationOutcomeRowV2],
+    outcomes: &[EvaluationOutcomeRow],
 ) -> Result<Vec<EvaluationOutcomeRowV3>, CompactError> {
     let sessions: BTreeMap<&SessionId, &EvaluationSessionRowV3> = sessions
         .iter()
@@ -53,7 +53,7 @@ pub fn compact_outcome_rows(
 
 fn compact(
     sessions: &BTreeMap<&SessionId, &EvaluationSessionRowV3>,
-    outcome: &EvaluationOutcomeRowV2,
+    outcome: &EvaluationOutcomeRow,
 ) -> Result<EvaluationOutcomeRowV3, CompactError> {
     let session_id = &outcome.session_id;
     let session = sessions
@@ -100,7 +100,7 @@ fn milliseconds(session_id: &SessionId, span: TimeDelta) -> Result<u32, CompactE
 pub fn outcome_rows_of(
     sessions: &[EvaluationSessionRowV3],
     compact: &[EvaluationOutcomeRowV3],
-) -> Result<Vec<EvaluationOutcomeRowV2>, CompactError> {
+) -> Result<Vec<EvaluationOutcomeRow>, CompactError> {
     let sessions: BTreeMap<u32, &EvaluationSessionRowV3> = sessions
         .iter()
         .map(|session| (session.session_index, session))
@@ -119,7 +119,7 @@ pub fn outcome_rows_of(
             };
             let notified_at = at(row.notified_offset_ms);
             let crossed_at = at(row.crossed_offset_ms);
-            Ok(EvaluationOutcomeRowV2 {
+            Ok(EvaluationOutcomeRow {
                 session_id: session.session_id.clone(),
                 crossing_compact_id: row.crossing_compact_id,
                 outcome: row.outcome,
@@ -173,10 +173,10 @@ mod tests {
         crossing: u32,
         notified: Option<i64>,
         crossed: Option<i64>,
-    ) -> EvaluationOutcomeRowV2 {
+    ) -> EvaluationOutcomeRow {
         let notified_at = notified.map(instant);
         let crossed_at = crossed.map(instant);
-        EvaluationOutcomeRowV2 {
+        EvaluationOutcomeRow {
             session_id: session(index).session_id,
             crossing_compact_id: CrossingCompactId::new(crossing),
             outcome: OutcomeKind::Credited,
@@ -209,7 +209,7 @@ mod tests {
 
     #[test]
     fn a_lead_that_is_not_the_time_from_notification_to_pass_is_refused() {
-        let wrong = EvaluationOutcomeRowV2 {
+        let wrong = EvaluationOutcomeRow {
             lead: Some(TimeDelta::seconds(1)),
             ..outcome(0, 7, Some(60), Some(300))
         };
@@ -220,7 +220,7 @@ mod tests {
         ));
     }
 
-    fn outcomes() -> impl Strategy<Value = Vec<EvaluationOutcomeRowV2>> {
+    fn outcomes() -> impl Strategy<Value = Vec<EvaluationOutcomeRow>> {
         prop::collection::vec(
             (
                 0u32..3,

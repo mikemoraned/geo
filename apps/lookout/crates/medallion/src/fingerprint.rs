@@ -152,7 +152,7 @@ mod tests {
     use crate::derive::write_rows;
     use crate::layer::layers;
     use crate::path::Root;
-    use crate::rows::{Dated, Row};
+    use crate::rows::{DatasetRow, Dated, Row};
 
     #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
     struct Reading {
@@ -163,8 +163,6 @@ mod tests {
     }
 
     impl Row for Reading {
-        type Layer = layers::Silver;
-        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::partitioned("reading", "taken_date");
         const INSTANTS: &'static [&'static str] = &["taken_at"];
 
         fn example() -> Self {
@@ -174,6 +172,11 @@ mod tests {
                 level: 0.0,
             }
         }
+    }
+
+    impl DatasetRow for Reading {
+        type Layer = layers::Silver;
+        const DATASET: DatasetSpec<Self::Layer> = DatasetSpec::partitioned("reading", "taken_date");
     }
 
     impl Dated for Reading {
