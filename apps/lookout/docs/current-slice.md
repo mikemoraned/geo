@@ -108,8 +108,8 @@ Decisions taken before starting, as each changes what gets built. Confirmed on 2
   arrive with it.
 - Changes to shared files get commits of their own, since a push copies each commit message into
   claude-dev.
-- claude-dev holds only a README, `memory/`, `rules/` and `skills/`, since every project copies all
-  of it.
+- claude-dev holds only a README, `memory/`, `rules/`, `skills/` and `doclinks.toml`, since every
+  project copies all of it.
 - A project's `CLAUDE.md` links each shared note at `.claude/shared/memory/`. Claude finds a note
   only through its index entry, so notes need no committed link.
 
@@ -315,7 +315,12 @@ recipe in each project, rather than as a test inside lookout's workspace.
   since every project copies all of it. doclinks skips dotted directories, so the recipe passes
   `.claude/shared/` as a doc root of its own. Two links in the vendored softaworks skill's
   `signs-of-ai-writing.md` fail the check: they quote ChatGPT's `attributableIndex` artefact as
-  link targets. Decide how to treat them before wiring this in
+  link targets. doclinks now reads a `doclinks.toml` at each root, naming links to ignore with a
+  reason each, and claude-dev's own `doclinks.toml` ignores those two
+  - [x] geo
+  - [ ] prose-gate, after a `/claude-dev-pull` brings in `doclinks.toml`
+  - [ ] fosdem, after a `/claude-dev-pull` brings in `doclinks.toml`
+  - [ ] bobby, after its `git subtree add`
 
 #### fosdem on claude-dev
 

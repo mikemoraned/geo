@@ -146,9 +146,9 @@ test-rust: test-doc
 test-no-docker: test-python test-js test-doc-links test-doc
     INSTA_UPDATE=unseen cargo nextest run --workspace --profile no-docker
 
-# Check that every link between the app's docs resolves.
+# Check that every link between the app's docs, and between the shared Claude Code files, resolves.
 test-doc-links:
-    doclinks .
+    doclinks . ../../.claude/shared
 
 # Clippy over every crate and target, tests included.
 clippy:
