@@ -135,16 +135,20 @@ kiosk-map:
 evaluate *args:
     cargo run --release -p evaluation --features cli --bin evaluate -- {{args}}
 
-# Every test: the Rust workspace, Docker ones included, and the Python ones.
-test: test-python test-js test-rust
+# Every test: the Rust workspace, Docker ones included, the Python ones, and the links between the docs.
+test: test-python test-js test-doc-links test-rust
 
 # Every Rust test, doctests included.
 test-rust: test-doc
     INSTA_UPDATE=unseen cargo nextest run --workspace
 
 # Every test but the Docker ones. The sandbox-safe run.
-test-no-docker: test-python test-js test-doc
+test-no-docker: test-python test-js test-doc-links test-doc
     INSTA_UPDATE=unseen cargo nextest run --workspace --profile no-docker
+
+# Check that every link between the app's docs resolves.
+test-doc-links:
+    cargo run --release --quiet --manifest-path ../../tools/doclinks/Cargo.toml -- .
 
 # Clippy over every crate and target, tests included.
 clippy:

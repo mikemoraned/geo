@@ -279,16 +279,18 @@ Run from a `just claude-dev-migrate` session, in `~/Code/mine/prose-gate`.
 Run from a `just claude-dev-migrate` session. doclinks then runs from a `just test-doc-links`
 recipe in each project, rather than as a test inside lookout's workspace.
 
-- [ ] Move `apps/lookout/crates/doclinks` to a crate of its own at `tools/doclinks`, as a binary
-  that checks every `.md` under a doc root it is given
-  - [ ] Add a `test-doc-links` recipe to lookout's `Justfile`, running the binary against
+- [x] Move `apps/lookout/crates/doclinks` to a crate of its own at `tools/doclinks`, as a binary
+  that checks every `.md` under a doc root it is given. It takes several roots, and refuses a root
+  that holds no markdown file
+  - [x] Add a `test-doc-links` recipe to lookout's `Justfile`, running the binary against
     `apps/lookout`, and run it from `just test` and `just test-no-docker`
-  - [ ] Repoint lookout's README and the crate's own README at the new path and recipe
+  - [x] Repoint lookout's README and the crate's own README at the new path and recipe
 - [ ] Create `mikemoraned/doclinks` on GitHub, after the user confirms
   - [ ] Clone it to `~/Code/mine/doclinks`, and add that path to `claude-dev-migrate`'s
     `--add-dirs`
-  - [ ] In geo, run `git subtree split --prefix=tools/doclinks` and push the branch as doclinks'
-    `main`
+  - [ ] On a copy of geo, run `git filter-repo` keeping `tools/doclinks` and
+    `apps/lookout/crates/doclinks`, renamed to the repo root, and push it as doclinks' `main`.
+    `git subtree split` would drop the history from before the move
   - [ ] Check that `cargo install --git https://github.com/mikemoraned/doclinks` puts `doclinks` on
     `PATH`, outside the sandbox
   - [ ] Add the `cargo install --git` line to geo's `just prerequisites`, and change
@@ -305,7 +307,9 @@ recipe in each project, rather than as a test inside lookout's workspace.
 - [ ] Check claude-dev's links in every project that copies it: the `test-doc-links` of geo,
   prose-gate, bobby and fosdem also checks `.claude/shared/`. claude-dev itself gets no `Justfile`,
   since every project copies all of it. doclinks skips dotted directories, so the recipe passes
-  `.claude/shared/` as a doc root of its own
+  `.claude/shared/` as a doc root of its own. Two links in the vendored softaworks skill's
+  `signs-of-ai-writing.md` fail the check: they quote ChatGPT's `attributableIndex` artefact as
+  link targets. Decide how to treat them before wiring this in
 
 #### fosdem on claude-dev
 
