@@ -29,15 +29,15 @@ settings over the same code and data give the same run.
 ### What each choice guards against
 
 A run makes four choices before it reports a number. Three of them each guard against one way the
-number can mislead. The pick guards against nothing, and trades precision for speed:
+number can mislead. The pick guards against nothing, and trades narrow intervals for speed:
 
 1. **The filter** guards against scoring the predictor against the plan rather than the train. A
    session's positions are both the predictor's input and the ground truth. A timetable's
    positions show where the train was planned to be, and realtime positions show where it was. The
    filter keeps the sessions whose share of realtime positions reaches a threshold.
-2. **The pick** sets how many of the kept sessions a run replays, under a seed, or replays every
-   one. Fewer sessions give a quicker run with wider intervals, and the seed keeps a small sample
-   the same from run to run. A run over every session loses nothing to the pick.
+2. **The pick** draws a seeded sample of the kept sessions, or takes every one. Fewer sessions give
+   a quicker run with wider intervals, and the seed keeps a small sample the same from run to run.
+   A run over every session loses nothing to the pick.
 3. **The split** guards against reporting a number on the sessions used to choose the settings.
    It assigns each place to the tune set or the test set, and a run counts only what happens in one
    set's places. Every session replays in full, so the predictor keeps its history across places
@@ -48,21 +48,22 @@ number can mislead. The pick guards against nothing, and trades precision for sp
 
 ## Ground truth
 
-A pass is one visit of a session to a crossing: a run of consecutive samples within a match
+A pass is one visit of a session to a crossing: a sequence of consecutive samples within a match
 radius of the crossing. A session that reverses over a crossing passes it twice. The visit's
-nearest sample gives the pass its instant.
+sample nearest the crossing gives the pass its instant.
 
 A crossing on a track parallel to the one travelled can lie within the match radius. Such a
 crossing is recorded as passed.
 
 ## The unit of counting
 
-The unit is the pass, one (session, crossing, pass) triple. Each notification and each pass
-contributes at most one outcome, however many samples the approach held.
+The unit is the pass, identified by its session, its crossing, and which of the session's passes
+of that crossing it is. Each notification and each pass contributes at most one outcome, however
+many samples the approach held.
 
-A **scored unit** is anything that takes an outcome: a notification, which is credited, a repeat,
-or a false alarm, and a pass that no notification credits, which is a miss. Each scored unit
-belongs to one crossing.
+A **scored unit** is anything that takes an outcome. A notification is credited, a repeat, or a
+false alarm. A pass that credits no notification is a miss. Each scored unit belongs to one
+crossing.
 
 ## Scoring a notification
 
@@ -83,8 +84,7 @@ Each notification takes one verdict:
 
 - **Credited.** The notification earns its credit. A pass credits one notification: the one that
   scores worst among those measured to it, and of those that score alike, the earliest.
-- **Repeat.** Another notification measured to the same pass earned its credit. A repeat scores
-  0.
+- **Repeat.** The pass it is measured to credits another notification. A repeat scores 0.
 - **False alarm.** No pass of the crossing follows the notification. A false alarm scores 0.
 - **Unscored.** The pass falls within the warm-up at the start of its session, and the
   notification counts in no measure.
@@ -104,7 +104,7 @@ none:
 | --- | --- | --- | --- |
 | Notified 2 minutes before the pass | Hit | Credited | 1 |
 | Notified 10 seconds before the pass | Last moment | Credited | 0.25 |
-| Notified 5 minutes 30 seconds before the pass, half way down the ramp | Too early | Credited | 0.525 |
+| Notified 5 minutes 30 seconds before the pass, halfway down the ramp | Too early | Credited | 0.525 |
 | Notified 8 minutes before the pass, past the end of the ramp | Too early | Credited | 0.05 |
 | Notified, and the crossing is never passed | – | False alarm | 0 |
 | Passed, with no notification before it | – | Miss | 0 |
@@ -124,10 +124,9 @@ notification lost.
 
 - **Precision.** The credit earned, divided by the notifications raised.
 - **Recall.** The credit earned, divided by the passes.
-- **False alarms per hour.** False alarms, divided by the hours of session scored. This is the
-  measure closest to what the notification costs in use.
-- **Lead.** The 10th, 50th, and 90th percentiles of the lead, over the notifications that passes
-  credit.
+- **False alarms per hour.** False alarms, divided by the hours of session scored. Of the
+  measures, it comes closest to what false alarms cost a user.
+- **Lead.** The 10th, 50th, and 90th percentiles of the lead, over the credited notifications.
 - **F0.5.** The weighted harmonic mean of precision and recall, with β = 0.5. A shortfall in
   precision lowers it more than the same shortfall in recall. The product prefers missing a
   crossing to notifying about one the train does not reach.
@@ -138,9 +137,10 @@ the field that scores weather forecasts. It counts yes/no forecasts in a table o
 false alarms, and correct negatives. For rare events it leaves the correct negatives out, as the
 [critical success index](https://glossary.ametsoc.org/wiki/POD,_FAR,_and_CSI) does. The evaluation
 does the same: it counts credited notifications, misses, and false alarms, and never counts a
-crossing correctly left without a notification. Every crossing at every instant would be such a negative, and their
-count would swamp every measure. Forecast verification also suits the problem: a forecast is
-revised as its event approaches, covers many places at once, and its event need not happen.
+crossing correctly left without a notification. Every crossing at every instant would be such a
+negative, and their count would swamp every measure. Forecast verification also suits the problem:
+a forecast is revised as its event approaches, it covers many places at once, and its event need
+not happen.
 
 Precision and recall share the credit earned as their numerator, so a notification credited in
 part counts in part towards both.
@@ -175,13 +175,13 @@ Precision, recall, and F0.5 each lie between 0 and 1:
   precision.
 - **Recall.** A pass credits at most one notification, so the credit never exceeds the passes. A
   miss counts as a pass and earns nothing. A notification too early or at the last moment earns
-  part of its pass's credit. Each lowers recall.
+  part credit. Both lower recall.
 - **F0.5.** A weighted mean of precision and recall lies between them.
 
 Precision and recall reach 1 together only when each pass credits one hit, and the predictor raises
 no other notification. The [oracle](#choosing-settings) scores this way.
 
-False alarms per hour has no upper bound. If the example session was scored for 30 minutes, its one
+False alarms per hour has no upper bound. If the example session is scored for 30 minutes, its one
 false alarm gives 2 false alarms per hour.
 
 F0.5 weighs precision above recall. Swapping the two values changes F0.5:
@@ -199,7 +199,7 @@ measure across resamples. Resampling sessions rather than notifications keeps th
 one session together, since they are not independent.
 
 A result is reported with the number of sessions and passes it covers, and the interval around
-each measure. At small samples, an interval spans most of the plausible range.
+each measure. With few sessions, an interval spans most of the plausible range.
 
 ## Choosing settings
 
@@ -207,9 +207,10 @@ A predictor's settings are swept rather than fixed in advance. Each setting give
 runs are compared by F0.5, with precision, recall, and false alarms per hour beside it. A choice is
 recorded with the runs that support it.
 
-A result needs a baseline to compare it with. The oracle is one bound: a predictor that alerts each
-recorded pass the horizon before it. It scores perfectly except where two passes of one crossing
-fall within the horizon of each other. A run of the oracle therefore checks the scoring itself.
+A result needs a baseline to compare it with. The oracle is one bound: a predictor that notifies
+each recorded pass the horizon before it. It scores perfectly except where two passes of one
+crossing fall within the horizon of each other. A run of the oracle therefore checks the scoring
+itself.
 
 ## Online and offline passes
 
@@ -235,9 +236,8 @@ A run with an online detector measures how far its passes skew from the offline 
 **Tuning** is anything that sets a predictor's settings from sessions. It takes two forms:
 
 - **Measuring a setting from the data**, such as the largest angle trains turn through within N.
-  Such a measure reads **windows**: a window is one session's samples from a given sample to N
-  later, and the measure takes one value from each window, such as the angle the train turns
-  through.
+  Such a measure reads **windows**. A window is one session's samples from a given sample to N
+  later, and the measure takes one value from each window.
 - **Choosing settings from a sweep.** Several runs replay the sessions under different settings,
   and the best score picks one.
 
@@ -265,28 +265,29 @@ A session is one trip on one day, and sessions repeat each other in three ways:
 - **One corridor, several lines**, where different trains share track between two cities.
 
 How far a train turns within N is a property of the track. A random split of sessions can put the
-10:00 train of a line in one set and the 10:20 train in the other. It then tunes and tests on
-the same curves. [Roberts et al.](https://doi.org/10.1111/ecog.02881) show that a random split of
+10:00 train of a line in one set and the 10:20 train in the other. The evaluation then tunes and
+tests on the same curves. [Roberts et al.](https://doi.org/10.1111/ecog.02881) show that a random split of
 data with this structure overstates how well a model does on new data. Their remedy is to split by
 group, or by block of space or time, so that each group falls wholly on one side.
 
 The split is therefore by cell of a global grid.
-[Splitting by trip or by line](#splitting-by-trip-or-by-line) sets out why neither serves as the
-group. Cells at one resolution cover the globe without overlap, so each crossing and each sample
-lies in exactly one cell. The split needs nothing from a feed but positions, and works the same in
-every country.
+[Splitting by trip or by line](#splitting-by-trip-or-by-line) sets out why neither a trip nor a
+line serves as the group. Cells at one resolution cover the globe without overlap, so each
+crossing and each sample lies in exactly one cell. The split needs nothing from a feed but
+positions, and works the same in every country.
 
 ### Cells and their sets
 
 The grid is [A5](https://a5geo.org/), which tiles the globe in pentagons of equal area at each
-resolution. A cell then covers the same ground in every country, where the cells of
+resolution. A cell then covers the same ground in every country, whereas the cells of
 [H3](https://a5geo.org/examples/area) vary in area by a factor of about 2. The resolution is 8,
-whose cells cover 519 km², about 23 km across. A finer resolution cuts more of the
-[windows](#tuning-and-testing) tuning reads across two sets. A coarser one puts more sessions in
-each cell, so the sets come out more uneven.
+whose cells cover 519 km², about 23 km across. A finer resolution leaves more of the
+[windows](#tuning-and-testing) that tuning reads straddling both sets. A coarser one puts more
+sessions in each cell, so the sets come out more uneven.
 
 A cell's set comes from a hash. The SHA-256 of a salt and the cell's id, modulo 100, gives the
-cell a bucket. A cell whose bucket falls below the tune buckets goes to tune, and the rest to test.
+cell a bucket. A cell whose bucket falls below the number of tune buckets goes to tune, and the
+rest to test.
 The assignment depends on the hash alone, so it holds across reruns and library upgrades, as
 repeatable splitting in
 [*Machine Learning Design Patterns*](https://www.oreilly.com/library/view/machine-learning-design/9781098115777/)
@@ -310,9 +311,9 @@ replay whole.
 
 The other measures follow the split:
 
-- False alarms per hour divide by the hours in the split's cells. Each step between two samples
-  counts towards the split of its first sample's cell.
-- The skew between pass detectors counts only passes and visits whose crossing lies in the split's
+- False alarms per hour divides by the hours in the set's cells. Each step between two samples
+  counts towards the set of its first sample's cell.
+- The skew between pass detectors counts only passes and visits whose crossing lies in the set's
   cells.
 
 Tuning reads only [windows](#tuning-and-testing) that lie wholly in tune cells, so no tuning
@@ -327,13 +328,13 @@ in has more of them. A setting bounded by the tune set's largest turns therefore
 test set's. Such extremes serve only to bound the range of a sweep, and the sweep over the tune set
 chooses the setting.
 
-The sets also differ in size. A busy cell moves many sessions at once, so a set's share of
+The sets also differ in size. A busy cell carries many sessions into its set, so a set's share of
 sessions differs from its share of cells.
 
 ### Checks of a split
 
 A broken split can look healthy. If a bug gives samples the wrong set, the sets can still hold
-about 70% and 30% of the sessions, as intended, so looking at their sizes shows nothing wrong. Each
+about 70% and 30% of the sessions, as intended, so their sizes reveal nothing. Each
 of the six checks holds for every correct split, and catches errors of that kind:
 
 1. **Disjoint.** No cell lies in both sets.
@@ -348,11 +349,11 @@ of the six checks holds for every correct split, and catches errors of that kind
    shares no code with placing a point in a cell.
 6. **Stable.** One salt, resolution, and cell give one set on every run.
 
-Property tests over generated sessions hold checks 1 to 4 and 6. Every run with a split checks 1,
+Property tests over generated sessions assert checks 1 to 4 and 6. Every run with a split checks 1,
 2, 3, and 5 against the store, and every tuning step checks 4. A run that fails a check is refused,
 and a run that passes records the counts each check compared.
 
-A crossing outside the country's cover is left out of a run with a split.
+A crossing outside the country's covering is left out of a run with a split.
 
 ## Not covered
 
@@ -367,10 +368,10 @@ These lie outside the evaluation:
 - **A predictor that learns as it replays.** A split by place holds out the units a predictor is
   scored on, and not what it reads. A predictor that learns from what it reads would then learn
   from the test set.
-- **A predictor that holds its data**, such as a map from where and how fast a train goes to the
-  crossings it reaches. It claims to predict later trains over track it has seen, so a split by
-  place tests it only where it has seen nothing. A split by time tests its claim: build on earlier
-  journeys, and test on later ones.
+- **A predictor that stores what it has seen**, such as a map from where and how fast a train goes
+  to the crossings it reaches. It claims to predict later trains over track it has seen, so a
+  split by place tests it only where it has seen nothing. A split by time tests its claim: the
+  predictor is built from earlier sessions and tested on later ones.
 - **The cause of a miss.** No measure separates a predictor's error from a train's unforeseeable
   behaviour, such as an unscheduled stop.
 
@@ -393,8 +394,8 @@ reach correctly. The evaluation counts per pass instead, for two reasons:
 
 This approach counts precision and recall over a space of crossings and instants. The imbalance
 between passes and the space of every crossing at every instant makes precision and recall the
-right family, over accuracy or ROC. Three definitions make the numbers unresponsive to the
-predictor:
+right family, rather than accuracy or ROC. Three of its definitions make the numbers unresponsive
+to the predictor:
 
 - Recall defined as whether any prediction was made is satisfied by a predictor that predicts every
   crossing within its search radius. It then measures the search radius against the match radius.
@@ -413,8 +414,8 @@ in proportion to the time remaining is attractive. These metrics fail here on th
   to a crossing, so the tolerance is tightest exactly where the error is least reducible.
 - Prognostic horizon requires an estimate to enter a band and stay inside it. One late disturbance
   then discards an otherwise good approach.
-- They assume the event happens. A crossing that the train never reaches is a principal failure
-  here, and they have no place for it.
+- They assume the event happens. A crossing that the train never reaches is a main failure here,
+  and they have no place for it.
 
 ### Splitting by trip or by line
 
@@ -427,9 +428,10 @@ than a line, repeats across operators, and depends on how each country's feed na
 A split can instead cut each session where it crosses from one cell into another, and replay
 each part of a session alone, in the set of its cell. That changes the task, since a real train
 meets no cell's edge. A part starts mid-approach, without the samples a predictor needs to measure
-a speed. A notification near a part's end has its pass in the next part, perhaps in the other set,
-so it counts as a false alarm. Over 1,000 sessions, cutting lowers CrowFlies' precision at 1 km
-from 0.328 to 0.299, and the two intervals do not overlap. Scoring by cell reproduces the precision of the same predictor over whole sessions.
+a speed. A notification near a part's end has its pass in the next part, possibly in the other
+set, so it counts as a false alarm. Over 1,000 sessions, cutting lowers CrowFlies' precision at
+1 km from 0.328 to 0.299, and the two intervals do not overlap. Scoring by cell reproduces the
+precision of the same predictor over whole sessions.
 
 ## References
 
