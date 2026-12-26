@@ -1082,6 +1082,41 @@ def f_half_by_split_table(
 
 
 @app.cell
+def f_half_on_test_chart(CROW_FLIES_TEST, LIGHT_CONE_TEST, pl, plt, runs):
+    _predictors = {"crow_flies": "CrowFlies", "light_cone": "LightCone"}
+    _test = (
+        runs.filter(pl.col("run_id").is_in([CROW_FLIES_TEST, LIGHT_CONE_TEST]))
+        .with_columns(
+            position=pl.col("predictor").replace_strict(
+                {_name: _i for _i, _name in enumerate(_predictors)}
+            )
+        )
+        .sort("position")
+    )
+    _fig, _ax = plt.subplots(figsize=(11, 5))
+    _ax.errorbar(
+        _test["position"],
+        _test["f_half"],
+        yerr=[
+            _test["f_half"] - _test["f_half_low"],
+            _test["f_half_high"] - _test["f_half"],
+        ],
+        fmt="o",
+        capsize=4,
+        color="#e66101",
+    )
+    _ax.set(
+        xticks=range(len(_predictors)),
+        xticklabels=list(_predictors.values()),
+        xlim=(-0.5, len(_predictors) - 0.5),
+        ylabel="F0.5 on the test set",
+        ylim=(0, 1),
+    )
+    _fig.tight_layout()
+    _fig
+
+
+@app.cell
 def germany_cells_text(mo):
     mo.md(r"""
     ## Germany in A5 cells
