@@ -68,7 +68,7 @@ At each round, the tracker takes the predictions and the passes, and moves each 
   longer being passed, the prediction decides its state again.
 - A crossing no longer predicted returns to out of reach.
 
-Entering the alerted state is a notification. The tracker refuses a round dated before its last,
+Entering the alerted state raises an alert. The tracker refuses a round dated before its last,
 as the predictor refuses an event.
 
 ## Pass detectors

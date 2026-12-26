@@ -553,3 +553,42 @@ Sampling and densifying interpolate linearly in lon/lat, as the store's files de
   since November 2023. Every distance the predictor reports moves by up to 0.32%. The device's
   nearest-crossing test, 2.3 km from Dresden, allows 1 m, and the distance moves by up to 7.5 m.
   Evaluation runs before and after the change differ for that reason alone.
+
+## Slice: a glossary, and the code renamed to follow it
+
+### Target
+
+A `docs/glossary.md` defines each term whose meaning spans the system. Every doc, and the code in
+every layer, uses each term in its glossary sense. The first two terms are alert and notification:
+
+- An **alert** is what the tracker raises when a crossing enters its alerted state. It belongs to
+  the predictor, the tracker, and the tracker's state machine.
+- A **notification** is what a shell shows the user. An alert does not always produce one: a shell
+  can suppress alerts, such as while it replays state.
+
+Other terms recur across the docs, such as crossing, pass, session, sample, and run. Each is a
+candidate for the glossary.
+
+### Where the names differ
+
+On 2026-12-25 the docs use alert and notification in these senses. `docs/evaluation.md` defines
+both, and the READMEs that describe the evaluation and the tracker say alert. The code does not:
+
+- **The evaluation and gold** call an alert a notification: `Outcome::Notification`,
+  `NotificationClass`, `notified_at` and `notified_offset_ms` in the outcome rows, and a summary's
+  `notifications`. So do the tests' names, and `notification_id` in the medallion run tests.
+  Renaming a gold column takes a new version of its table, written through the row types.
+- **The Python binding and the notebooks** expose the same names. `evaluation-py` returns
+  `notified_at`, and the evaluation notebooks read `notified_at`, `notified_offset_ms`, and
+  `notifications`.
+- **The core and the shells** pass notices: `Notice`, `NoticeKind`, and the `Notify` effect. A
+  notice covers a crossing alerted, passed, or missed. The web shell draws notices, and the device
+  shell draws none.
+- **The tracker** already says alert: `StateKind::AlertedPass` and the alerting radius.
+
+The READMEs of `evaluation-py` and `platform-core` name these identifiers, and change with them.
+
+### Open questions
+
+- **Whether a notice is a notification.** A notice also covers passed and missed crossings. The
+  glossary decides whether a notification covers them too, or a notice keeps its own name.

@@ -317,8 +317,8 @@ rows a reader needs in the fewest bytes, and a reader rebuilds the fuller rows f
   transitions within one stay in reach become one row, holding the path of states and the gaps
   between them. The crossing's id and the starting time then appear once per stay rather than once
   per transition.
-- **A column that other columns give is dropped**, such as a lead that is always the time from a
-  notification to its pass, or a state that always repeats the one entered before.
+- **A column that other columns give is dropped**, such as a lead that is always the time from an
+  alert to its pass, or a state that always repeats the one entered before.
 - **Times are offsets from a nearby instant**, such as a session's start, in place of instants. An
   offset is a smaller number, and repeats more often.
 - **A dense index names a row's group in place of a long id**, with one table mapping index to id.
