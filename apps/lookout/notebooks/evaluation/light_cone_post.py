@@ -922,71 +922,107 @@ def setting_to_fit_text(mo):
 
 
 @app.cell
-def half_width_sweep_chart(CROW_FLIES_TUNE, pl, plt, runs):
-    _sweep = runs.filter(
+def half_width_sweep(CROW_FLIES_TUNE, pl, runs):
+    light_cone_sweep = runs.filter(
         pl.col("predictor") == "light_cone", pl.col("split") == "tune"
+    ).sort("half_width_degrees")
+    crow_flies_tune_measures = runs.filter(
+        pl.col("run_id") == CROW_FLIES_TUNE
+    ).row(0, named=True)
+    light_cone_sweep.select(
+        "half_width_degrees",
+        "precision",
+        "recall",
+        "f_half",
+        "false_alarms_per_hour",
     )
-    _crow_flies = runs.filter(pl.col("run_id") == CROW_FLIES_TUNE).row(
-        0, named=True
-    )
-    _fig, (_left, _right) = plt.subplots(1, 2, figsize=(11, 4))
+    return crow_flies_tune_measures, light_cone_sweep
+
+
+@app.cell
+def half_width_sweep_measures_chart(
+    crow_flies_tune_measures,
+    light_cone_sweep,
+    plt,
+):
+    _fig, _ax = plt.subplots(figsize=(11, 5))
     for _measure, _colour, _label_side in [
         ("precision", "#1f78b4", "below"),
         ("recall", "#33a02c", "above"),
         ("f_half", "#e31a1c", "above"),
     ]:
-        _left.errorbar(
-            _sweep["half_width_degrees"],
-            _sweep[_measure],
+        _ax.errorbar(
+            light_cone_sweep["half_width_degrees"],
+            light_cone_sweep[_measure],
             yerr=[
-                _sweep[_measure] - _sweep[f"{_measure}_low"],
-                _sweep[f"{_measure}_high"] - _sweep[_measure],
+                light_cone_sweep[_measure]
+                - light_cone_sweep[f"{_measure}_low"],
+                light_cone_sweep[f"{_measure}_high"]
+                - light_cone_sweep[_measure],
             ],
             fmt="o-",
             color=_colour,
             label=_measure.replace("f_half", "F0.5"),
         )
-        _left.axhline(
-            _crow_flies[_measure], color=_colour, linestyle="--", linewidth=0.8
+        _ax.axhline(
+            crow_flies_tune_measures[_measure],
+            color=_colour,
+            linestyle="--",
+            linewidth=0.8,
         )
-        _left.annotate(
-            f"CrowFlies at 1 km: {_crow_flies[_measure]:.2f}",
-            xy=(_sweep["half_width_degrees"].min(), _crow_flies[_measure]),
+        _ax.annotate(
+            f"CrowFlies at 1 km: {crow_flies_tune_measures[_measure]:.2f}",
+            xy=(
+                light_cone_sweep["half_width_degrees"].min(),
+                crow_flies_tune_measures[_measure],
+            ),
             xytext=(0, -4 if _label_side == "below" else 4),
             textcoords="offset points",
             ha="left",
             va="top" if _label_side == "below" else "bottom",
             color=_colour,
         )
-    _left.set(
+    _ax.set(
         xlabel="half-width (°)",
+        ylabel="precision, recall, and F0.5",
         ylim=(0, 1),
-        xticks=_sweep["half_width_degrees"].to_list(),
+        xticks=light_cone_sweep["half_width_degrees"].to_list(),
     )
-    _left.legend(loc="lower right")
-    _right.errorbar(
-        _sweep["half_width_degrees"],
-        _sweep["false_alarms_per_hour"],
+    _ax.legend(loc="lower right")
+    _fig.tight_layout()
+    _fig
+
+
+@app.cell
+def half_width_sweep_false_alarms_chart(
+    crow_flies_tune_measures,
+    light_cone_sweep,
+    plt,
+):
+    _fig, _ax = plt.subplots(figsize=(11, 5))
+    _ax.errorbar(
+        light_cone_sweep["half_width_degrees"],
+        light_cone_sweep["false_alarms_per_hour"],
         yerr=[
-            _sweep["false_alarms_per_hour"]
-            - _sweep["false_alarms_per_hour_low"],
-            _sweep["false_alarms_per_hour_high"]
-            - _sweep["false_alarms_per_hour"],
+            light_cone_sweep["false_alarms_per_hour"]
+            - light_cone_sweep["false_alarms_per_hour_low"],
+            light_cone_sweep["false_alarms_per_hour_high"]
+            - light_cone_sweep["false_alarms_per_hour"],
         ],
         fmt="o-",
         color="#6a3d9a",
     )
-    _right.axhline(
-        _crow_flies["false_alarms_per_hour"],
+    _ax.axhline(
+        crow_flies_tune_measures["false_alarms_per_hour"],
         color="#6a3d9a",
         linestyle="--",
         linewidth=0.8,
     )
-    _right.annotate(
-        f"CrowFlies at 1 km: {_crow_flies['false_alarms_per_hour']:.1f}",
+    _ax.annotate(
+        f"CrowFlies at 1 km: {crow_flies_tune_measures['false_alarms_per_hour']:.1f}",
         xy=(
-            _sweep["half_width_degrees"].max(),
-            _crow_flies["false_alarms_per_hour"],
+            light_cone_sweep["half_width_degrees"].max(),
+            crow_flies_tune_measures["false_alarms_per_hour"],
         ),
         xytext=(0, -4),
         textcoords="offset points",
@@ -994,10 +1030,10 @@ def half_width_sweep_chart(CROW_FLIES_TUNE, pl, plt, runs):
         va="top",
         color="#6a3d9a",
     )
-    _right.set(
+    _ax.set(
         xlabel="half-width (°)",
         ylabel="false alarms per hour",
-        xticks=_sweep["half_width_degrees"].to_list(),
+        xticks=light_cone_sweep["half_width_degrees"].to_list(),
     )
     _fig.tight_layout()
     _fig
