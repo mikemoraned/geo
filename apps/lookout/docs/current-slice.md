@@ -33,6 +33,12 @@ Before we apply any of these improvements in the App and Shell we need to:
   1. Have a model of GPS error, perhaps based on what we've seen for real + external research on typical GPS error
   2. Apply that model as error on top of the motis-derived sessions so that we can slot-in different position/velocity predictors to prove that our Kalman-filter based method is an improvement. This would take everything else as a fixed variable (e.g. LightCone as Pass Predictor) and we vary the position/velocity method.
 
+When we are slotting in the different models of GPS error, we should think of this as being an "error overlay" which sits on top of the sessions. The error overlay should be thought as providing two things for each sample in a session:
+* availability: whether or not a sample is dropped
+* error: what error is applied to that sample, specified as an offset
+
+Whilst the model can be stochastic in distribution, the derived overlay should be a fixed function of (model, session-id, t delta) i.e. the derived availability/error should be a function of the kind of model, it's parameters, the name of the session, and the time from start of session. This will allow us to dynamically apply it to any given session in a repeatable way.
+
 ### What an estimate is
 
 An estimate is the train's position, speed, and heading at a given future time t. An estimator computes it
