@@ -49,6 +49,14 @@ Given a split, `run` also returns a table under the key `split`: the counts its 
 against the store compared. A split that fails a check raises a `ValueError`, as does a store
 that holds no Overture extract of the country.
 
+`country_cover` returns the A5 cells at a resolution that overlap a country's areas in the store's
+newest Overture extract, as an array of cell ids. A run with a split checks its cells against this
+cover, as [the checks of a split](../../docs/evaluation.md#checks-of-a-split) set out:
+
+```python
+cells = pa.array(evaluation.country_cover(country="DE", resolution=8))
+```
+
 A step's table crosses as Arrow, through the PyCapsule interface. A table of sessions, a summary, a
 skew, or a split has the columns of the gold dataset of that name,
 [`evaluation_session_v3`](../medallion-model/README.md#evaluation_session_v3),

@@ -21,13 +21,14 @@
 
 import marimo
 
-__generated_with = "0.25.2"
+__generated_with = "0.26.1"
 app = marimo.App(width="medium")
 
 
 @app.cell
-def _():
+def imports():
     import json
+    from pathlib import Path
 
     import a5
     import a5._backend
@@ -36,6 +37,8 @@ def _():
     import lookout_evaluation as evaluation
     import lookout_medallion
     import marimo as mo
+    from matplotlib.collections import LineCollection, PolyCollection
+    from matplotlib.colors import LogNorm
     import matplotlib.pyplot as plt
     import numpy as np
     import polars as pl
@@ -44,6 +47,10 @@ def _():
 
     return (
         Geodesic,
+        LineCollection,
+        LogNorm,
+        Path,
+        PolyCollection,
         a5,
         cx,
         evaluation,
@@ -59,18 +66,34 @@ def _():
 
 
 @app.cell
-def _(mo):
+def figure_saving(Path, mo):
+    FIGURES_DIR = mo.notebook_dir() / "figures"
+    FIGURE_DPI = 150
+
+    def saved(figure, name):
+        FIGURES_DIR.mkdir(exist_ok=True)
+        figure.savefig(
+            FIGURES_DIR / f"{Path(__file__).stem}_{name}.png",
+            dpi=FIGURE_DPI,
+            bbox_inches="tight",
+        )
+        return figure
+
+    return (saved,)
+
+
+@app.cell
+def title_text(mo):
     mo.md(r"""
     # LightCone
 
     Figures for the LightCone post, read from the sessions in silver and the runs of
     `docs/evaluations/2026-11-16-light-cone.md` and `2026-11-16-test-split.md` in gold.
     """)
-    return
 
 
 @app.cell
-def _(lookout_medallion, pa, pl):
+def load_runs(lookout_medallion, pa, pl):
     CROW_FLIES_TUNE = "545e271e-3980-5d24-8457-0a957c68716f"
     LIGHT_CONE_TUNE = "882111f4-c49d-5a18-b1d5-d3c848cccd90"
     HALF_WIDTH_SWEEP = [
@@ -134,18 +157,17 @@ def _(lookout_medallion, pa, pl):
 
 
 @app.cell
-def _(mo):
+def what_light_cone_is_text(mo):
     mo.md(r"""
     ## What LightCone is
 
-    One session through the chosen test case, under CrowFlies at 1 km and LightCone at 45°, from the
-    tune runs `545e271e` and `882111f4`.
+    One session through the chosen test case, under the oracle, and under CrowFlies at 1 km and
+    LightCone at 45° from the tune runs `545e271e` and `882111f4`. Each map is a cell of its own.
     """)
-    return
 
 
 @app.cell
-def _(lookout_medallion, pa, pl):
+def load_crossings(lookout_medallion, pa, pl):
     crossings = pl.DataFrame(
         pa.table(
             lookout_medallion.query_silver(
@@ -160,7 +182,13 @@ def _(lookout_medallion, pa, pl):
 
 
 @app.cell
-def _(CROW_FLIES_TUNE, LIGHT_CONE_TUNE, lookout_medallion, pa, pl):
+def tally_sessions(
+    CROW_FLIES_TUNE,
+    LIGHT_CONE_TUNE,
+    lookout_medallion,
+    pa,
+    pl,
+):
     def session_tallies(run_id: str) -> pl.DataFrame:
         return pl.DataFrame(
             pa.table(
@@ -201,7 +229,7 @@ def _(CROW_FLIES_TUNE, LIGHT_CONE_TUNE, lookout_medallion, pa, pl):
 
 
 @app.cell
-def _(json, mo, pl, shapely):
+def load_test_cases(json, mo, pl, shapely):
     test_cases = pl.DataFrame(
         [
             {
@@ -223,7 +251,7 @@ def _(json, mo, pl, shapely):
 
 
 @app.cell
-def _(mo, test_cases):
+def choose_test_case(mo, test_cases):
     test_case_choice = mo.ui.dropdown(
         options=test_cases["name"].to_list(),
         value=test_cases["name"][0],
@@ -234,7 +262,7 @@ def _(mo, test_cases):
 
 
 @app.cell
-def _(pl, test_case_choice, test_cases):
+def frame_test_case(pl, test_case_choice, test_cases):
     test_case = test_cases.filter(
         pl.col("name") == test_case_choice.value
     ).row(0, named=True)
@@ -247,7 +275,15 @@ def _(pl, test_case_choice, test_cases):
 
 
 @app.cell
-def _(crossings, lookout_medallion, mo, pa, pl, session_gains, test_case):
+def choose_session(
+    crossings,
+    lookout_medallion,
+    mo,
+    pa,
+    pl,
+    session_gains,
+    test_case,
+):
     _crossings_inside = crossings.filter(
         pl.col("lon").is_between(test_case["min_lon"], test_case["max_lon"]),
         pl.col("lat").is_between(test_case["min_lat"], test_case["max_lat"]),
@@ -293,11 +329,11 @@ def _(crossings, lookout_medallion, mo, pa, pl, session_gains, test_case):
         options=_options, value=next(iter(_options)), label="session"
     )
     session_choice
-    return (session_choice,)
+    return ORACLE, session_choice
 
 
 @app.cell
-def _(crossings, lookout_medallion, mo, pa, pl, session_choice):
+def load_session(crossings, lookout_medallion, mo, pa, pl, session_choice):
     session_samples = pl.DataFrame(
         pa.table(
             lookout_medallion.query_silver(
@@ -322,6 +358,7 @@ def _(crossings, lookout_medallion, mo, pa, pl, session_choice):
         validate="m:1",
     )
     mo.md(
+        f"Session `{session_choice.value}`: "
         f"{session_samples.height:,} samples and {session_passes.height} passes, "
         f"from {session_samples['t'].min():%H:%M} to {session_samples['t'].max():%H:%M}"
     )
@@ -329,9 +366,10 @@ def _(crossings, lookout_medallion, mo, pa, pl, session_choice):
 
 
 @app.cell
-def _(
+def load_outcomes(
     CROW_FLIES_TUNE,
     LIGHT_CONE_TUNE,
+    ORACLE,
     evaluation,
     lookout_medallion,
     pa,
@@ -364,6 +402,7 @@ def _(
 
     outcomes = pl.concat(
         [
+            session_outcomes(ORACLE).with_columns(predictor=pl.lit("Oracle")),
             session_outcomes(CROW_FLIES_TUNE).with_columns(
                 predictor=pl.lit("CrowFlies")
             ),
@@ -382,7 +421,7 @@ def _(
 
 
 @app.cell
-def _(crossings, outcomes, pl, session_samples):
+def locate_alerts(crossings, outcomes, pl, session_samples):
     session_alerts = (
         outcomes.filter(pl.col("notified_at").is_not_null())
         .join(
@@ -404,9 +443,41 @@ def _(crossings, outcomes, pl, session_samples):
 
 
 @app.cell
-def _(
+def number_crossings(crossings, outcomes, pl):
+    crossing_labels = (
+        outcomes.group_by("crossing_compact_id")
+        .agg(
+            passed_or_notified_at=pl.coalesce(
+                pl.col("crossed_at").min(), pl.col("notified_at").min()
+            )
+        )
+        .join(
+            crossings.select("crossing_compact_id", "lon", "lat"),
+            on="crossing_compact_id",
+            validate="1:1",
+        )
+        .sort("passed_or_notified_at", "crossing_compact_id")
+        .with_row_index("label", offset=1)
+    )
+    crossing_labels.select(
+        "label", "crossing_compact_id", "passed_or_notified_at"
+    )
+    return (crossing_labels,)
+
+
+@app.cell
+def toggle_crossing_labels(mo):
+    label_crossings = mo.ui.checkbox(label="label crossings")
+    label_crossings
+    return (label_crossings,)
+
+
+@app.cell
+def session_map_drawing(
+    crossing_labels,
     crossings,
     cx,
+    label_crossings,
     np,
     outcomes,
     pl,
@@ -424,6 +495,7 @@ def _(
         "repeat": "#898781",
     }
     ALERTED_FROM_COLOUR = "#212121"
+    SESSION_FIGURE_WIDTH_INCHES = 12
     _rank = {
         _kind: _position for _position, _kind in enumerate(OUTCOME_COLOURS)
     }
@@ -435,7 +507,26 @@ def _(
         .otherwise(pl.col("outcome"))
     )
 
-    def draw_session(ax, predictor):
+    def draw_crossing_labels(ax):
+        if not label_crossings.value:
+            return
+        for _crossing in crossing_labels.iter_rows(named=True):
+            ax.annotate(
+                str(_crossing["label"]),
+                (_crossing["lon"], _crossing["lat"]),
+                xytext=(6, 6),
+                textcoords="offset points",
+                fontsize=9,
+                fontweight="bold",
+                bbox={
+                    "boxstyle": "round,pad=0.15",
+                    "facecolor": "white",
+                    "alpha": 0.8,
+                },
+                zorder=5,
+            )
+
+    def session_figure(predictor):
         _outcomes = outcomes.filter(
             pl.col("predictor") == predictor
         ).with_columns(kind=outcome_kind)
@@ -450,7 +541,20 @@ def _(
         _alerts = session_alerts.filter(
             pl.col("predictor") == predictor
         ).with_columns(kind=outcome_kind)
-        ax.plot(
+        _height_over_width = (
+            view_limits["lat"][1] - view_limits["lat"][0]
+        ) / (
+            (view_limits["lon"][1] - view_limits["lon"][0])
+            * np.cos(np.radians(np.mean(view_limits["lat"])))
+        )
+        _fig, _ax = plt.subplots(
+            layout="constrained",
+            figsize=(
+                SESSION_FIGURE_WIDTH_INCHES,
+                SESSION_FIGURE_WIDTH_INCHES * _height_over_width,
+            ),
+        )
+        _ax.plot(
             session_samples["lon"],
             session_samples["lat"],
             color="#787878",
@@ -458,7 +562,7 @@ def _(
             zorder=1,
         )
         for _alert in _alerts.iter_rows(named=True):
-            ax.annotate(
+            _ax.annotate(
                 "",
                 xy=(_alert["lon"], _alert["lat"]),
                 xytext=(_alert["train_lon"], _alert["train_lat"]),
@@ -472,14 +576,14 @@ def _(
                 },
                 zorder=2,
             )
-        ax.scatter(
+        _ax.scatter(
             _alerts["train_lon"],
             _alerts["train_lat"],
             s=12,
             color=ALERTED_FROM_COLOUR,
             zorder=3,
         )
-        ax.scatter(
+        _ax.scatter(
             _crossings["lon"],
             _crossings["lat"],
             s=50,
@@ -487,63 +591,84 @@ def _(
             edgecolors="white",
             zorder=4,
         )
-        ax.set_xlim(view_limits["lon"])
-        ax.set_ylim(view_limits["lat"])
-        ax.set_aspect(1 / np.cos(np.radians(np.mean(view_limits["lat"]))))
+        draw_crossing_labels(_ax)
+        _ax.set_xlim(view_limits["lon"])
+        _ax.set_ylim(view_limits["lat"])
+        _ax.set_aspect(1 / np.cos(np.radians(np.mean(view_limits["lat"]))))
         cx.add_basemap(
-            ax,
+            _ax,
             crs="EPSG:4326",
             source=cx.providers.OpenStreetMap.DE,
             alpha=0.5,
         )
-        ax.set_axis_off()
-        ax.set_title(predictor)
-        return set(_alerts["kind"]) | set(_crossings["kind"])
+        _ax.set_axis_off()
+        _shown = set(_alerts["kind"]) | set(_crossings["kind"])
+        _ax.legend(
+            handles=[
+                plt.Line2D(
+                    [],
+                    [],
+                    marker="o",
+                    linestyle="",
+                    color=_colour,
+                    label=_name,
+                )
+                for _name, _colour in OUTCOME_COLOURS.items()
+                if _name in _shown
+            ]
+            + [
+                plt.Line2D(
+                    [],
+                    [],
+                    marker="o",
+                    markersize=4,
+                    linestyle="",
+                    color=ALERTED_FROM_COLOUR,
+                    label="where the train alerted",
+                )
+            ],
+            loc="upper left",
+            fontsize=8,
+        )
+        return _fig
 
-    _fig, _axes = plt.subplots(1, 2, figsize=(12, 6))
-    _shown = set()
-    for _ax, _predictor in zip(_axes, ["CrowFlies", "LightCone, 45°"]):
-        _shown |= draw_session(_ax, _predictor)
-    _fig.legend(
-        handles=[
-            plt.Line2D(
-                [], [], marker="o", linestyle="", color=_colour, label=_name
-            )
-            for _name, _colour in OUTCOME_COLOURS.items()
-            if _name in _shown
-        ]
-        + [
-            plt.Line2D(
-                [],
-                [],
-                marker="o",
-                markersize=4,
-                linestyle="",
-                color=ALERTED_FROM_COLOUR,
-                label="where the train alerted",
-            )
-        ],
-        loc="lower center",
-        ncols=7,
-        fontsize=8,
+    return (
+        ALERTED_FROM_COLOUR,
+        OUTCOME_COLOURS,
+        SESSION_FIGURE_WIDTH_INCHES,
+        draw_crossing_labels,
+        outcome_kind,
+        session_figure,
     )
-    _fig
-    return ALERTED_FROM_COLOUR, OUTCOME_COLOURS, outcome_kind
 
 
 @app.cell
-def _(mo):
+def session_map_oracle(saved, session_figure):
+    saved(session_figure("Oracle"), "session_map_oracle")
+
+
+@app.cell
+def session_map_crow_flies(saved, session_figure):
+    saved(session_figure("CrowFlies"), "session_map_crow_flies")
+
+
+@app.cell
+def session_map_light_cone(saved, session_figure):
+    saved(session_figure("LightCone, 45°"), "session_map_light_cone")
+
+
+@app.cell
+def cone_text(mo):
     mo.md(r"""
     ### The cone
 
     LightCone's alerts on the session at three half-widths, with the cone at each alert. Headings come
     from `evaluation.velocities`.
     """)
-    return
 
 
 @app.cell
-def _(evaluation, pa, pl, session_samples):
+def derive_headings(evaluation, pa, pl, session_samples):
     session_velocities = pl.DataFrame(
         pa.table(
             evaluation.velocities(
@@ -562,7 +687,7 @@ def _(evaluation, pa, pl, session_samples):
 
 
 @app.cell
-def _(
+def load_cone_alerts(
     crossings,
     pl,
     runs,
@@ -613,18 +738,19 @@ def _(
     cone_alerts.group_by("half_width_degrees").agg(
         alerts=pl.len(), without_heading=pl.col("heading_degrees").null_count()
     ).sort("half_width_degrees")
-    return CONE_HALF_WIDTHS, CONE_RADIUS_METRES, cone_alerts
+    return CONE_RADIUS_METRES, cone_alerts
 
 
 @app.cell
-def _(
+def cone_map_drawing(
     ALERTED_FROM_COLOUR,
-    CONE_HALF_WIDTHS,
     CONE_RADIUS_METRES,
     Geodesic,
     OUTCOME_COLOURS,
+    SESSION_FIGURE_WIDTH_INCHES,
     cone_alerts,
     cx,
+    draw_crossing_labels,
     np,
     outcome_kind,
     pl,
@@ -642,29 +768,23 @@ def _(
         ]
         return [(lon, lat), *((_end["lon2"], _end["lat2"]) for _end in _edge)]
 
-    CONE_FIGURE_MAX_INCHES = 12
-    _height_over_width = (view_limits["lat"][1] - view_limits["lat"][0]) / (
-        (view_limits["lon"][1] - view_limits["lon"][0])
-        * np.cos(np.radians(np.mean(view_limits["lat"])))
-    )
-    _stacked = _height_over_width < 1
-    _width, _height = (
-        (12, (12 * _height_over_width + 0.5) * len(CONE_HALF_WIDTHS))
-        if _stacked
-        else (15, 15 / len(CONE_HALF_WIDTHS) * _height_over_width + 0.5)
-    )
-    _scale = min(1, CONE_FIGURE_MAX_INCHES / _height)
-    _fig, _axes = plt.subplots(
-        len(CONE_HALF_WIDTHS) if _stacked else 1,
-        1 if _stacked else len(CONE_HALF_WIDTHS),
-        layout="constrained",
-        figsize=(_width * _scale, _height * _scale),
-    )
-    _shown = set()
-    for _ax, _half_width in zip(_axes, CONE_HALF_WIDTHS):
+    def cone_figure(half_width):
         _alerts = cone_alerts.filter(
-            pl.col("half_width_degrees") == _half_width
+            pl.col("half_width_degrees") == half_width
         ).with_columns(kind=outcome_kind)
+        _height_over_width = (
+            view_limits["lat"][1] - view_limits["lat"][0]
+        ) / (
+            (view_limits["lon"][1] - view_limits["lon"][0])
+            * np.cos(np.radians(np.mean(view_limits["lat"])))
+        )
+        _fig, _ax = plt.subplots(
+            layout="constrained",
+            figsize=(
+                SESSION_FIGURE_WIDTH_INCHES,
+                SESSION_FIGURE_WIDTH_INCHES * _height_over_width,
+            ),
+        )
         _ax.plot(
             session_samples["lon"],
             session_samples["lat"],
@@ -682,7 +802,7 @@ def _(
                         _alert["train_lon"],
                         _alert["train_lat"],
                         _alert["heading_degrees"],
-                        _half_width,
+                        half_width,
                         CONE_RADIUS_METRES,
                     ),
                     facecolor="#2a6fdb",
@@ -702,6 +822,7 @@ def _(
                     "linewidth": 1.2,
                     "shrinkA": 2,
                     "shrinkB": 5,
+                    "connectionstyle": "arc3,rad=0.2",
                 },
             )
         _ax.scatter(
@@ -720,6 +841,7 @@ def _(
             linewidths=1.2,
             zorder=4,
         )
+        draw_crossing_labels(_ax)
         _ax.set_xlim(view_limits["lon"])
         _ax.set_ylim(view_limits["lat"])
         _ax.set_aspect(1 / np.cos(np.radians(np.mean(view_limits["lat"]))))
@@ -730,127 +852,204 @@ def _(
             alpha=0.5,
         )
         _ax.set_axis_off()
-        _ax.set_title(f"±{_half_width:.0f}°: {_alerts.height} alerts")
-        _shown |= set(_alerts["kind"])
-    _fig.legend(
-        handles=[
-            plt.Line2D(
-                [], [], color=_colour, marker=">", linestyle="-", label=_name
-            )
-            for _name, _colour in OUTCOME_COLOURS.items()
-            if _name in _shown
-        ]
-        + [
-            plt.Line2D(
-                [],
-                [],
-                marker="o",
-                markersize=4,
-                linestyle="",
-                color=ALERTED_FROM_COLOUR,
-                label="where the train alerted",
-            ),
-            plt.Line2D(
-                [],
-                [],
-                marker="o",
-                markersize=9,
-                linestyle="",
-                markerfacecolor="none",
-                markeredgecolor="#141414",
-                label="pass",
-            ),
-            plt.Rectangle(
-                (0, 0), 1, 1, color="#2a6fdb", alpha=0.15, label="cone"
-            ),
-        ],
-        loc="outside lower center",
-        ncols=4,
-        fontsize=8,
-    )
-    _fig
-    return
+        _ax.legend(
+            handles=[
+                plt.Line2D(
+                    [],
+                    [],
+                    color=_colour,
+                    marker=">",
+                    linestyle="-",
+                    label=_name,
+                )
+                for _name, _colour in OUTCOME_COLOURS.items()
+                if _name in set(_alerts["kind"])
+            ]
+            + [
+                plt.Line2D(
+                    [],
+                    [],
+                    marker="o",
+                    markersize=4,
+                    linestyle="",
+                    color=ALERTED_FROM_COLOUR,
+                    label="where the train alerted",
+                ),
+                plt.Line2D(
+                    [],
+                    [],
+                    marker="o",
+                    markersize=9,
+                    linestyle="",
+                    markerfacecolor="none",
+                    markeredgecolor="#141414",
+                    label="pass",
+                ),
+                plt.Rectangle(
+                    (0, 0), 1, 1, color="#2a6fdb", alpha=0.15, label="cone"
+                ),
+            ],
+            loc="upper left",
+            fontsize=8,
+        )
+        return _fig
+
+    return (cone_figure,)
 
 
 @app.cell
-def _(mo):
+def cone_map_15(cone_figure, saved):
+    saved(cone_figure(15.0), "cone_map_15")
+
+
+@app.cell
+def cone_map_45(cone_figure, saved):
+    saved(cone_figure(45.0), "cone_map_45")
+
+
+@app.cell
+def cone_map_90(cone_figure, saved):
+    saved(cone_figure(90.0), "cone_map_90")
+
+
+@app.cell
+def setting_to_fit_text(mo):
     mo.md(r"""
     ## A setting to fit
 
     The half-width sweep on the tune split. Dashed lines: CrowFlies at 1 km.
     """)
-    return
 
 
 @app.cell
-def _(CROW_FLIES_TUNE, pl, plt, runs):
-    _sweep = runs.filter(
+def half_width_sweep(CROW_FLIES_TUNE, pl, runs):
+    light_cone_sweep = runs.filter(
         pl.col("predictor") == "light_cone", pl.col("split") == "tune"
+    ).sort("half_width_degrees")
+    crow_flies_tune_measures = runs.filter(
+        pl.col("run_id") == CROW_FLIES_TUNE
+    ).row(0, named=True)
+    light_cone_sweep.select(
+        "half_width_degrees",
+        "precision",
+        "recall",
+        "f_half",
+        "false_alarms_per_hour",
     )
-    _crow_flies = runs.filter(pl.col("run_id") == CROW_FLIES_TUNE).row(
-        0, named=True
-    )
-    _fig, (_left, _right) = plt.subplots(1, 2, figsize=(11, 4))
-    for _measure, _colour in [
-        ("precision", "#1f78b4"),
-        ("recall", "#33a02c"),
-        ("f_half", "#e31a1c"),
+    return crow_flies_tune_measures, light_cone_sweep
+
+
+@app.cell
+def half_width_sweep_measures_chart(
+    crow_flies_tune_measures,
+    light_cone_sweep,
+    plt,
+):
+    _fig, _ax = plt.subplots(figsize=(11, 5))
+    for _measure, _colour, _label_side in [
+        ("precision", "#1f78b4", "below"),
+        ("recall", "#33a02c", "above"),
+        ("f_half", "#e31a1c", "above"),
     ]:
-        _left.errorbar(
-            _sweep["half_width_degrees"],
-            _sweep[_measure],
+        _ax.errorbar(
+            light_cone_sweep["half_width_degrees"],
+            light_cone_sweep[_measure],
             yerr=[
-                _sweep[_measure] - _sweep[f"{_measure}_low"],
-                _sweep[f"{_measure}_high"] - _sweep[_measure],
+                light_cone_sweep[_measure]
+                - light_cone_sweep[f"{_measure}_low"],
+                light_cone_sweep[f"{_measure}_high"]
+                - light_cone_sweep[_measure],
             ],
             fmt="o-",
             color=_colour,
             label=_measure.replace("f_half", "F0.5"),
         )
-        _left.axhline(
-            _crow_flies[_measure], color=_colour, linestyle="--", linewidth=0.8
+        _ax.axhline(
+            crow_flies_tune_measures[_measure],
+            color=_colour,
+            linestyle="--",
+            linewidth=0.8,
         )
-    _left.set(
+        _ax.annotate(
+            f"CrowFlies: {crow_flies_tune_measures[_measure]:.2f}",
+            xy=(
+                light_cone_sweep["half_width_degrees"].min(),
+                crow_flies_tune_measures[_measure],
+            ),
+            xytext=(0, -4 if _label_side == "below" else 4),
+            textcoords="offset points",
+            ha="left",
+            va="top" if _label_side == "below" else "bottom",
+            color=_colour,
+        )
+    _ax.set(
         xlabel="half-width (°)",
+        ylabel="precision, recall, and F0.5",
         ylim=(0, 1),
-        xticks=_sweep["half_width_degrees"].to_list(),
+        xticks=light_cone_sweep["half_width_degrees"].to_list(),
     )
-    _left.legend(loc="lower right")
-    _right.errorbar(
-        _sweep["half_width_degrees"],
-        _sweep["false_alarms_per_hour"],
+    _ax.legend(loc="lower right")
+    _fig.tight_layout()
+    _fig
+
+
+@app.cell
+def half_width_sweep_false_alarms_chart(
+    crow_flies_tune_measures,
+    light_cone_sweep,
+    plt,
+):
+    _fig, _ax = plt.subplots(figsize=(11, 5))
+    _ax.errorbar(
+        light_cone_sweep["half_width_degrees"],
+        light_cone_sweep["false_alarms_per_hour"],
         yerr=[
-            _sweep["false_alarms_per_hour"]
-            - _sweep["false_alarms_per_hour_low"],
-            _sweep["false_alarms_per_hour_high"]
-            - _sweep["false_alarms_per_hour"],
+            light_cone_sweep["false_alarms_per_hour"]
+            - light_cone_sweep["false_alarms_per_hour_low"],
+            light_cone_sweep["false_alarms_per_hour_high"]
+            - light_cone_sweep["false_alarms_per_hour"],
         ],
         fmt="o-",
         color="#6a3d9a",
     )
-    _right.set(
+    _ax.axhline(
+        crow_flies_tune_measures["false_alarms_per_hour"],
+        color="#6a3d9a",
+        linestyle="--",
+        linewidth=0.8,
+    )
+    _ax.annotate(
+        f"CrowFlies: {crow_flies_tune_measures['false_alarms_per_hour']:.1f}",
+        xy=(
+            light_cone_sweep["half_width_degrees"].max(),
+            crow_flies_tune_measures["false_alarms_per_hour"],
+        ),
+        xytext=(0, -4),
+        textcoords="offset points",
+        ha="right",
+        va="top",
+        color="#6a3d9a",
+    )
+    _ax.set(
         xlabel="half-width (°)",
         ylabel="false alarms per hour",
-        xticks=_sweep["half_width_degrees"].to_list(),
-        title=f"CrowFlies at 1 km: {_crow_flies['false_alarms_per_hour']:.1f} an hour",
+        xticks=light_cone_sweep["half_width_degrees"].to_list(),
     )
     _fig.tight_layout()
     _fig
-    return
 
 
 @app.cell
-def _(mo):
+def why_a_split_text(mo):
     mo.md(r"""
     ## Why a split
 
     F0.5 of the chosen settings on the tune and test splits.
     """)
-    return
 
 
 @app.cell
-def _(
+def f_half_by_split_table(
     CROW_FLIES_TEST,
     CROW_FLIES_TUNE,
     LIGHT_CONE_TEST,
@@ -883,18 +1082,150 @@ def _(
 
 
 @app.cell
-def _(mo):
-    mo.md(r"""
-    ## The split by place
-
-    Each A5 cell holding a crossing, coloured by its set, and the counts each run's split checks
-    compared.
-    """)
-    return
+def f_half_on_test_chart(CROW_FLIES_TEST, LIGHT_CONE_TEST, pl, plt, runs):
+    _predictors = {"crow_flies": "CrowFlies", "light_cone": "LightCone"}
+    _test = (
+        runs.filter(pl.col("run_id").is_in([CROW_FLIES_TEST, LIGHT_CONE_TEST]))
+        .with_columns(
+            position=pl.col("predictor").replace_strict(
+                {_name: _i for _i, _name in enumerate(_predictors)}
+            )
+        )
+        .sort("position")
+    )
+    _fig, _ax = plt.subplots(figsize=(11, 5))
+    _ax.errorbar(
+        _test["position"],
+        _test["f_half"],
+        yerr=[
+            _test["f_half"] - _test["f_half_low"],
+            _test["f_half_high"] - _test["f_half"],
+        ],
+        fmt="o",
+        capsize=4,
+        color="#e66101",
+    )
+    _ax.set(
+        xticks=range(len(_predictors)),
+        xticklabels=list(_predictors.values()),
+        xlim=(-0.5, len(_predictors) - 0.5),
+        ylabel="F0.5 on the test set",
+        ylim=(0, 1),
+    )
+    _fig.tight_layout()
+    _fig
 
 
 @app.cell
-def _(
+def germany_cells_text(mo):
+    mo.md(r"""
+    ## Germany in A5 cells
+
+    Every A5 cell at the runs' resolution that overlaps Germany's land and maritime areas.
+    """)
+
+
+@app.cell
+def cover_germany(
+    crossing_cells,
+    crossing_sets,
+    evaluation,
+    pa,
+    pl,
+    split_settings,
+):
+    germany_cells = pl.DataFrame(
+        {
+            "cell": pa.array(
+                evaluation.country_cover(
+                    country="DE",
+                    resolution=split_settings["resolution"].item(),
+                )
+            )
+        }
+    )
+    _scored_cells = (
+        crossing_cells.join(
+            crossing_sets.select("crossing_compact_id"),
+            on="crossing_compact_id",
+            how="semi",
+        )
+        .select("cell")
+        .unique()
+    )
+    pl.DataFrame(
+        {
+            "cells": [germany_cells.height],
+            "scored_cells": [_scored_cells.height],
+            "scored_cells_outside_the_cover": [
+                _scored_cells.join(germany_cells, on="cell", how="anti").height
+            ],
+        }
+    )
+    return (germany_cells,)
+
+
+@app.cell
+def germany_cells_map(
+    SESSION_FIGURE_WIDTH_INCHES,
+    a5,
+    cx,
+    germany_cells,
+    np,
+    plt,
+    saved,
+):
+    _boundaries = [
+        a5.cell_to_boundary(_cell, {"segments": 50})
+        for _cell in germany_cells["cell"]
+    ]
+    _corners = np.concatenate(
+        [np.array(_boundary) for _boundary in _boundaries]
+    )
+    _lon = (_corners[:, 0].min() - 0.2, _corners[:, 0].max() + 0.2)
+    _lat = (_corners[:, 1].min() - 0.2, _corners[:, 1].max() + 0.2)
+    _height_over_width = (_lat[1] - _lat[0]) / (
+        (_lon[1] - _lon[0]) * np.cos(np.radians(np.mean(_lat)))
+    )
+    _fig, _ax = plt.subplots(
+        layout="constrained",
+        figsize=(
+            SESSION_FIGURE_WIDTH_INCHES,
+            SESSION_FIGURE_WIDTH_INCHES * _height_over_width,
+        ),
+    )
+    for _boundary in _boundaries:
+        _ax.add_patch(
+            plt.Polygon(
+                _boundary,
+                facecolor="#5e3c99",
+                edgecolor="white",
+                linewidth=0.5,
+                alpha=0.45,
+            )
+        )
+    _ax.set_xlim(_lon)
+    _ax.set_ylim(_lat)
+    _ax.set_aspect(1 / np.cos(np.radians(np.mean(_lat))))
+    cx.add_basemap(
+        _ax, crs="EPSG:4326", source=cx.providers.OpenStreetMap.DE, alpha=0.5
+    )
+    _ax.set_axis_off()
+    saved(_fig, "germany_cells_map")
+
+
+@app.cell
+def split_by_place_text(mo):
+    mo.md(r"""
+    ## The split by place
+
+    Each A5 cell holding a crossing the runs scored, coloured by its set, with the kept sessions' routes,
+    and the counts each run's split checks compared.
+    """)
+
+
+@app.cell
+def split_scored_crossings(
     CROW_FLIES_TEST,
     CROW_FLIES_TUNE,
     LIGHT_CONE_TEST,
@@ -935,7 +1266,7 @@ def _(
 
 
 @app.cell
-def _(
+def load_split_settings(
     CROW_FLIES_TEST,
     CROW_FLIES_TUNE,
     LIGHT_CONE_TEST,
@@ -968,7 +1299,15 @@ def _(
 
 
 @app.cell
-def _(a5, crossing_sets, crossings, pa, pl, split_settings, splitter):
+def assign_cells(
+    a5,
+    crossing_sets,
+    crossings,
+    pa,
+    pl,
+    split_settings,
+    splitter,
+):
     crossing_cells = crossings.select(
         "crossing_compact_id", "lon", "lat"
     ).with_columns(
@@ -1013,10 +1352,73 @@ def _(a5, crossing_sets, crossings, pa, pl, split_settings, splitter):
 
 
 @app.cell
-def _(a5, cell_sets, crossing_sets, crossings, cx, np, plt):
+def load_session_routes(lookout_medallion, pa, pl, shapely):
+    REALTIME_AT_LEAST = 90
+    ROUTE_SIMPLIFIED_TO_DEGREES = 0.005
+    session_routes = shapely.simplify(
+        shapely.from_wkb(
+            pa.table(
+                lookout_medallion.query_silver(
+                    "SELECT ST_AsBinary(geometry) AS wkb FROM train_session_v4 "
+                    "WHERE realtime_percentage >= $realtime",
+                    country="DE",
+                    params={"realtime": REALTIME_AT_LEAST},
+                )
+            )["wkb"].to_numpy(zero_copy_only=False)
+        ),
+        ROUTE_SIMPLIFIED_TO_DEGREES,
+    )
+    pl.DataFrame(
+        {
+            "routes": [len(session_routes)],
+            "vertices": [
+                int(shapely.get_num_coordinates(session_routes).sum())
+            ],
+        }
+    )
+    return (session_routes,)
+
+
+@app.cell
+def split_map(
+    LineCollection,
+    SESSION_FIGURE_WIDTH_INCHES,
+    a5,
+    cell_sets,
+    crossing_cells,
+    crossing_sets,
+    crossings,
+    cx,
+    np,
+    plt,
+    saved,
+    session_routes,
+    shapely,
+):
     SET_COLOURS = {"tune": "#1f78b4", "test": "#e66101"}
-    _fig, _ax = plt.subplots(figsize=(8, 9))
-    for _row in cell_sets.iter_rows(named=True):
+    CROSSING_COLOUR = "#c51b7d"
+    _lon = (crossings["lon"].min() - 0.2, crossings["lon"].max() + 0.2)
+    _lat = (crossings["lat"].min() - 0.2, crossings["lat"].max() + 0.2)
+    _height_over_width = (_lat[1] - _lat[0]) / (
+        (_lon[1] - _lon[0]) * np.cos(np.radians(np.mean(_lat)))
+    )
+    _fig, _ax = plt.subplots(
+        layout="constrained",
+        figsize=(
+            SESSION_FIGURE_WIDTH_INCHES,
+            SESSION_FIGURE_WIDTH_INCHES * _height_over_width,
+        ),
+    )
+    _scored_cells = cell_sets.join(
+        crossing_cells.join(
+            crossing_sets.select("crossing_compact_id"),
+            on="crossing_compact_id",
+            how="semi",
+        ).select("cell"),
+        on="cell",
+        how="semi",
+    )
+    for _row in _scored_cells.iter_rows(named=True):
         _ax.add_patch(
             plt.Polygon(
                 a5.cell_to_boundary(_row["cell"], {"segments": 50}),
@@ -1026,17 +1428,25 @@ def _(a5, cell_sets, crossing_sets, crossings, cx, np, plt):
                 alpha=0.45,
             )
         )
+    _ax.add_collection(
+        LineCollection(
+            [shapely.get_coordinates(_route) for _route in session_routes],
+            colors="#212121",
+            linewidths=0.4,
+            alpha=0.08,
+        )
+    )
     _ax.scatter(
         crossing_sets["lon"],
         crossing_sets["lat"],
-        s=2,
-        color="#212121",
+        s=10,
+        color=CROSSING_COLOUR,
         linewidths=0,
         label="crossing",
     )
-    _ax.set_xlim(crossings["lon"].min() - 0.2, crossings["lon"].max() + 0.2)
-    _ax.set_ylim(crossings["lat"].min() - 0.2, crossings["lat"].max() + 0.2)
-    _ax.set_aspect(1 / np.cos(np.radians(51)))
+    _ax.set_xlim(_lon)
+    _ax.set_ylim(_lat)
+    _ax.set_aspect(1 / np.cos(np.radians(np.mean(_lat))))
     cx.add_basemap(
         _ax, crs="EPSG:4326", source=cx.providers.OpenStreetMap.DE, alpha=0.5
     )
@@ -1053,20 +1463,22 @@ def _(a5, cell_sets, crossing_sets, crossings, cx, np, plt):
                 [],
                 [],
                 marker="o",
-                markersize=3,
+                markersize=5,
                 linestyle="",
-                color="#212121",
+                color=CROSSING_COLOUR,
                 label="crossing",
-            )
+            ),
+            plt.Line2D(
+                [], [], color="#212121", linewidth=1, label="train route"
+            ),
         ],
         loc="upper left",
     )
-    _fig
-    return
+    saved(_fig, "split_map")
 
 
 @app.cell
-def _(
+def split_checks_table(
     CROW_FLIES_TEST,
     CROW_FLIES_TUNE,
     LIGHT_CONE_TEST,
@@ -1087,22 +1499,20 @@ def _(
     ).join(runs.select("run_id", "predictor", "split"), on="run_id").select(
         "predictor", "split", pl.all().exclude("run_id", "predictor", "split")
     ).sort("split", "predictor", descending=[True, False])
-    return
 
 
 @app.cell
-def _(mo):
+def where_this_gets_us_text(mo):
     mo.md(r"""
     ## Where this gets us
 
-    LightCone at 45° against CrowFlies at 1 km on the test split, and false alarms per crossing, with
-    LightCone's misses marked.
+    LightCone at 45° against CrowFlies at 1 km on the test split, and false alarms per A5 cell, leaving
+    out cells with none, with each run's missed passes marked.
     """)
-    return
 
 
 @app.cell
-def _(pl, runs, with_interval):
+def test_measures_table(pl, runs, with_interval):
     runs.filter(pl.col("split") == "test").select(
         "predictor",
         with_interval("precision"),
@@ -1114,13 +1524,16 @@ def _(pl, runs, with_interval):
         "false_alarms",
         "misses",
     )
-    return
 
 
 @app.cell
-def _(
+def false_alarm_map_drawing(
     CROW_FLIES_TEST,
-    LIGHT_CONE_TEST,
+    LogNorm,
+    PolyCollection,
+    SESSION_FIGURE_WIDTH_INCHES,
+    a5,
+    crossing_cells,
     crossings,
     cx,
     lookout_medallion,
@@ -1143,41 +1556,62 @@ def _(
             on="crossing_compact_id",
         )
 
-    _light_cone_misses = per_crossing(LIGHT_CONE_TEST, "miss")
-    _fig, _axes = plt.subplots(1, 2, figsize=(13, 8))
-    _most = per_crossing(CROW_FLIES_TEST, "false_alarm")["outcomes"].max()
-    for _ax, (_name, _run) in zip(
-        _axes,
-        [("CrowFlies", CROW_FLIES_TEST), ("LightCone, 45°", LIGHT_CONE_TEST)],
-    ):
-        _false_alarms = per_crossing(_run, "false_alarm")
-        _points = _ax.scatter(
-            _false_alarms["lon"],
-            _false_alarms["lat"],
-            s=_false_alarms["outcomes"].sqrt() * 4,
-            c=_false_alarms["outcomes"],
-            cmap="plasma",
-            vmin=1,
-            vmax=_most,
-            alpha=0.8,
-            linewidths=0,
+    def false_alarms_by_cell(run_id: str) -> pl.DataFrame:
+        return (
+            per_crossing(run_id, "false_alarm")
+            .join(
+                crossing_cells.select("crossing_compact_id", "cell"),
+                on="crossing_compact_id",
+                validate="1:1",
+            )
+            .group_by("cell")
+            .agg(false_alarms=pl.col("outcomes").sum())
         )
-        _ax.set_aspect(1 / np.cos(np.radians(51)))
-        _ax.set_title(
-            f"{_name}: {_false_alarms['outcomes'].sum():,} false alarms"
+
+    FALSE_ALARMS_IN_A_CELL_AT_MOST = false_alarms_by_cell(CROW_FLIES_TEST)[
+        "false_alarms"
+    ].max()
+
+    def false_alarm_figure(name: str, run_id: str):
+        _cells = false_alarms_by_cell(run_id)
+        _misses = per_crossing(run_id, "miss")
+        _lon = (crossings["lon"].min(), crossings["lon"].max())
+        _lat = (crossings["lat"].min(), crossings["lat"].max())
+        _height_over_width = (_lat[1] - _lat[0]) / (
+            (_lon[1] - _lon[0]) * np.cos(np.radians(np.mean(_lat)))
         )
-    _axes[1].scatter(
-        _light_cone_misses["lon"],
-        _light_cone_misses["lat"],
-        marker="x",
-        s=40,
-        color="#141414",
-        label=f"{_light_cone_misses['outcomes'].sum()} passes missed",
-    )
-    _axes[1].legend(loc="upper left")
-    for _ax in _axes:
-        _ax.set_xlim(crossings["lon"].min(), crossings["lon"].max())
-        _ax.set_ylim(crossings["lat"].min(), crossings["lat"].max())
+        _fig, _ax = plt.subplots(
+            layout="constrained",
+            figsize=(
+                SESSION_FIGURE_WIDTH_INCHES,
+                SESSION_FIGURE_WIDTH_INCHES * _height_over_width,
+            ),
+        )
+        _heat = _ax.add_collection(
+            PolyCollection(
+                [
+                    a5.cell_to_boundary(_cell, {"segments": 10})
+                    for _cell in _cells["cell"]
+                ],
+                array=_cells["false_alarms"].to_numpy(),
+                cmap="plasma",
+                norm=LogNorm(vmin=1, vmax=FALSE_ALARMS_IN_A_CELL_AT_MOST),
+                edgecolors="white",
+                linewidths=0.3,
+                alpha=0.85,
+            )
+        )
+        _ax.scatter(
+            _misses["lon"],
+            _misses["lat"],
+            marker="x",
+            s=40,
+            color="#141414",
+            label=f"{_misses['outcomes'].sum()} passes missed",
+        )
+        _ax.set_xlim(_lon)
+        _ax.set_ylim(_lat)
+        _ax.set_aspect(1 / np.cos(np.radians(np.mean(_lat))))
         cx.add_basemap(
             _ax,
             crs="EPSG:4326",
@@ -1185,26 +1619,47 @@ def _(
             alpha=0.5,
         )
         _ax.set_axis_off()
-    _fig.colorbar(
-        _points, ax=_axes, shrink=0.5, label="false alarms at the crossing"
-    )
-    _fig
-    return
+        _colour_scale = _ax.inset_axes([0.03, 0.95, 0.35, 0.02])
+        _fig.colorbar(
+            _heat,
+            cax=_colour_scale,
+            orientation="horizontal",
+            label="false alarms in the cell",
+        )
+        _ax.legend(loc="upper left", bbox_to_anchor=(0, 0.86), fontsize=8)
+        return _fig
+
+    return (false_alarm_figure,)
 
 
 @app.cell
-def _(mo):
+def false_alarms_crow_flies(CROW_FLIES_TEST, false_alarm_figure, saved):
+    saved(
+        false_alarm_figure("CrowFlies", CROW_FLIES_TEST),
+        "false_alarms_crow_flies",
+    )
+
+
+@app.cell
+def false_alarms_light_cone(LIGHT_CONE_TEST, false_alarm_figure, saved):
+    saved(
+        false_alarm_figure("LightCone, 45°", LIGHT_CONE_TEST),
+        "false_alarms_light_cone",
+    )
+
+
+@app.cell
+def busyness_text(mo):
     mo.md(r"""
     ### By how busy a place is
 
     Each predictor's measures on the test cells, in four bands of equal size by the passes each cell
     holds.
     """)
-    return
 
 
 @app.cell
-def _(
+def measure_by_busyness(
     CROW_FLIES_TEST,
     LIGHT_CONE_TEST,
     crossing_cells,
@@ -1285,7 +1740,7 @@ def _(
 
 
 @app.cell
-def _(BUSYNESS_BANDS, busyness_measures, np, pl, plt):
+def busyness_chart(BUSYNESS_BANDS, busyness_measures, np, pl, plt):
     _fig, _axes = plt.subplots(1, 3, figsize=(12, 3.5), sharey=True)
     _positions = np.arange(len(BUSYNESS_BANDS))
     for _ax, _measure in zip(_axes, ["precision", "recall", "f_half"]):
@@ -1312,17 +1767,6 @@ def _(BUSYNESS_BANDS, busyness_measures, np, pl, plt):
     _axes[0].legend(loc="upper left", fontsize=8)
     _fig.tight_layout()
     _fig
-    return
-
-
-@app.cell
-def _(mo):
-    mo.md(r"""
-    ## Not drawn
-
-    How far trains turn within the horizon. No dataset stores it.
-    """)
-    return
 
 
 if __name__ == "__main__":

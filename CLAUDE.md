@@ -73,6 +73,9 @@ Deno's cache, `~/Library/Caches/deno`, is granted read/write, so every worktree 
 of the packages the JS tests import. Deno writes there whenever it compiles a module or fetches a
 package the cache lacks.
 
+marimo's state, `~/.local/state/marimo`, is granted read-only, so `marimo pair list` finds the
+notebook the user runs. A marimo server records itself there, and the list reads those records.
+
 ## Prose: invoke the two writing skills before drafting
 
 Any turn that will write or edit prose a human reads starts by invoking both skills with the Skill

@@ -1,7 +1,7 @@
 # evaluation
 
 Measures a predictor against recorded train sessions: it picks sessions, replays them through the
-predictor, scores the notifications against the sessions' passes, and sums the scores into
+predictor, scores the alerts against the sessions' passes, and sums the scores into
 measures. [evaluation.md](../../docs/evaluation.md) sets out what a run measures and why. This
 README covers the crate and its binaries.
 
@@ -32,7 +32,7 @@ just evaluate run --country DE --realtime-at-least 90 --source-method polled --s
 | `run` | Picks sessions, then replays, scores, and summarises them, as one run |
 | `pick` | Picks sessions, and records the run's settings and inputs |
 | `replay` | Replays a picked run's sessions through its predictor |
-| `score` | Scores a replayed run's notifications against its sessions' passes |
+| `score` | Scores a replayed run's alerts against its sessions' passes |
 | `summarise` | Summarises a scored run into its measures and their intervals |
 
 `pick` prints the run's id, and each later step takes it. A run of the steps one by one writes what

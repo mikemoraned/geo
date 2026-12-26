@@ -190,9 +190,9 @@ run in about a quarter of the bytes of one row per transition, as
 
 #### `evaluation_outcome_v3`
 
-What each notification and each miss came to: credited, a repeat, a false alarm, unscored, or a
+What each alert and each miss came to: credited, a repeat, a false alarm, unscored, or a
 miss. Its times are offsets from the session's start, which keeps a run's rows small.
-[Scoring a notification](../../docs/evaluation.md#scoring-a-notification) defines each outcome.
+[Scoring an alert](../../docs/evaluation.md#scoring-an-alert) defines each outcome.
 
 #### `evaluation_summary_v3`
 

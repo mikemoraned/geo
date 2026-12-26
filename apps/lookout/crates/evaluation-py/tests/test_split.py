@@ -29,3 +29,18 @@ def test_points_of_two_lengths_are_refused():
 def test_points_holding_a_null_are_refused():
     with pytest.raises(ValueError, match="nulls"):
         splitter().splits(pa.array([1.0, None]), pa.array([1.0, 2.0]))
+
+
+def test_a_cover_over_a_store_holding_no_extract_is_refused(store):
+    with pytest.raises(ValueError, match="extract"):
+        lookout_evaluation.country_cover(country="DE", resolution=8, root=store)
+
+
+def test_a_cover_at_a_resolution_above_30_is_refused(store):
+    with pytest.raises(ValueError, match="resolution"):
+        lookout_evaluation.country_cover(country="DE", resolution=31, root=store)
+
+
+def test_a_cover_of_an_unknown_country_is_refused(store):
+    with pytest.raises(ValueError, match="unknown country"):
+        lookout_evaluation.country_cover(country="FR", resolution=8, root=store)

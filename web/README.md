@@ -39,3 +39,12 @@ Each heading's anchor is its text, slugged: "The plan of attack" is `#the-plan-o
 link shows beside a heading on hover. `## The plan of attack {#plan}` pins the anchor to `plan`,
 whatever the text. See Zola's
 [anchor insertion](https://www.getzola.org/documentation/content/linking/#anchor-insertion).
+
+## Images
+
+`{{ image(src="/images/...", alt="...") }}` shows an image at most 1200 pixels wide, as a JPG Zola
+resizes. On a screen 769 pixels wide or more, Bulma's tablet breakpoint, clicking the image opens
+it at its original width in a native `<dialog>`. Escape, the close button, or a click outside the
+image closes it. On a narrower screen, the image is not clickable. The originals never reach the
+site, since `ignored_static` leaves out every PNG under `static/images`, so the dialog shows a
+second JPG at the original width.
