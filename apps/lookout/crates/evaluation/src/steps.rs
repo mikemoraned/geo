@@ -13,7 +13,7 @@ use predictor::{
 };
 
 use crate::a5::NoA5Cell;
-use crate::check::{SplitBroken, SplitCheck, SplitCheckError, SplitCounts};
+use crate::check::{CountryCoverError, SplitBroken, SplitCheck, SplitCounts};
 use crate::offline::{OfflineError, PassesBySession, passes_by_session};
 use crate::oracle::{Oracle, OracleError};
 use crate::pick::{Pick, PickError, pick};
@@ -96,7 +96,7 @@ pub enum StepError {
     #[error("placing a crossing in the split: {0}")]
     Split(#[from] NoA5Cell),
     #[error("checking the split: {0}")]
-    SplitCheck(#[from] SplitCheckError),
+    SplitCheck(#[from] CountryCoverError),
     #[error("refusing the run: {0}")]
     SplitBroken(#[from] SplitBroken),
     #[error("reading the store: {0}")]

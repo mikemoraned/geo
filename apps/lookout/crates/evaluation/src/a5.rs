@@ -115,6 +115,10 @@ impl A5Cover {
     pub fn contains(&self, cell: A5CellId) -> bool {
         self.cells.contains(&cell)
     }
+
+    pub fn cells(&self) -> impl Iterator<Item = A5CellId> + '_ {
+        self.cells.iter().copied()
+    }
 }
 
 fn rings_of(area: &Polygon<f64>) -> Vec<Vec<LonLat>> {
@@ -181,6 +185,28 @@ mod tests {
             let cell = A5CellId::containing(Point::new(lon, lat), resolution()).unwrap();
             prop_assert!(cover.contains(cell));
         }
+    }
+
+    proptest! {
+        #[test]
+        fn every_point_inside_an_area_lies_in_a_cell_its_cover_lists(
+            lon in 13.2..14.2f64,
+            lat in 50.5..51.5f64,
+        ) {
+            let cover = A5Cover::overlapping([&around_dresden()], resolution()).unwrap();
+
+            let cell = A5CellId::containing(Point::new(lon, lat), resolution()).unwrap();
+            prop_assert!(cover.cells().any(|listed| listed == cell));
+        }
+    }
+
+    #[test]
+    fn a_cover_lists_each_cell_it_contains_once_in_ascending_order() {
+        let cover = A5Cover::overlapping([&around_dresden()], resolution()).unwrap();
+
+        let cells: Vec<A5CellId> = cover.cells().collect();
+        assert!(cells.iter().all(|&cell| cover.contains(cell)));
+        assert!(cells.windows(2).all(|pair| pair[0] < pair[1]));
     }
 
     proptest! {

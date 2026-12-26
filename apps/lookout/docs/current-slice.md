@@ -156,6 +156,12 @@ page templates and the release version 2026-11-30, and the evaluation posts 2026
   outside the oracle's 1,000. For the Ahr valley, both default to 18 October at 06:04.
 - **The view draws the cone.** The browser's picture shows the heading and half-width LightCone
   filters by, so a reader of the second post sees the filter at work on `/live` and `/kiosk`.
+- **The LightCone notebook draws Germany's cover from `evaluation-py`.** Confirmed 2026-12-26. A
+  new `country_cover` returns the A5 cells that overlap a country's areas in the store's newest
+  Overture extract, through the code the split's within-the-country check runs. The figure then
+  shows the cells the runs checked against. Building the cover in the notebook with `pya5`'s
+  `polygon_to_cells` is the alternative: it calls the same a5 crate, but repeats how the check
+  reads the areas.
 
 #### Rejected / deferred
 
@@ -298,6 +304,14 @@ Focus on: adding LightCone as a predictor that appears to do better than CrowFli
   per hour
   - [The LightCone notebook](#the-lightcone-notebook) sets out its steps, following the post's
     outline. It also reads the test-split runs.
+- [x] Draw every A5 cell covering Germany above the split map in
+  `notebooks/evaluation/light_cone_post.py`
+  - [x] List a cover's cells through `A5Cover::cells` in `crates/evaluation/src/a5.rs`
+  - [x] Share the country's cover between `SplitCheck::read` and a new `country_cover` in
+    `crates/evaluation/src/check.rs`
+  - [x] Expose `country_cover` in `evaluation-py`, and describe it in its README
+  - [x] Add the section: Germany's cover, with a preview of its cells, and a map of the cells
+    over a basemap
 - [ ] Delete the "Not drawn" cell from `notebooks/evaluation/light_cone_post.py`
 - [ ] Capture the notebook's figures, and the kiosk replaying one example with the cone, into
   `web/static/images/lookout/`

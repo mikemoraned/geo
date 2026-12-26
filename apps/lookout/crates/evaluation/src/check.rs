@@ -7,7 +7,7 @@ use geo_types::{Geometry, Point, Polygon};
 use medallion::{Country, Root};
 use medallion_model::{EvaluationSplitRowV1, TrainSessionSamplePositionV3};
 
-use crate::a5::{A5CellId, A5Cover, NoA5Cell, NoA5Cover};
+use crate::a5::{A5CellId, A5Cover, A5Resolution, NoA5Cell, NoA5Cover};
 use crate::offline::PassesBySession;
 use crate::score::Outcome;
 use crate::scored::ScoredCrossings;
@@ -37,10 +37,10 @@ pub struct OutcomeCounts {
 }
 
 #[derive(Debug, thiserror::Error)]
-pub enum SplitCheckError {
+pub enum CountryCoverError {
     #[error("reading the country's areas: {0}")]
     Country(#[from] CountryError),
-    #[error("the store holds no extract of {0}, so the split cannot be checked against its areas")]
+    #[error("the store holds no extract of {0}")]
     NoCountry(Country),
     #[error("an area of {0} is not a polygon")]
     NotAnArea(Country),
@@ -70,29 +70,37 @@ pub enum SplitBroken {
     Cell(#[from] NoA5Cell),
 }
 
+pub async fn country_cover(
+    root: &Root,
+    country: Country,
+    resolution: A5Resolution,
+) -> Result<A5Cover, CountryCoverError> {
+    let areas = CountryAreas::newest_per_country(root)
+        .await?
+        .shapes_of(country);
+    if areas.is_empty() {
+        return Err(CountryCoverError::NoCountry(country));
+    }
+    let polygons = areas
+        .into_iter()
+        .map(|area| match area {
+            Geometry::Polygon(polygon) => Ok(vec![polygon]),
+            Geometry::MultiPolygon(polygons) => Ok(polygons.0),
+            _ => Err(CountryCoverError::NotAnArea(country)),
+        })
+        .collect::<Result<Vec<Vec<Polygon<f64>>>, _>>()?;
+    Ok(A5Cover::overlapping(polygons.iter().flatten(), resolution)?)
+}
+
 impl SplitCheck {
     pub async fn read(
         root: &Root,
         country: Country,
         split: &ScoredSplit,
-    ) -> Result<Self, SplitCheckError> {
-        let areas = CountryAreas::newest_per_country(root)
-            .await?
-            .shapes_of(country);
-        if areas.is_empty() {
-            return Err(SplitCheckError::NoCountry(country));
-        }
-        let polygons = areas
-            .into_iter()
-            .map(|area| match area {
-                Geometry::Polygon(polygon) => Ok(vec![polygon]),
-                Geometry::MultiPolygon(polygons) => Ok(polygons.0),
-                _ => Err(SplitCheckError::NotAnArea(country)),
-            })
-            .collect::<Result<Vec<Vec<Polygon<f64>>>, _>>()?;
+    ) -> Result<Self, CountryCoverError> {
         Ok(Self {
             split: split.clone(),
-            cover: A5Cover::overlapping(polygons.iter().flatten(), split.splitter.resolution)?,
+            cover: country_cover(root, country, split.splitter.resolution).await?,
         })
     }
 
@@ -303,8 +311,9 @@ mod tests {
     use geo_types::{Polygon, polygon};
 
     use super::*;
-    use crate::a5::A5Resolution;
-    use crate::fixtures::{crossing, instant, session};
+    use test_countries::{division_area, record_extract, square_from};
+
+    use crate::fixtures::{crossing, instant, session, write_country};
     use crate::split::{Splitter, TuneBuckets};
 
     const DRESDEN_HBF: (f64, f64) = (13.7322, 51.0403);
@@ -312,6 +321,53 @@ mod tests {
 
     fn resolution() -> A5Resolution {
         A5Resolution::new(8).unwrap()
+    }
+
+    #[tokio::test]
+    async fn a_countrys_cover_holds_the_cells_of_its_recorded_areas_alone() {
+        let tmp = tempfile::tempdir().expect("a temporary directory");
+        let root = Root::new(tmp.path());
+        let around_dresden: Polygon<f64> = polygon![
+            (x: 13.2, y: 50.5),
+            (x: 14.2, y: 50.5),
+            (x: 14.2, y: 51.5),
+            (x: 13.2, y: 51.5),
+        ];
+        write_country(&root, Geometry::Polygon(around_dresden)).await;
+
+        let cover = country_cover(&root, Country::Germany, resolution())
+            .await
+            .expect("a cover");
+
+        assert!(
+            cover
+                .cells()
+                .any(|cell| cell.to_string() == "5156880000000000")
+        );
+        let berlin_hbf = A5CellId::containing(Point::new(13.3695, 52.5251), resolution()).unwrap();
+        assert!(!cover.contains(berlin_hbf));
+    }
+
+    #[tokio::test]
+    async fn a_store_holding_no_extract_of_the_country_has_no_cover() {
+        let tmp = tempfile::tempdir().expect("a temporary directory");
+        let root = Root::new(tmp.path());
+        record_extract(
+            &root,
+            "20261115T000000Z",
+            Country::UnitedKingdom,
+            "2026-07-22.0",
+            instant(0),
+            division_area(Country::UnitedKingdom, &[("land", square_from(0.0, 1.0))]),
+        )
+        .await;
+
+        let refused = country_cover(&root, Country::Germany, resolution()).await;
+
+        assert!(
+            matches!(refused, Err(CountryCoverError::NoCountry(Country::Germany))),
+            "{refused:?}"
+        );
     }
 
     fn check(split: Split, half_width_degrees: f64) -> SplitCheck {

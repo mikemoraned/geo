@@ -1020,6 +1020,104 @@ def f_half_by_split_table(
 
 
 @app.cell
+def germany_cells_text(mo):
+    mo.md(r"""
+    ## Germany in A5 cells
+
+    Every A5 cell at the runs' resolution that overlaps Germany's land and maritime areas.
+    """)
+
+
+@app.cell
+def cover_germany(
+    crossing_cells,
+    crossing_sets,
+    evaluation,
+    pa,
+    pl,
+    split_settings,
+):
+    germany_cells = pl.DataFrame(
+        {
+            "cell": pa.array(
+                evaluation.country_cover(
+                    country="DE",
+                    resolution=split_settings["resolution"].item(),
+                )
+            )
+        }
+    )
+    _scored_cells = (
+        crossing_cells.join(
+            crossing_sets.select("crossing_compact_id"),
+            on="crossing_compact_id",
+            how="semi",
+        )
+        .select("cell")
+        .unique()
+    )
+    pl.DataFrame(
+        {
+            "cells": [germany_cells.height],
+            "scored_cells": [_scored_cells.height],
+            "scored_cells_outside_the_cover": [
+                _scored_cells.join(germany_cells, on="cell", how="anti").height
+            ],
+        }
+    )
+    return (germany_cells,)
+
+
+@app.cell
+def germany_cells_map(
+    SESSION_FIGURE_WIDTH_INCHES,
+    a5,
+    cx,
+    germany_cells,
+    np,
+    plt,
+    saved,
+):
+    _boundaries = [
+        a5.cell_to_boundary(_cell, {"segments": 50})
+        for _cell in germany_cells["cell"]
+    ]
+    _corners = np.concatenate(
+        [np.array(_boundary) for _boundary in _boundaries]
+    )
+    _lon = (_corners[:, 0].min() - 0.2, _corners[:, 0].max() + 0.2)
+    _lat = (_corners[:, 1].min() - 0.2, _corners[:, 1].max() + 0.2)
+    _height_over_width = (_lat[1] - _lat[0]) / (
+        (_lon[1] - _lon[0]) * np.cos(np.radians(np.mean(_lat)))
+    )
+    _fig, _ax = plt.subplots(
+        layout="constrained",
+        figsize=(
+            SESSION_FIGURE_WIDTH_INCHES,
+            SESSION_FIGURE_WIDTH_INCHES * _height_over_width,
+        ),
+    )
+    for _boundary in _boundaries:
+        _ax.add_patch(
+            plt.Polygon(
+                _boundary,
+                facecolor="#5e3c99",
+                edgecolor="white",
+                linewidth=0.5,
+                alpha=0.45,
+            )
+        )
+    _ax.set_xlim(_lon)
+    _ax.set_ylim(_lat)
+    _ax.set_aspect(1 / np.cos(np.radians(np.mean(_lat))))
+    cx.add_basemap(
+        _ax, crs="EPSG:4326", source=cx.providers.OpenStreetMap.DE, alpha=0.5
+    )
+    _ax.set_axis_off()
+    saved(_fig, "germany_cells_map")
+
+
+@app.cell
 def split_by_place_text(mo):
     mo.md(r"""
     ## The split by place

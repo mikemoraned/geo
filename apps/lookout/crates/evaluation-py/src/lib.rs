@@ -2,7 +2,7 @@ use std::num::NonZeroUsize;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use arrow::array::{Array, Float64Array, StringArray};
+use arrow::array::{Array, Float64Array, StringArray, UInt64Array};
 
 use code_version::CodeVersion;
 use crossings::silver::ReadError;
@@ -330,6 +330,36 @@ impl ScoredSplit {
             splitter.resolution, splitter.salt, splitter.tune_buckets, self.split.split
         )
     }
+}
+
+/// The A5 cells at `resolution` that overlap the areas of `country`, as an Arrow array of uint64
+/// cell ids in ascending order.
+///
+/// The areas are the country's division areas, land and maritime, in the store's newest Overture
+/// extract of it. A run with a split checks its cells against this cover. `root` defaults to the
+/// store in the repo the caller is working in.
+///
+/// A `ValueError` is raised for an unknown country, a resolution above 30, or a store that holds no
+/// extract of the country.
+#[pyfunction]
+#[pyo3(signature = (*, country, resolution, root=None))]
+fn country_cover(
+    py: Python<'_>,
+    country: &str,
+    resolution: u8,
+    root: Option<PathBuf>,
+) -> PyResult<PyArray> {
+    let country = country.parse::<Country>().map_err(value_error)?;
+    let resolution = A5Resolution::new(resolution).map_err(value_error)?;
+    let root = root_or_default(root)?;
+
+    let cover = py
+        .detach(|| runtime().block_on(evaluation::check::country_cover(&root, country, resolution)))
+        .map_err(value_error)?;
+
+    Ok(PyArray::from_array_ref(Arc::new(
+        UInt64Array::from_iter_values(cover.cells().map(|cell| cell.0)),
+    )))
 }
 
 /// Pick `sessions` train sessions of `country` at random under `seed`, as an Arrow table.
@@ -798,6 +828,7 @@ fn lookout_evaluation(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<Bootstrap>()?;
     module.add_class::<Splitter>()?;
     module.add_class::<ScoredSplit>()?;
+    module.add_function(wrap_pyfunction!(country_cover, module)?)?;
     module.add_function(wrap_pyfunction!(pick, module)?)?;
     module.add_function(wrap_pyfunction!(session_rows, module)?)?;
     module.add_function(wrap_pyfunction!(replay, module)?)?;
