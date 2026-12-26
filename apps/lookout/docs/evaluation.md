@@ -456,9 +456,14 @@ in proportion to the time remaining is attractive. These metrics fail here on th
 
 ### Splitting by trip or by line
 
-Neither a trip nor a line serves as the group of a split. A trip keeps one trip's days together,
-and leaves the trains of one line apart. A line's name in the German feed names a train rather
-than a line, repeats across operators, and depends on how each country's feed names its lines.
+Neither a trip nor a line serves as the group of a split:
+
+- **A trip** keeps one trip's days together, and leaves the trains of one line apart.
+- **A line** is too large a group. A long line with frequent trains carries many sessions into
+  whichever set it falls in, and can dominate that set's measures. A long line spans many cells, so
+  a split by cell divides it between the sets.
+- **A line's name** in the German feed names a train rather than a line, repeats across operators,
+  and depends on how each country's feed names its lines.
 
 ### Cutting sessions at cells' edges
 
