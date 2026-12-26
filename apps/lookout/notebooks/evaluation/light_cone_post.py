@@ -971,7 +971,7 @@ def half_width_sweep_measures_chart(
             linewidth=0.8,
         )
         _ax.annotate(
-            f"CrowFlies at 1 km: {crow_flies_tune_measures[_measure]:.2f}",
+            f"CrowFlies: {crow_flies_tune_measures[_measure]:.2f}",
             xy=(
                 light_cone_sweep["half_width_degrees"].min(),
                 crow_flies_tune_measures[_measure],
@@ -1019,7 +1019,7 @@ def half_width_sweep_false_alarms_chart(
         linewidth=0.8,
     )
     _ax.annotate(
-        f"CrowFlies at 1 km: {crow_flies_tune_measures['false_alarms_per_hour']:.1f}",
+        f"CrowFlies: {crow_flies_tune_measures['false_alarms_per_hour']:.1f}",
         xy=(
             light_cone_sweep["half_width_degrees"].max(),
             crow_flies_tune_measures["false_alarms_per_hour"],
