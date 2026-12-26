@@ -290,11 +290,11 @@ Focus on: deriving and evaluating the simplest possible predictor: CrowFlies. Th
 
 Focus on: adding LightCone as a predictor that appears to do better than CrowFlies; we should do like-for-like examples which show why. As part of this, we should also update the View so that can visualise the LightCone.
 
-- [ ] Add the cone to the browser's `ViewModel` in `crates/platform/web/core/src/view.rs`: the
+- [-] Add the cone to the browser's `ViewModel` in `crates/platform/web/core/src/view.rs`: the
   heading LightCone last took, and its half-width
-- [ ] Draw the cone as a wedge in `crates/server/static/lookout-predictor.js`, on `/live` and
+- [-] Draw the cone as a wedge in `crates/server/static/lookout-predictor.js`, on `/live` and
   `/kiosk`
-- [ ] Describe the cone in the picture in `docs/web.md`
+- [-] Describe the cone in the picture in `docs/web.md`
 - [-] Choose like-for-like examples from `notebooks/evaluation/explore8.py`: passes where LightCone
   drops a CrowFlies false alarm, and passes where it misses one CrowFlies credits
   - Superseded by test cases in `notebooks/evaluation/test_cases.geojson`.
