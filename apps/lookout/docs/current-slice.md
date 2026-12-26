@@ -307,7 +307,7 @@ Focus on: adding LightCone as a predictor that appears to do better than CrowFli
 - [ ] Draft the post in `web/content/posts/`, and link the slices and docs behind it at its end
   - [ ] Finish "What is a `LightCone`?" in `web/content/posts/2026-12-07.md`, whose last sentence
     breaks off
-  - [ ] Write "Fitting a parameter needs a train/test split", covering the split by A5 cell
+  - [ ] Write "Fitting a parameter needs a tune/test split", covering the split by A5 cell
   - [ ] Write "Performance", LightCone against CrowFlies on the test split, in place of the `...`
     and the "Things to cover" list
   - [ ] Write a `description` in the post's front matter
