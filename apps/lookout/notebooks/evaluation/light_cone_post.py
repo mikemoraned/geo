@@ -1769,14 +1769,5 @@ def busyness_chart(BUSYNESS_BANDS, busyness_measures, np, pl, plt):
     _fig
 
 
-@app.cell
-def not_drawn_text(mo):
-    mo.md(r"""
-    ## Not drawn
-
-    How far trains turn within the horizon. No dataset stores it.
-    """)
-
-
 if __name__ == "__main__":
     app.run()

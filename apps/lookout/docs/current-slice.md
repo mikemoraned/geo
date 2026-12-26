@@ -154,8 +154,6 @@ page templates and the release version 2026-11-30, and the evaluation posts 2026
   oracle's sessions through the test case, by crossings passed, then by start time. A bounding box
   alone left them on different trains, since the LightCone notebook also offered tune sessions
   outside the oracle's 1,000. For the Ahr valley, both default to 18 October at 06:04.
-- **The view draws the cone.** The browser's picture shows the heading and half-width LightCone
-  filters by, so a reader of the second post sees the filter at work on `/live` and `/kiosk`.
 - **The LightCone notebook draws Germany's cover from `evaluation-py`.** Confirmed 2026-12-26. A
   new `country_cover` returns the A5 cells that overlap a country's areas in the store's newest
   Overture extract, through the code the split's within-the-country check runs. The figure then
@@ -179,6 +177,9 @@ page templates and the release version 2026-11-30, and the evaluation posts 2026
   published.
 - **The cone on the device's panel.** Deferred. The panel shows text, not a picture. It returns if
   the panel draws one.
+- **The cone in the browser's picture.** Dropped 2026-12-26, to keep the slice's scope to the
+  posts. The LightCone post shows the cone through the notebook's maps instead. It returns as a
+  slice of its own, if `/live` and `/kiosk` come to need it.
 - **How far trains turn within the horizon.** Dropped 2026-12-21. The LightCone post explains the
   sweep's range of 15° to 90° without it, and no dataset stores it: the `evaluation_cone_angles`
   binary measures it, and stores nothing. It returns if the post needs to justify the range.
@@ -292,9 +293,12 @@ Focus on: adding LightCone as a predictor that appears to do better than CrowFli
 
 - [-] Add the cone to the browser's `ViewModel` in `crates/platform/web/core/src/view.rs`: the
   heading LightCone last took, and its half-width
+  - Dropped to keep the slice's scope to the posts. See Rejected / deferred.
 - [-] Draw the cone as a wedge in `crates/server/static/lookout-predictor.js`, on `/live` and
   `/kiosk`
+  - Dropped with the cone in the browser's picture.
 - [-] Describe the cone in the picture in `docs/web.md`
+  - Dropped with the cone in the browser's picture.
 - [-] Choose like-for-like examples from `notebooks/evaluation/explore8.py`: passes where LightCone
   drops a CrowFlies false alarm, and passes where it misses one CrowFlies credits
   - Superseded by test cases in `notebooks/evaluation/test_cases.geojson`.
@@ -312,20 +316,22 @@ Focus on: adding LightCone as a predictor that appears to do better than CrowFli
   - [x] Expose `country_cover` in `evaluation-py`, and describe it in its README
   - [x] Add the section: Germany's cover, with a preview of its cells, and a map of the cells
     over a basemap
-- [ ] Delete the "Not drawn" cell from `notebooks/evaluation/light_cone_post.py`
-- [ ] Capture the notebook's figures, and the kiosk replaying one example with the cone, into
+- [x] Delete the "Not drawn" cell from `notebooks/evaluation/light_cone_post.py`
+- [x] Capture the notebook's figures, and the kiosk replaying one example with the cone, into
   `web/static/images/lookout/`
   - [x] Capture the cone maps at 15°, 45°, and 90°
-  - [ ] Choose the rest of the figures the post uses, and capture them
-  - [ ] Capture the kiosk replaying one example with the cone — only after the wedge lands
-- [ ] Draft the post in `web/content/posts/`, and link the slices and docs behind it at its end
-  - [ ] Finish "What is a `LightCone`?" in `web/content/posts/2026-12-07.md`, whose last sentence
+  - [x] Choose the rest of the figures the post uses, and capture them
+  - [-] Capture the kiosk replaying one example with the cone — only after the wedge lands
+    - Moot, since the wedge was dropped.
+- [x] Draft the post in `web/content/posts/`, and link the slices and docs behind it at its end
+  - [x] Finish "What is a `LightCone`?" in `web/content/posts/2026-12-07.md`, whose last sentence
     breaks off
-  - [ ] Write "Fitting a parameter needs a tune/test split", covering the split by A5 cell
-  - [ ] Write "Performance", LightCone against CrowFlies on the test split, in place of the `...`
+    - The post moved to `web/content/posts/2026-12-26.md`.
+  - [x] Write "Fitting a parameter needs a tune/test split", covering the split by A5 cell
+  - [x] Write "Performance", LightCone against CrowFlies on the test split, in place of the `...`
     and the "Things to cover" list
-  - [ ] Write a `description` in the post's front matter
-  - [ ] Link the slices and docs behind it at the post's end
+  - [x] Write a `description` in the post's front matter
+  - [x] Link the slices and docs behind it at the post's end
 
 #### lookout.houseofmoran.io
 
@@ -404,5 +410,6 @@ page says only "Geo projects of Mike Moran", and each post calls itself a websit
 
 #### Wrap-up
 
-- [ ] Build the blog with `zola build` in `web/`, and follow each new post's links
+- [x] Build the blog with `zola build` in `web/`, and follow each new post's links
+  - Internal links and anchors checked. External links were not followed.
 - [x] Open each page of `https://lookout.houseofmoran.io`, and check that Plausible counts the visit
