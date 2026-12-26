@@ -21,7 +21,7 @@
 
 import marimo
 
-__generated_with = "0.25.2"
+__generated_with = "0.26.1"
 app = marimo.App(width="medium")
 
 
@@ -90,7 +90,6 @@ def title_text(mo):
     Figures for the LightCone post, read from the sessions in silver and the runs of
     `docs/evaluations/2026-11-16-light-cone.md` and `2026-11-16-test-split.md` in gold.
     """)
-    return
 
 
 @app.cell
@@ -165,7 +164,6 @@ def what_light_cone_is_text(mo):
     One session through the chosen test case, under the oracle, and under CrowFlies at 1 km and
     LightCone at 45° from the tune runs `545e271e` and `882111f4`. Each map is a cell of its own.
     """)
-    return
 
 
 @app.cell
@@ -647,19 +645,16 @@ def session_map_drawing(
 @app.cell
 def session_map_oracle(saved, session_figure):
     saved(session_figure("Oracle"), "session_map_oracle")
-    return
 
 
 @app.cell
 def session_map_crow_flies(saved, session_figure):
     saved(session_figure("CrowFlies"), "session_map_crow_flies")
-    return
 
 
 @app.cell
 def session_map_light_cone(saved, session_figure):
     saved(session_figure("LightCone, 45°"), "session_map_light_cone")
-    return
 
 
 @app.cell
@@ -670,7 +665,6 @@ def cone_text(mo):
     LightCone's alerts on the session at three half-widths, with the cone at each alert. Headings come
     from `evaluation.velocities`.
     """)
-    return
 
 
 @app.cell
@@ -906,19 +900,16 @@ def cone_map_drawing(
 @app.cell
 def cone_map_15(cone_figure, saved):
     saved(cone_figure(15.0), "cone_map_15")
-    return
 
 
 @app.cell
 def cone_map_45(cone_figure, saved):
     saved(cone_figure(45.0), "cone_map_45")
-    return
 
 
 @app.cell
 def cone_map_90(cone_figure, saved):
     saved(cone_figure(90.0), "cone_map_90")
-    return
 
 
 @app.cell
@@ -928,7 +919,6 @@ def setting_to_fit_text(mo):
 
     The half-width sweep on the tune split. Dashed lines: CrowFlies at 1 km.
     """)
-    return
 
 
 @app.cell
@@ -985,7 +975,6 @@ def half_width_sweep_chart(CROW_FLIES_TUNE, pl, plt, runs):
     )
     _fig.tight_layout()
     _fig
-    return
 
 
 @app.cell
@@ -995,7 +984,6 @@ def why_a_split_text(mo):
 
     F0.5 of the chosen settings on the tune and test splits.
     """)
-    return
 
 
 @app.cell
@@ -1039,7 +1027,6 @@ def split_by_place_text(mo):
     Each A5 cell holding a crossing the runs scored, coloured by its set, with the kept sessions' routes,
     and the counts each run's split checks compared.
     """)
-    return
 
 
 @app.cell
@@ -1293,7 +1280,6 @@ def split_map(
         loc="upper left",
     )
     saved(_fig, "split_map")
-    return
 
 
 @app.cell
@@ -1318,7 +1304,6 @@ def split_checks_table(
     ).join(runs.select("run_id", "predictor", "split"), on="run_id").select(
         "predictor", "split", pl.all().exclude("run_id", "predictor", "split")
     ).sort("split", "predictor", descending=[True, False])
-    return
 
 
 @app.cell
@@ -1329,7 +1314,6 @@ def where_this_gets_us_text(mo):
     LightCone at 45° against CrowFlies at 1 km on the test split, and false alarms per A5 cell, leaving
     out cells with none, with each run's missed passes marked.
     """)
-    return
 
 
 @app.cell
@@ -1345,7 +1329,6 @@ def test_measures_table(pl, runs, with_interval):
         "false_alarms",
         "misses",
     )
-    return
 
 
 @app.cell
@@ -1460,7 +1443,6 @@ def false_alarms_crow_flies(CROW_FLIES_TEST, false_alarm_figure, saved):
         false_alarm_figure("CrowFlies", CROW_FLIES_TEST),
         "false_alarms_crow_flies",
     )
-    return
 
 
 @app.cell
@@ -1469,7 +1451,6 @@ def false_alarms_light_cone(LIGHT_CONE_TEST, false_alarm_figure, saved):
         false_alarm_figure("LightCone, 45°", LIGHT_CONE_TEST),
         "false_alarms_light_cone",
     )
-    return
 
 
 @app.cell
@@ -1480,7 +1461,6 @@ def busyness_text(mo):
     Each predictor's measures on the test cells, in four bands of equal size by the passes each cell
     holds.
     """)
-    return
 
 
 @app.cell
@@ -1592,7 +1572,6 @@ def busyness_chart(BUSYNESS_BANDS, busyness_measures, np, pl, plt):
     _axes[0].legend(loc="upper left", fontsize=8)
     _fig.tight_layout()
     _fig
-    return
 
 
 @app.cell
@@ -1602,7 +1581,6 @@ def not_drawn_text(mo):
 
     How far trains turn within the horizon. No dataset stores it.
     """)
-    return
 
 
 if __name__ == "__main__":
