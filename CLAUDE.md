@@ -48,7 +48,8 @@ for working practice and for the limits of this environment. Current notes:
   check, keeping formatting out of feature commits, tracing a repeat to its source before
   memoising it, keeping an optimisation only once a measurement justifies it, committing a spike
   before removing it, keeping every memory and setting in a repo, verifying a change with an
-  integration test, keeping shell plain, and clearing prose that states a rejected design
+  integration test, keeping shell plain, clearing prose that states a rejected design, and writing
+  a changed design as though the code had always had it
 - [`.claude/memory/working-on-geo.md`](.claude/memory/working-on-geo.md) — why Claude cannot
   flash the device and asks the user to build it, writing a store migration through the row types
   and medallion's interfaces, sending no request to an external service, and fitting a workspace
