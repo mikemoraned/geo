@@ -996,3 +996,41 @@ now share one set of instructions.
   gave way to claude-dev's.
 - **The survey of fosdem's and bobby's code against the shared rules sits in their own slice
   docs**, for a session in each project to carry out.
+
+## Slice: blog posts describing `1.0.0-alpha.1`, aiming towards a FOSDEM submission
+
+The slice backfilled the devblog on geo.houseofmoran.io up to `1.0.0-alpha.1`, and gave the
+FOSDEM 2027 Geospatial devroom proposal a stable site to link to. The site and the proposal came
+first, since the submission deadline fell before the posts were due. The proposal was submitted,
+and the devroom accepted it.
+
+### The site
+
+- **Lookout moved to `lookout.houseofmoran.io`, origin included.** Each recording device
+  registered its passkey again, since a passkey works only on the origin it was registered on.
+- **Every page reports to Plausible and links to the hub post as its About.**
+- **The pages became Askama templates on the existing axum server.** A broken template fails the
+  build, and the server renders the footer's version without a second request.
+- **The workspace carries one version, `1.0.0-alpha.1`, which every member inherits.** The footer
+  shows it beside the git hash, and the version moves by hand in one edit.
+
+### The posts
+
+- **The points of interest post was finished, without the text it repeated from the device
+  post.**
+- **The evaluation post split in two.** The first derives CrowFlies and the evaluation that
+  measures it against the oracle. The second adds LightCone and shows why it scores higher, by
+  comparing both predictors on the same session at the settings the apps run.
+- **The posts' notebooks only read the runs in gold**, so the posts' numbers equal those in the
+  evaluation docs. A figure that needed data no run holds was raised as a gap.
+- **Named test cases frame the posts' session maps.** Both notebooks offer the same sessions in
+  the same order, so both posts draw the same train.
+- **A movie shows two days of trains crossing Germany**, from a notebook of its own.
+- **`evaluation-py` gained a country's A5 cover**, through the same code as the split's
+  within-the-country check, so the split map draws the cells the runs checked against.
+
+### The blog
+
+- **The sitemap dates edits, lists the notebooks and slides, and names each header image.**
+- **Each post is marked as an article**, with a canonical link, a social preview, and a written
+  description.
