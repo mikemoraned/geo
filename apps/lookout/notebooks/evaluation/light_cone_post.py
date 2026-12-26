@@ -930,10 +930,10 @@ def half_width_sweep_chart(CROW_FLIES_TUNE, pl, plt, runs):
         0, named=True
     )
     _fig, (_left, _right) = plt.subplots(1, 2, figsize=(11, 4))
-    for _measure, _colour in [
-        ("precision", "#1f78b4"),
-        ("recall", "#33a02c"),
-        ("f_half", "#e31a1c"),
+    for _measure, _colour, _label_side in [
+        ("precision", "#1f78b4", "below"),
+        ("recall", "#33a02c", "above"),
+        ("f_half", "#e31a1c", "above"),
     ]:
         _left.errorbar(
             _sweep["half_width_degrees"],
@@ -948,6 +948,15 @@ def half_width_sweep_chart(CROW_FLIES_TUNE, pl, plt, runs):
         )
         _left.axhline(
             _crow_flies[_measure], color=_colour, linestyle="--", linewidth=0.8
+        )
+        _left.annotate(
+            f"CrowFlies at 1 km: {_crow_flies[_measure]:.2f}",
+            xy=(_sweep["half_width_degrees"].min(), _crow_flies[_measure]),
+            xytext=(0, -4 if _label_side == "below" else 4),
+            textcoords="offset points",
+            ha="left",
+            va="top" if _label_side == "below" else "bottom",
+            color=_colour,
         )
     _left.set(
         xlabel="half-width (°)",
