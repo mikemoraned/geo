@@ -967,11 +967,28 @@ def half_width_sweep_chart(CROW_FLIES_TUNE, pl, plt, runs):
         fmt="o-",
         color="#6a3d9a",
     )
+    _right.axhline(
+        _crow_flies["false_alarms_per_hour"],
+        color="#6a3d9a",
+        linestyle="--",
+        linewidth=0.8,
+    )
+    _right.annotate(
+        f"CrowFlies at 1 km: {_crow_flies['false_alarms_per_hour']:.1f}",
+        xy=(
+            _sweep["half_width_degrees"].max(),
+            _crow_flies["false_alarms_per_hour"],
+        ),
+        xytext=(0, -4),
+        textcoords="offset points",
+        ha="right",
+        va="top",
+        color="#6a3d9a",
+    )
     _right.set(
         xlabel="half-width (°)",
         ylabel="false alarms per hour",
         xticks=_sweep["half_width_degrees"].to_list(),
-        title=f"CrowFlies at 1 km: {_crow_flies['false_alarms_per_hour']:.1f} an hour",
     )
     _fig.tight_layout()
     _fig
