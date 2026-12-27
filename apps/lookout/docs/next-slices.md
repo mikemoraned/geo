@@ -40,25 +40,6 @@ The needs lead to a few implications:
 * It might be good to have a small indicator of liveness e.g. a small dot in top-left of widget that blinks on/off or between white/gray every time there is a view update received from the core.
 * The `/record/` link and associated functionality needs to go from front-page and perhaps even disappear to it's own separate website e.g. `lookout-record.houseofmoran.io`. This way people inspecting what is loaded can have high confidence the main App isn't subtly recording them.
 
-## Slice: extend the M5 UI to show notifications + kiosk mode
-
-### Target
-
-It'd be good to bring the M5 UI up to the minimum bar of being able to show notifications visually e.g. pulsing the screen whenever an Alert is received. Some minimal usage of color + direction could suffice e.g.
-* a bottom to top pulse goes through the screen whenever a new crossing is alerted, and then maybe the new crossing briefly shows in bold?
-* a top to bottom pulse shows when the crossing is passed, and perhaps briefly the crossing shows in gray before it disappears. A failed crossing could perhaps show as red pulse or show in color when it happens.
-
-To be able to see this easily, M5 probably also needs extended to have a kiosk mode that it can be put into by pressing the main button. We should download the same example sessions shown on website, as they should be small enough. 
-
-
-### Straw Man
-
-The kiosk mode might work something like:
-* initial load shows default UI with real data
-* pressing the main button once goes to first replay.
-  * left alone, it will cycle through all replays and then go back to the real data
-* pressing the button again cycles to next replay or back to real data if the replay is the last one
-
 ## Slice: the FOSDEM 2027 talk
 
 ### Target

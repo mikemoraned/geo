@@ -1,3 +1,118 @@
-# Current Slice
+# Current Slice: extend the M5 UI to show notifications + kiosk mode
 
-No active slice. Run `/choose-slice` to choose one from `next-slices.md`.
+Milestone: V1 MVP
+
+### Target
+
+It'd be good to bring the M5 UI up to the minimum bar of being able to show notifications visually e.g. pulsing the screen whenever an Alert is received. Some minimal usage of color + direction could suffice e.g.
+* a bottom to top pulse goes through the screen whenever a new crossing is alerted, and then maybe the new crossing briefly shows in bold?
+* a top to bottom pulse shows when the crossing is passed, and perhaps briefly the crossing shows in gray before it disappears. A failed crossing could perhaps show as red pulse or show in color when it happens.
+
+To be able to see this easily, M5 probably also needs extended to have a kiosk mode that it can be put into by pressing the main button. We should download the same example sessions shown on website, as they should be small enough. 
+
+
+### Straw Man
+
+The kiosk mode might work something like:
+* initial load shows default UI with real data
+* pressing the main button once goes to first replay.
+  * left alone, it will cycle through all replays and then go back to the real data
+* pressing the button again cycles to next replay or back to real data if the replay is the last one
+
+
+### Decisions
+
+Decisions taken before starting, as each changes what gets built. Confirmed 2026-12-27.
+
+- **`pack_map` writes the device's replays beside `map.pmtiles`, in the same version.** The
+  device then replays the journeys the web kiosk replays, chosen once. The build includes the file
+  as it includes `crossings.pointset`, through `map.version`. This beats a build script decoding
+  the `samples` layer, which would bring a PMTiles and MLT decoder into the device's workspace.
+- **The replay file is packed columns, read in place from flash.** A sample is its instant as
+  milliseconds from its journey's start, then latitude, longitude, speed, heading, and accuracy as
+  `f32`, with NaN for a missing reading. Decoding a journey into the heap instead costs RAM in
+  proportion to its length.
+- **One definition of the replay layout, in `platform-core`.** `map` depends on it to write the
+  file, and the board reads it there. This beats repeating the constants as the point set does,
+  because `platform-core` already builds for both the host and the board.
+- **A journey plays in two minutes, as on the web kiosk.** The clock picks the latest sample due,
+  so the board skips the samples it has no time to scan. A fix costs up to ~260 ms on the board
+  today. Real time takes hours a journey.
+- **Each journey begins with `Event::Reset`, and so does the return to live data.** During a
+  replay the shell still drains the receiver but sends its sentences nowhere.
+- **A crossing's line is coloured by its state for as long as it holds.** It is green while
+  alerted, grey while passed, and orange otherwise. The view stays a projection of the model. A
+  brief highlight instead needs a timer per line and a notice matched to a line by position.
+- **The pulse marks the moment of change.** An alert sweeps a green band up the panel, a pass
+  sweeps it down, and a miss sweeps a red band down. Each lasts 0.8 s, as the web's animations do.
+- **A pulse draws a frame per loop turn, never the whole sweep at once.** Holding the bus for
+  0.8 s loses incoming sentences. A frame redraws the band's rows and the text lines it left.
+- **What the board decides sits in `m5_core`, where the host tests it.** That covers the pulse's
+  rows at an instant, the button's debounced presses, and which replay plays which sample.
+  `m5plus` reads the pin and draws.
+- **In a replay the quality line reads `replay 1/3`.** A replayed fix has no satellites or HDOP
+  to show.
+
+#### Consequences elsewhere
+
+- `Device::draws_notices()` becomes true, so the board's core scans the carried set for a notice's
+  positions. That scan happens only in a round in which a crossing changes state.
+- `ViewModel::nearest` carries each line's state beside its text, so the panel can colour it.
+
+#### Rejected / deferred
+
+- **Fetching the replays over Wi-Fi.** The board has no Wi-Fi, credentials, or HTTP client today.
+  A replay set too large for flash would bring it back.
+- **A bold face for a new crossing.** `FONT_10X20` has no bold variant, so colour does that work.
+
+#### Open questions
+
+- Does the default 1 MB app partition hold the firmware and the replays? The firmware is already
+  850,832 bytes. The measurement in the first group decides whether the slice adds a partition
+  table.
+- Is the main button G37, active-low, as M5's board table gives? The button group verifies it on
+  the board first.
+
+### Tasks
+
+#### Measure the replays
+
+- [ ] Count the samples of each session `just gold-pack-map` chooses, and the bytes they pack to
+- [ ] If the firmware and replays exceed 1 MB, choose a partition table in `m5plus/sdkconfig.defaults`
+
+#### The replay file
+
+- [ ] Define the replay layout and its in-place reader in `platform-core`, beside `pointset`
+- [ ] Write the replay file from `pack_map` into the map's version dir
+- [ ] Add a packed fixture to `platform-core/tests` and a test that reads it
+- [ ] Re-run `just gold-pack-map` to write a map version that holds the replays
+- [ ] Carry the replays in `m5_core::carried`, its build script reading `map.version`
+
+#### Line colour
+
+- [ ] Carry each line's `StateKind` in `ViewModel::nearest`, beside its text
+- [ ] Colour each line by its state in `m5plus::panel::Panel`
+
+#### The pulse
+
+- [ ] Add a `Pulse` to `m5_core` that gives the band's rows at an instant, per notice kind
+- [ ] Set `Device::draws_notices()` to true, and start a pulse on each `Effect::Notify`
+- [ ] Draw a pulse frame per loop turn in `m5plus`, redrawing the text lines it left
+- [ ] Measure the slowest sentence on the board with notices on, against the 262 ms logged before
+
+#### The button and kiosk mode
+
+- [ ] Verify the main button's pin and level on the board, and record them in `device.md`
+- [ ] Add debounced presses to `m5_core`, from the pin level read each loop turn
+- [ ] Add a `Kiosk` to `m5_core`: live, then each replay in turn, then live again
+- [ ] Give `Kiosk` the sample due at an instant, over a two-minute span per journey
+- [ ] Send `Event::Reset` at each journey's start and on returning to live data
+- [ ] Show `replay 1/3` on the quality line while a replay plays
+- [ ] Wire the button and `Kiosk` into the `m5plus` loop, dropping sentences during a replay
+
+#### Wrap-up
+
+- [ ] Update `platform-core/README.md`: the board's shell now draws notices
+- [ ] Update `crates/platform/m5/README.md` with the line colours, the pulse, and kiosk mode
+- [ ] Document the replay file in `crates/map/README.md`
+- [ ] Ask the user to flash the board, and watch a full kiosk cycle and a live session
