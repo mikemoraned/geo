@@ -1,7 +1,7 @@
 # A Kalman filter for the fixes, and a model of GPS error
 
 *Research of 2026-12-01, with nothing built. It supports the slice "Improve Position/Velocity
-Accuracy and Liveness" in [current-slice.md](current-slice.md). It assumes the reader knows a
+Accuracy and Liveness". It assumes the reader knows a
 Kalman filter in outline: a state with a covariance, a predict step, and an update step. It
 describes the filter the slice needs, compares three Rust crates that implement one, and compares
 models of GPS error for the evaluation. Its sources are each crate's docs.rs page and the links in
