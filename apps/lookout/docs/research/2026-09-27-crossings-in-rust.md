@@ -3,11 +3,11 @@
 *Assessment of 2026-09-27, from the notebook as it stands after the two-country change, the
 crates the workspace already resolves, and the pinned SedonaDB source. Nothing has been
 ported and no port has been measured. It records what the evidence rules in and out, and what
-to measure first. Whatever survives a port belongs in [architecture.md](architecture.md) and
-[medallion.md](medallion.md); the rest goes stale.*
+to measure first. Whatever survives a port belongs in [architecture.md](../architecture.md) and
+[medallion.md](../medallion.md); the rest goes stale.*
 
 The water crossings are the one derivation written in Python.
-[architecture.md](architecture.md) states the rule it breaks and why: "Rust derives; Python
+[architecture.md](../architecture.md) states the rule it breaks and why: "Rust derives; Python
 reads", and "the water crossings derivation stays a marimo notebook, because the work is
 spatial SQL and iteration on it is visual". This asks what removing that exception would take,
 in whole or in part, and what the store's own build can do today.
@@ -150,6 +150,6 @@ Ranked by information per unit of effort.
   `algorithm::sweep::Intersections`, `LineLocatePoint`, `Contains`, `Length`
 - [rstar](https://docs.rs/rstar) and [petgraph](https://docs.rs/petgraph) — the R-tree and the
   union-find that replace `scipy.spatial` and `scipy.sparse.csgraph`
-- [architecture.md](architecture.md) on Rust deriving and Python reading, and
-  [medallion.md](medallion.md) on the multi-engine rule and on writing silver from another
+- [architecture.md](../architecture.md) on Rust deriving and Python reading, and
+  [medallion.md](../medallion.md) on the multi-engine rule and on writing silver from another
   language

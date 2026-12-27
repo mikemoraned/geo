@@ -1,9 +1,9 @@
 # The trumpet, as a reachable set
 
-*Research of 2026-11-16, with nothing built. This doc places the trumpet from
-[next-slices.md](next-slices.md#a-trumpet-around-the-heading) among the fields that study the same
-shape, and names their terms. It is for whoever builds the trumpet. It also derives the shape from
-the physics of a train in a curve, as a bound to compare a learned trumpet with.*
+*Research of 2026-11-16, with nothing built. This doc places the trumpet from the slice "Collected
+Possible Precision/Recall Improvements" among the fields that study the same shape, and names their
+terms. It is for whoever builds the trumpet. It also derives the shape from the physics of a train
+in a curve, as a bound to compare a learned trumpet with.*
 
 ## The idea in one paragraph
 

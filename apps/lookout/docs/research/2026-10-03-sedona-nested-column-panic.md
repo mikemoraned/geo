@@ -4,7 +4,7 @@
 `apache-sedona-db-0.5.0-rc0`, and main at a6128ab (2026-10-01). It also draws on scans of the
 store and of a test fixture, on 0.4.1 and 0.5.0-rc0. No one has written a fix or reported the
 panic upstream. This records what triggers the panic, why, and the possible actions. The
-[medallion README](../crates/medallion/README.md#geometry-a-scan-cannot-read) describes the
+[medallion README](../../crates/medallion/README.md#geometry-a-scan-cannot-read) describes the
 workaround in use. Once a release fixes the panic, the rest goes stale.*
 
 Two conditions make a filtered SedonaDB scan of a parquet file panic. The file stores its
@@ -121,5 +121,5 @@ workaround in place. Without the workaround, both scans panicked as they do on 0
   `TableGeoStatistics` in `rust/sedona-expr/src/spatial_filter.rs`
 - [apache/sedona-db#389](https://github.com/apache/sedona-db/issues/389) — the projected-schema
   mistake, closed on 2026-08-07
-- [overture.md](overture.md) on the bronze extract, and [medallion.md](medallion.md) on the
+- [overture.md](../overture.md) on the bronze extract, and [medallion.md](../medallion.md) on the
   engines that read the store

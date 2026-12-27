@@ -1,9 +1,9 @@
 # Sources for Great Britain's trains after Aubin
 
 *Assessment of 2026-12-08. It builds on an assessment of 2026-10-23, whose server took both feeds
-from Aubin, and whose surviving facts sit in [motis.md](motis.md). The evidence is Transitous's repository, Aubin's public pages, certificate
+from Aubin, and whose surviving facts sit in [motis.md](../motis.md). The evidence is Transitous's repository, Aubin's public pages, certificate
 transparency logs, each feed's documentation, and requests sent from the capture machine on
-8 December. Whatever holds once the slice settles its sources belongs in [motis.md](motis.md).*
+8 December. Whatever holds once the slice settles its sources belongs in [motis.md](../motis.md).*
 
 Which timetable and realtime feed a local Motis server for Great Britain can take, now that Aubin
 no longer serves its feeds. It is for whoever chooses the server's sources. A timetable is a static

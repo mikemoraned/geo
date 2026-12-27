@@ -227,9 +227,27 @@ contents.
 ## Geometry a scan cannot read
 
 A filtered SedonaDB scan panics on a file that stores native parquet geometry with a struct or list
-column ahead of it. [The panic](../../docs/2026-10-03-sedona-nested-column-panic.md) is in every
-SedonaDB release so far. Bronze Overture `segment` files have that shape, and so does any fixture
-copying a release's column order.
+column ahead of it. Bronze Overture `segment` files have that shape, and so does any fixture copying
+a release's column order.
+
+The panic comes from row-group pruning, which reads the geometry statistics a native parquet
+geometry column carries. Two functions count columns differently:
+
+- `top_level_column_indices`, in
+  [`sedona-geoparquet/src/file_opener.rs`](https://github.com/apache/sedona-db/blob/apache-sedona-db-0.4.1/rust/sedona-geoparquet/src/file_opener.rs),
+  collects statistics for each parquet leaf column whose path has one part. A struct or a list has
+  only longer paths, so it contributes none.
+- `TableGeoStatistics::try_from_stats_and_schema`, in
+  [`sedona-expr/src/spatial_filter.rs`](https://github.com/apache/sedona-db/blob/apache-sedona-db-0.4.1/rust/sedona-expr/src/spatial_filter.rs),
+  looks the statistics up by arrow field. A struct or a list counts as one field.
+
+Each nested column ahead of the geometry therefore moves the lookup one place past the statistics,
+and the scan indexes out of bounds. A file that stores its geometry as plain WKB bytes skips the
+pruning, and reads.
+
+Every SedonaDB release up to 0.5.0 panics.
+[apache/sedona-db#1430](https://github.com/apache/sedona-db/pull/1430) fixes the panic on `main`,
+for the 0.6.0 release.
 
 There are two workarounds:
 
@@ -238,7 +256,7 @@ There are two workarounds:
   decodes them.
 - **Write the geometry first.** A file whose geometry precedes every nested column reads normally.
   Every silver file holds its geometry columns ahead of its other columns, as a workaround until a
-  SedonaDB release fixes [the panic](../../docs/2026-10-03-sedona-nested-column-panic.md). A silver
+  SedonaDB release fixes the panic. A silver
   dataset holding a struct, such as [`train_session_v4`](../medallion-model/README.md#train_session_v4) and its `bbox`, therefore reads with typed
   geometry. A fixture can use this workaround too. Bronze cannot, since it keeps the column order
   of the release it records.
