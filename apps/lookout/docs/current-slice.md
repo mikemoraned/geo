@@ -23,4 +23,4 @@ Both research docs stay, since the slices "Realtime data for the UK recorded as 
 - [x] Restate in `crates/medallion/README.md` the panic's cause, and the SedonaDB change that fixes
       it. Drop both links.
 - [x] Search the reference docs for `research/` and for each research doc's name, and find none.
-- [ ] Run `just test-doc-links`.
+- [x] Run `just test-doc-links`.
