@@ -227,7 +227,7 @@ contents.
 ## Geometry a scan cannot read
 
 A filtered SedonaDB scan panics on a file that stores native parquet geometry with a struct or list
-column ahead of it. [The panic](../../docs/2026-10-03-sedona-nested-column-panic.md) is in every
+column ahead of it. [The panic](../../docs/research/2026-10-03-sedona-nested-column-panic.md) is in every
 SedonaDB release so far. Bronze Overture `segment` files have that shape, and so does any fixture
 copying a release's column order.
 
@@ -238,7 +238,7 @@ There are two workarounds:
   decodes them.
 - **Write the geometry first.** A file whose geometry precedes every nested column reads normally.
   Every silver file holds its geometry columns ahead of its other columns, as a workaround until a
-  SedonaDB release fixes [the panic](../../docs/2026-10-03-sedona-nested-column-panic.md). A silver
+  SedonaDB release fixes [the panic](../../docs/research/2026-10-03-sedona-nested-column-panic.md). A silver
   dataset holding a struct, such as [`train_session_v4`](../medallion-model/README.md#train_session_v4) and its `bbox`, therefore reads with typed
   geometry. A fixture can use this workaround too. Bronze cannot, since it keeps the column order
   of the release it records.

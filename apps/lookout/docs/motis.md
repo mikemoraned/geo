@@ -382,7 +382,7 @@ Rail Enquiries' system that forecasts and records each train's times at each sto
 realtime data as GTFS-RT, SIRI, SIRI as JSON, or VDV AUS, and Darwin's messages fit none of them. A
 local server therefore takes a timetable someone has converted from National Rail's data, and a
 realtime feed only where someone converts Darwin's messages against that timetable's trip ids.
-[2026-12-08-great-britain-sources.md](2026-12-08-great-britain-sources.md) sets out the sources.
+[2026-12-08-great-britain-sources.md](research/2026-12-08-great-britain-sources.md) sets out the sources.
 
 ## gb-transit's timetable for Great Britain runs three months ahead
 

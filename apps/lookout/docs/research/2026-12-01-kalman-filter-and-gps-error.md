@@ -6,7 +6,7 @@ Kalman filter in outline: a state with a covariance, a predict step, and an upda
 describes the filter the slice needs, compares three Rust crates that implement one, and compares
 models of GPS error for the evaluation. Its sources are each crate's docs.rs page and the links in
 each section. What the slice adopts moves to the predictor's
-[README](../crates/predictor/README.md) and to [evaluation.md](evaluation.md). The rest goes
+[README](../../crates/predictor/README.md) and to [evaluation.md](../evaluation.md). The rest goes
 stale.*
 
 ## The plan in one paragraph
@@ -253,7 +253,7 @@ minikalman is built for embedded targets.
 ### On the device
 
 The device is an M5 board with an ESP32 at 160 MHz, a single-precision FPU, 8 MB of flash, and
-2 MB of PSRAM ([device.md](device.md)). Four facts bear on the choice:
+2 MB of PSRAM ([device.md](../device.md)). Four facts bear on the choice:
 
 - **`std` is available.** The device builds on ESP-IDF with the standard library, so a crate's
   `std` feature is no obstacle.
@@ -264,7 +264,7 @@ The device is an M5 board with an ESP32 at 160 MHz, a single-precision FPU, 8 MB
   keep it positive definite.
 - **Stack frames stay small.** A four-state filter's largest matrix holds 16 numbers, 64 bytes in
   `f32`. A function commits its whole frame on entry
-  ([device.md](device.md#stacks-and-how-overflow-presents)), and 64 bytes fits in any task's stack.
+  ([device.md](../device.md#stacks-and-how-overflow-presents)), and 64 bytes fits in any task's stack.
 
 ### Writing it by hand
 

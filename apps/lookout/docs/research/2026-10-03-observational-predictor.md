@@ -2,9 +2,9 @@
 
 *An idea of 2026-10-03, from a conversation, with nothing built. This doc records an approach to
 the predictor, the facts that bound it, and the advice that held up under scrutiny. The predictor
-today is the straw man in [target.md](target.md). It times every crossing within a radius at the
+today is the straw man in [target.md](../target.md). It times every crossing within a radius at the
 current speed, and ignores both the line and the direction of travel. A finding that survives
-measurement moves to [target.md](target.md) and [architecture.md](architecture.md), and the rest
+measurement moves to [target.md](../target.md) and [architecture.md](../architecture.md), and the rest
 goes stale.*
 
 ## The idea
@@ -92,7 +92,7 @@ split, showing both crossings with their branch probabilities, rather than bucke
 ## Motis does not give what the observation route assumes
 
 The observation route assumes a stream of real positions, speeds, and headings. The feed behind
-Motis gives something else, as [motis.md](motis.md) establishes:
+Motis gives something else, as [motis.md](../motis.md) establishes:
 
 - **No German open feed gives vehicle positions.** Motis interpolates a train's position along
   the timetabled leg's polyline, and corrects it by the realtime delay. The position is never a
@@ -105,7 +105,7 @@ Motis gives something else, as [motis.md](motis.md) establishes:
   observational map built from Motis rail learns chord geometry, not track geometry. A cell- and
   topology-aware predictor depends on exactly that geometry. Curved rail needs shapes synthesised
   by map-matching against OSM, which
-  [motis.md](motis.md#rail-shapes-are-computed-during-import) describes.
+  [motis.md](../motis.md#rail-shapes-are-computed-during-import) describes.
 - **Delay is the live variable worth modelling.** DELFI static with DELFI RT resolves about
   99.96% of trip updates. About 80% of segments in a city-sized box come back
   realtime-corrected. Beyond the timetable, Motis offers less a position-to-crossing map than an
@@ -164,11 +164,11 @@ aggregator for areas the project does not feed itself.
 
 ## References
 
-- [target.md](target.md): the straw-man predictor as built (radius, current speed, no line), and
+- [target.md](../target.md): the straw-man predictor as built (radius, current speed, no line), and
   the goal it stops short of
-- [motis.md](motis.md): no vehicle positions, interpolated position, straight-line rail shapes,
+- [motis.md](../motis.md): no vehicle positions, interpolated position, straight-line rail shapes,
   DELFI realtime resolution, and the second call for trip identity
-- [motis.md](motis.md#rail-shapes-are-computed-during-import): curved rail shapes, computed by
+- [motis.md](../motis.md#rail-shapes-are-computed-during-import): curved rail shapes, computed by
   Motis during import, and the pfaedle attempt
 - [Transitous](https://transitous.org/) and its [API](https://transitous.org/api/): the community
   MOTIS instance, its usage policy, and the MOTIS 2 endpoint

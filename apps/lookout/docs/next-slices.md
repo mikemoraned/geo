@@ -122,7 +122,7 @@ Whilst an estimator of future position should initially be quite simple, the tra
 
 ### How we develop this
 
-We should do this "Demonstrable Behaviour"-first (see <docs/2026-10-18-demonstrable-behaviour.md>) with an eye
+We should do this "Demonstrable Behaviour"-first (see <docs/research/2026-10-18-demonstrable-behaviour.md>) with an eye
 towards understandability from the start, and also with some thought on how we will present this is at FOSDEM.
 So, we need to start with an approach of a notebook driven by examples, initially one, where we simultaneously explore what we need and accrue this into fast rust code exposed as modules. We can have multiple notebooks, but each should build on each other and move gradually from exploration focus towards live documentation of real behaviour, with embedded visualisations.
 
@@ -130,7 +130,7 @@ This will also allow me to write the blog-post explaining this alongside develop
 
 ### Learning the maths
 
-The [research doc](2026-12-01-kalman-filter-and-gps-error.md) states each concept as the slice uses
+The [research doc](research/2026-12-01-kalman-filter-and-gps-error.md) states each concept as the slice uses
 it. Each row points to a video that explains one concept, and a text that works through it. Take
 the rows in order, since each builds on those above it.
 
@@ -287,7 +287,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 
 ### Target
 
-Some of the algorithms / processing we are doing here is getting quite complex, and I am likely to not remember / understand after some time, particularly if I go away and work on something else. So, we should produce a small "book", expressed in notebooks, and some associated blogposts on how this works, following the principles of [our research](2026-10-18-demonstrable-behaviour.md).
+Some of the algorithms / processing we are doing here is getting quite complex, and I am likely to not remember / understand after some time, particularly if I go away and work on something else. So, we should produce a small "book", expressed in notebooks, and some associated blogposts on how this works, following the principles of [our research](research/2026-10-18-demonstrable-behaviour.md).
 
 Some of the key areas to cover:
 * deriving water crossings
@@ -361,7 +361,7 @@ Some of the key areas to cover:
 ### Target
 
 Build the predictor that
-[the observational predictor notes](2026-10-03-observational-predictor.md) describe: a map from
+[the observational predictor notes](research/2026-10-03-observational-predictor.md) describe: a map from
 (speed, direction, cell) to the crossings reached, learned from recorded journeys. Measure it
 against the predictor the apps run, through the evaluation that LightCone's slice built.
 
@@ -413,7 +413,7 @@ the same turn at every speed. A train turns less the faster it goes, since it ca
 curve at speed, and the shape of the track limits its turns too. The current speed can therefore
 predict the largest turn the train can make. Carried ahead along the heading, that limit draws a
 shape narrow near the train and wider further out, like a trumpet.
-[The trumpet, as a reachable set](2026-11-16-trumpet-reachable-set.md) names the fields that
+[The trumpet, as a reachable set](research/2026-11-16-trumpet-reachable-set.md) names the fields that
 study this shape, and derives a bound on it from the physics of a train in a curve.
 
 - [ ] Learn the relationship between speed and the turning angle measured in the recorded sessions.
@@ -496,7 +496,7 @@ The store moves to SedonaDB 0.6.0 once it is released, and skips 0.5.0. On `main
 store shares a `RecordBatch` with moves with them.
 
 0.6.0 carries [#1430](https://github.com/apache/sedona-db/pull/1430), the fix for the panic in
-[2026-10-03-sedona-nested-column-panic.md](2026-10-03-sedona-nested-column-panic.md). Bronze's
+[2026-10-03-sedona-nested-column-panic.md](research/2026-10-03-sedona-nested-column-panic.md). Bronze's
 Overture `segment` files then read through SedonaDB, and the workaround goes. Arrow 59 also
 reaches pyo3-arrow 0.19, the first on pyo3 0.29, which clears the pyo3 advisories.
 
@@ -700,12 +700,12 @@ In "Slice: MOTIS as ground truth for the UK" we discovered we couldn't easily ge
 
 ### Straw Man
 
-Use [2026-12-08-great-britain-sources.md](2026-12-08-great-britain-sources.md) as a base.
+Use [2026-12-08-great-britain-sources.md](research/2026-12-08-great-britain-sources.md) as a base.
 
 ### Starting points
 
 What "Slice: MOTIS as ground truth for the UK" learned beyond
-[2026-12-08-great-britain-sources.md](2026-12-08-great-britain-sources.md):
+[2026-12-08-great-britain-sources.md](research/2026-12-08-great-britain-sources.md):
 
 - **The poller's realtime floor.** `--min-realtime-share` and `--min-realtime-legs` make the poller
   warn when a poll's realtime share falls. With Aubin's feed, the Scotland trial chose 0.9 and 50
