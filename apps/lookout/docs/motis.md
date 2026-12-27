@@ -382,7 +382,14 @@ Rail Enquiries' system that forecasts and records each train's times at each sto
 realtime data as GTFS-RT, SIRI, SIRI as JSON, or VDV AUS, and Darwin's messages fit none of them. A
 local server therefore takes a timetable someone has converted from National Rail's data, and a
 realtime feed only where someone converts Darwin's messages against that timetable's trip ids.
-[2026-12-08-great-britain-sources.md](research/2026-12-08-great-britain-sources.md) sets out the sources.
+
+Two producers convert National Rail's timetable to GTFS each night, and publish it with no key.
+[gb-transit](https://github.com/planarnetwork/gb-transit) builds its timetable from Rail Delivery
+Group's CIF timetable, and Transitous takes it as its National Rail source.
+[TravelWhiz](https://github.com/travelwhiz-ltd/GB-Bus-Train-Metro-GTFS) builds its timetable from
+Darwin's data. Its `realtime_trip_id`, of the train's UID and run date, is the key a converter of
+Darwin's messages needs. Neither producer publishes a realtime feed, and on 8 December 2026 no
+public GTFS-RT feed covered National Rail.
 
 ## gb-transit's timetable for Great Britain runs three months ahead
 

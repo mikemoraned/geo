@@ -18,7 +18,7 @@ Both research docs stay, since the slices "Realtime data for the UK recorded as 
 
 ### Tasks
 
-- [ ] Restate in `docs/motis.md` which converted timetables cover National Rail, and that no public
+- [x] Restate in `docs/motis.md` which converted timetables cover National Rail, and that no public
       realtime feed does. Drop the link.
 - [ ] Restate in `crates/medallion/README.md` the panic's cause, and the SedonaDB change that fixes
       it. Drop both links.
