@@ -1034,3 +1034,11 @@ and the devroom accepted it.
 - **The sitemap dates edits, lists the notebooks and slides, and names each header image.**
 - **Each post is marked as an article**, with a canonical link, a social preview, and a written
   description.
+
+## Slice: make the reference docs stand alone
+
+No reference doc now refers to a research doc. The two that did restate what they took from one.
+
+- **The Motis doc names Great Britain's timetable sources**, and states that no public realtime
+  feed covers National Rail.
+- **The store's README explains the SedonaDB panic**, and links the upstream fix due in 0.6.0.
