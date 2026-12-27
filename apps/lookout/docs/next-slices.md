@@ -348,6 +348,31 @@ Some of the key areas to cover:
   `explore9.py` read `train_session_v3`, which "Rationalise Medallion Types" deletes. Each notebook
   needs moving to the replacement datasets before it runs.
 
+## Slice: make the reference docs stand alone
+
+### Target
+
+No reference doc refers to a research doc, by link or by name, as
+[docs-style.md](../../../.claude/shared/memory/docs-style.md) requires. Each instead restates the
+facts it takes from a research doc. On 2026-12-27, two reference docs link a research doc:
+
+- **`docs/motis.md`** sends the reader to `docs/research/2026-12-08-great-britain-sources.md` for
+  Great Britain's sources.
+- **`crates/medallion/README.md`** links `docs/research/2026-10-03-sedona-nested-column-panic.md`
+  twice, for the SedonaDB panic.
+
+Both research docs stay, since the slices "Realtime data for the UK recorded as Ground Truth" and
+"SedonaDB 0.6.0 and the arrow generation" build on them.
+
+### Tasks
+
+- [ ] Restate in `docs/motis.md` which converted timetables cover National Rail, and that no public
+      realtime feed does. Drop the link.
+- [ ] Restate in `crates/medallion/README.md` the panic's cause, and the SedonaDB change that fixes
+      it. Drop both links.
+- [ ] Search the reference docs for `research/` and for each research doc's name, and find none.
+- [ ] Run `just test-doc-links`.
+
 # Milestone: V2
 
 ## Target
@@ -499,6 +524,11 @@ store shares a `RecordBatch` with moves with them.
 [2026-10-03-sedona-nested-column-panic.md](research/2026-10-03-sedona-nested-column-panic.md). Bronze's
 Overture `segment` files then read through SedonaDB, and the workaround goes. Arrow 59 also
 reaches pyo3-arrow 0.19, the first on pyo3 0.29, which clears the pyo3 advisories.
+
+At the end, the docs describe the store as it reads after the move. `crates/medallion/README.md`,
+in its section *Geometry a scan cannot read*, drops the panic and each workaround the move removes.
+That includes the cause and the fix that the slice "make the reference docs stand alone" restates
+there. `docs/research/2026-10-03-sedona-nested-column-panic.md` then goes.
 
 ### Decisions
 
