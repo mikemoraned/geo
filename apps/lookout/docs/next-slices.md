@@ -18,6 +18,47 @@ There should be some minimal display of map context to contextualise where you a
 the nearby trainlines and maybe the water bodies. This can be very minimal however e.g. showing the
 train line is probably enough.
 
+## Slice: App UI on Web that loads and is usable in seconds on a slow connection
+
+### Target
+
+The intent of `https://lookout.houseofmoran.io` is that it loads you very quickly into the App, on the understanding that people will want to use the App immediately. So the hierarchy of positive needs is roughly:
+1. "I want to use this": Homepage loads the App widget immediately, and it can show GPS status and initial set of nearby crossing points immediately (in less than a second) even on a slow ("E" connection).
+2. "What is this?": Homepage can have some explanatory text and link to live demo (kiosk)
+
+Hierarchy of negative needs (things we should avoid):
+1. "Is this tracking me?": We want to avoid people making the conclusion that the App is there to track their position. Peoples location is very private data and we want to ensure that people realise this is only downloading reference data and not saving their data elsewhere.
+
+### Straw Man
+
+The needs lead to a few implications:
+* Homepage becomes something like:
+  * Header, but small
+  * Embedded widget sitting above the fold and in full view on even small device sizes
+  * Further down the fuller explanation sits, with link to blog, and perhaps the embedded kiosk, though this probably deserves to still be on a separate page so that all asset loading for that doesn't block main app needs.
+* We need a live test and/or an asset size check that shows the main page can load in less than a second on an "E" connection. This may not be fully possible in first try, so we at least need to start making it so that everything loads in < 10 seconds. Note that we don't need to need to have fully loaded the tracks and water in this time, but we do need to have a live UI showing the GPS status and crossings are loaded.
+* It might be good to have a small indicator of liveness e.g. a small dot in top-left of widget that blinks on/off or between white/gray every time there is a view update received from the core.
+* The `/record/` link and associated functionality needs to go from front-page and perhaps even disappear to it's own separate website e.g. `lookout-record.houseofmoran.io`. This way people inspecting what is loaded can have high confidence the main App isn't subtly recording them.
+
+## Slice: extend the M5 UI to show notifications + kiosk mode
+
+### Target
+
+It'd be good to bring the M5 UI up to the minimum bar of being able to show notifications visually e.g. pulsing the screen whenever an Alert is received. Some minimal usage of color + direction could suffice e.g.
+* a bottom to top pulse goes through the screen whenever a new crossing is alerted, and then maybe the new crossing briefly shows in bold?
+* a top to bottom pulse shows when the crossing is passed, and perhaps briefly the crossing shows in gray before it disappears. A failed crossing could perhaps show as red pulse or show in color when it happens.
+
+To be able to see this easily, M5 probably also needs extended to have a kiosk mode that it can be put into by pressing the main button. We should download the same example sessions shown on website, as they should be small enough. 
+
+
+### Straw Man
+
+The kiosk mode might work something like:
+* initial load shows default UI with real data
+* pressing the main button once goes to first replay.
+  * left alone, it will cycle through all replays and then go back to the real data
+* pressing the button again cycles to next replay or back to real data if the replay is the last one
+
 ## Slice: the FOSDEM 2027 talk
 
 ### Target
