@@ -2,6 +2,7 @@
 paths:
   - "**/docs/completed-slices*.md"
   - "**/docs/current-slice.md"
+  - "**/docs/research/*.md"
 ---
 
 # Slice Documentation Rules
