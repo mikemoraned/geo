@@ -94,10 +94,9 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
     252, 461, 358, and 294 samples, 2,632 in all. At 24 bytes a sample they pack to 63,168
     bytes before any header.
 - [-] If the firmware and replays exceed 1 MB, choose a partition table in `m5plus/sdkconfig.defaults`
-  - Moot: the app partition is 4,128,768 bytes, not 1 MB. `espflash` writes its own default
-    partition table when given none. `espflash save-image` measures the release app image at
-    1,059,728 bytes, so the replays bring it to about 1,123,000, 27% of the partition. The
-    850,832 bytes in `device.md` is stale.
+  - Moot: the app partition is 8,323,072 bytes, not 1 MB. `espflash` writes its own default
+    partition table when given none, sized to the 8 MB flash it detects. The release app image
+    was 1,059,728 bytes before the replays. The 850,832 bytes in `device.md` was stale.
 
 #### The replay file
 
@@ -153,6 +152,9 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 - [x] Update `platform-core/README.md`: the board's shell now draws notices
 - [x] Update `crates/platform/m5/README.md` with the line colours, the pulse, and kiosk mode
 - [x] Document the replay file in `crates/map/README.md`
-- [ ] Correct the firmware size in `device.md`, measured as the `espflash save-image` app image
+- [x] Correct the firmware size in `device.md`, measured as the `espflash save-image` app image
   against the 4,128,768-byte app partition
+  - The partition is 8,323,072 bytes. `save-image` assumes 4 MB of flash unless given
+    `--flash-size 8mb`, and the board's boot log shows the 8 MB table. The image is 1,166,624
+    bytes, 14% of it.
 - [ ] Ask the user to flash the board, and watch a full kiosk cycle and a live session

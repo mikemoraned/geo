@@ -431,10 +431,11 @@ position, so each is an upper bound on the scan alone.
   they take ~44 ms.
 - **The set costs flash, not RAM.** Nothing copies the columns out of flash: the reader
   borrows them where they lie. A scan therefore allocates only for what it reports, a few
-  hundred bytes, and a bigger set would cost flash alone. Measured on the release ELF, the
-  whole firmware is 850,832 bytes against 8 MB, of which 262,448 is the rodata carrying the
-  123,060-byte set, with 7,922 bytes of static RAM. Nearly doubling the set cost 57,360 bytes of
-  rodata and 40 bytes of static RAM.
+  hundred bytes, and a bigger set would cost flash alone. The release app image, as
+  `espflash save-image --flash-size 8mb` writes it, is 1,166,624 bytes. That is 14% of the
+  8,323,072-byte app partition espflash gives an 8 MB flash. Of the image, 344,884 bytes is the
+  rodata carrying the 123,060-byte set and the 63,252 bytes of replays. Nearly doubling the set
+  cost 57,360 bytes of rodata and 40 bytes of static RAM.
 - **Build the set into the binary rather than reading it from a filesystem.** At 123 KB
   against 8 MB the saving would be nothing. A filesystem would cost a partition table, a
   mount at boot, and a way for the device to end up holding a set that disagrees with the
