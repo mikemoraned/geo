@@ -1,8 +1,12 @@
 use bytemuck::PodCastError;
+use chrono::{DateTime, TimeDelta, Utc};
+use domain::{CoordinateError, Sample};
 
 const MAGIC: [u8; 4] = *b"RPLY";
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 const HEADER_LEN: usize = 12;
+const LENGTH_LEN: usize = 4;
+const START_LEN: usize = 8;
 const COLUMNS: usize = 6;
 
 #[derive(Debug, Clone, Copy, PartialEq, thiserror::Error)]
@@ -21,6 +25,8 @@ pub enum FormatError {
         needed: usize,
         got: usize,
     },
+    #[error("journey {journey} starts {ms} ms from the epoch, which is not a time")]
+    NoSuchStart { journey: usize, ms: i64 },
     #[error("journey {journey} holds no samples")]
     EmptyJourney { journey: usize },
     #[error("journey {journey} goes back in time at sample {sample}")]
@@ -49,14 +55,34 @@ pub struct Fix {
     pub accuracy_metres: Option<f32>,
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct Recorded<J> {
+    pub start: DateTime<Utc>,
+    pub fixes: J,
+}
+
+impl Fix {
+    pub fn sample(&self, start: DateTime<Utc>) -> Result<Sample<f64>, CoordinateError> {
+        let t = start + TimeDelta::milliseconds(i64::from(self.since_start_ms));
+        Ok(
+            Sample::at(t, f64::from(self.latitude), f64::from(self.longitude))?
+                .with_speed_mps(self.speed_mps.map(f64::from))
+                .with_heading_degrees(self.heading_degrees.map(f64::from))
+                .with_accuracy_metres(self.accuracy_metres.map(f64::from)),
+        )
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Replays<'a> {
     lengths: &'a [u32],
+    starts: &'a [u8],
     columns: Columns<'a>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Journey<'a> {
+    start: DateTime<Utc>,
     columns: Columns<'a>,
 }
 
@@ -74,12 +100,14 @@ impl<'a> Replays<'a> {
     pub fn new(packed: &'a [u8]) -> Result<Self, FormatError> {
         check(packed)?;
 
+        let starts_at = starts_at(packed);
         let table_end = table_end(packed);
         let column_len = (packed.len() - table_end) / COLUMNS;
         let column = |index: usize| &packed[table_end + index * column_len..][..column_len];
 
         Ok(Self {
-            lengths: words(&packed[HEADER_LEN..table_end])?,
+            lengths: words(&packed[HEADER_LEN..starts_at])?,
+            starts: &packed[starts_at..table_end],
             columns: Columns {
                 since_start_ms: words(column(0))?,
                 latitudes: floats(column(1))?,
@@ -105,7 +133,14 @@ impl<'a> Replays<'a> {
             .iter()
             .map(|&len| len as usize)
             .sum::<usize>();
+        #[expect(
+            clippy::unwrap_used,
+            reason = "the check refuses a journey whose start is not a time"
+        )]
+        let started =
+            DateTime::from_timestamp_millis(long(self.starts, index * START_LEN)).unwrap();
         Some(Journey {
+            start: started,
             columns: self.columns.slice(start, len),
         })
     }
@@ -116,6 +151,10 @@ impl<'a> Replays<'a> {
 }
 
 impl Journey<'_> {
+    pub fn start(&self) -> DateTime<Utc> {
+        self.start
+    }
+
     pub fn len(&self) -> usize {
         self.columns.since_start_ms.len()
     }
@@ -154,14 +193,21 @@ impl<'a> Columns<'a> {
     }
 }
 
-pub fn pack<J: AsRef<[Fix]>>(journeys: &[J]) -> Result<Vec<u8>, PackError> {
-    let fixes = || journeys.iter().flat_map(|journey| journey.as_ref().iter());
+pub fn pack<J: AsRef<[Fix]>>(journeys: &[Recorded<J>]) -> Result<Vec<u8>, PackError> {
+    let fixes = || {
+        journeys
+            .iter()
+            .flat_map(|journey| journey.fixes.as_ref().iter())
+    };
     let mut packed = Vec::new();
     packed.extend_from_slice(&MAGIC);
     packed.extend_from_slice(&VERSION.to_le_bytes());
     packed.extend_from_slice(&counted(journeys.len())?.to_le_bytes());
     for journey in journeys {
-        packed.extend_from_slice(&counted(journey.as_ref().len())?.to_le_bytes());
+        packed.extend_from_slice(&counted(journey.fixes.as_ref().len())?.to_le_bytes());
+    }
+    for journey in journeys {
+        packed.extend_from_slice(&journey.start.timestamp_millis().to_le_bytes());
     }
     packed.extend(fixes().flat_map(|fix| fix.since_start_ms.to_le_bytes()));
     packed.extend(fixes().flat_map(|fix| fix.latitude.to_le_bytes()));
@@ -193,7 +239,7 @@ pub const fn check(packed: &[u8]) -> Result<(), FormatError> {
     }
 
     let journeys = word(packed, 8);
-    let table_end = match (journeys as usize).checked_mul(4) {
+    let table_end = match (journeys as usize).checked_mul(LENGTH_LEN + START_LEN) {
         Some(table_len) => HEADER_LEN.saturating_add(table_len),
         None => usize::MAX,
     };
@@ -207,9 +253,13 @@ pub const fn check(packed: &[u8]) -> Result<(), FormatError> {
     let mut samples: usize = 0;
     let mut journey = 0;
     while journey < journeys as usize {
-        let len = word(packed, HEADER_LEN + journey * 4) as usize;
+        let len = word(packed, HEADER_LEN + journey * LENGTH_LEN) as usize;
         if len == 0 {
             return Err(FormatError::EmptyJourney { journey });
+        }
+        let ms = long(packed, starts_at(packed) + journey * START_LEN);
+        if DateTime::from_timestamp_millis(ms).is_none() {
+            return Err(FormatError::NoSuchStart { journey, ms });
         }
         samples = samples.saturating_add(len);
         journey += 1;
@@ -228,7 +278,7 @@ pub const fn check(packed: &[u8]) -> Result<(), FormatError> {
     let mut at = table_end;
     let mut journey = 0;
     while journey < journeys as usize {
-        let len = word(packed, HEADER_LEN + journey * 4) as usize;
+        let len = word(packed, HEADER_LEN + journey * LENGTH_LEN) as usize;
         let mut sample = 0;
         while sample < len {
             if sample > 0 && word(packed, at) < word(packed, at - 4) {
@@ -251,12 +301,29 @@ pub const fn check(packed: &[u8]) -> Result<(), FormatError> {
     Ok(())
 }
 
+const fn starts_at(packed: &[u8]) -> usize {
+    HEADER_LEN + word(packed, 8) as usize * LENGTH_LEN
+}
+
 const fn table_end(packed: &[u8]) -> usize {
-    HEADER_LEN + word(packed, 8) as usize * 4
+    starts_at(packed) + word(packed, 8) as usize * START_LEN
 }
 
 const fn word(packed: &[u8], at: usize) -> u32 {
     u32::from_le_bytes([packed[at], packed[at + 1], packed[at + 2], packed[at + 3]])
+}
+
+const fn long(packed: &[u8], at: usize) -> i64 {
+    i64::from_le_bytes([
+        packed[at],
+        packed[at + 1],
+        packed[at + 2],
+        packed[at + 3],
+        packed[at + 4],
+        packed[at + 5],
+        packed[at + 6],
+        packed[at + 7],
+    ])
 }
 
 const fn float(packed: &[u8], at: usize) -> f32 {
@@ -292,7 +359,7 @@ mod tests {
     use super::*;
     use crate::pointset::Aligned;
 
-    static FOUR_FIXES: &Aligned<[u8; 112]> =
+    static FOUR_FIXES: &Aligned<[u8; 120]> =
         &Aligned(*include_bytes!("../tests/four-fixes.replays"));
 
     #[test]
@@ -300,7 +367,12 @@ mod tests {
         let replays = Replays::new(&FOUR_FIXES.0).unwrap();
 
         assert_eq!(replays.len(), 1);
-        let fixes: Vec<Fix> = replays.journey(0).unwrap().iter().collect();
+        let journey = replays.journey(0).unwrap();
+        assert_eq!(
+            journey.start(),
+            DateTime::<Utc>::from_timestamp_millis(1_784_730_539_276).unwrap()
+        );
+        let fixes: Vec<Fix> = journey.iter().collect();
         assert_eq!(
             fixes,
             [
@@ -340,9 +412,43 @@ mod tests {
         );
     }
 
+    #[test]
+    fn a_fix_is_a_sample_at_its_offset_from_the_start() {
+        let start = DateTime::<Utc>::from_timestamp_millis(1_785_098_609_000).unwrap();
+        let fix = Fix {
+            since_start_ms: 10_266,
+            latitude: 49.5,
+            longitude: 8.25,
+            speed_mps: Some(12.5),
+            heading_degrees: None,
+            accuracy_metres: Some(41.5),
+        };
+
+        let sample = fix.sample(start).unwrap();
+
+        assert_eq!(
+            sample.t,
+            DateTime::<Utc>::from_timestamp_millis(1_785_098_619_266).unwrap()
+        );
+        assert_eq!((sample.latitude(), sample.longitude()), (49.5, 8.25));
+        assert_eq!(sample.gps.speed_mps, Some(12.5));
+        assert_eq!(sample.gps.heading_degrees, None);
+        assert_eq!(sample.gps.accuracy_metres, Some(41.5));
+    }
+
     const MANNHEIM: (f32, f32) = (49.47952, 8.469109);
     const NEXT_TO_MANNHEIM: (f32, f32) = (49.47948, 8.468973);
     const EDINBURGH: (f32, f32) = (55.952, -3.189);
+
+    const STARTED_MS: i64 = 1_785_098_609_000;
+    const LATER_MS: i64 = 1_785_185_009_000;
+
+    fn recorded<J>(fixes: J) -> Recorded<J> {
+        Recorded {
+            start: DateTime::from_timestamp_millis(STARTED_MS).unwrap(),
+            fixes,
+        }
+    }
 
     fn fix(since_start_ms: u32, (latitude, longitude): (f32, f32)) -> Fix {
         Fix {
@@ -370,9 +476,9 @@ mod tests {
         Replays::new(&bytemuck::cast_slice(words)[..len])
     }
 
-    fn two_journeys() -> Vec<Vec<Fix>> {
+    fn two_journeys() -> Vec<Recorded<Vec<Fix>>> {
         vec![
-            vec![
+            recorded(vec![
                 Fix {
                     speed_mps: Some(1.5),
                     heading_degrees: Some(270.0),
@@ -380,8 +486,11 @@ mod tests {
                     ..fix(0, MANNHEIM)
                 },
                 fix(59_000, NEXT_TO_MANNHEIM),
-            ],
-            vec![fix(0, EDINBURGH)],
+            ]),
+            Recorded {
+                start: DateTime::from_timestamp_millis(LATER_MS).unwrap(),
+                fixes: vec![fix(0, EDINBURGH)],
+            },
         ]
     }
 
@@ -393,9 +502,12 @@ mod tests {
 
         let replays = read(&words, bytes.len()).unwrap();
 
-        let read_back: Vec<Vec<Fix>> = replays
+        let read_back: Vec<Recorded<Vec<Fix>>> = replays
             .iter()
-            .map(|journey| journey.iter().collect())
+            .map(|journey| Recorded {
+                start: journey.start(),
+                fixes: journey.iter().collect(),
+            })
             .collect();
         assert_eq!(read_back, journeys);
     }
@@ -424,23 +536,39 @@ mod tests {
     }
 
     #[test]
-    fn the_layout_is_a_header_a_table_of_lengths_then_one_column_per_reading() {
-        let bytes = pack(&[[fix(7, MANNHEIM)]]).unwrap();
+    fn the_layout_is_a_header_tables_of_lengths_and_starts_then_one_column_per_reading() {
+        let bytes = pack(&[recorded([fix(7, MANNHEIM)])]).unwrap();
 
-        let header_and_one_length = 16;
+        let header_one_length_and_one_start = 24;
         let one_sample_in_six_columns = 24;
         assert_eq!(
             bytes.len(),
-            header_and_one_length + one_sample_in_six_columns
+            header_one_length_and_one_start + one_sample_in_six_columns
         );
         assert_eq!(&bytes[..4], b"RPLY");
-        assert_eq!(&bytes[4..8], &1u32.to_le_bytes());
+        assert_eq!(&bytes[4..8], &2u32.to_le_bytes());
         assert_eq!(&bytes[8..12], &1u32.to_le_bytes());
         assert_eq!(&bytes[12..16], &1u32.to_le_bytes());
-        assert_eq!(&bytes[16..20], &7u32.to_le_bytes());
-        assert_eq!(&bytes[20..24], &MANNHEIM.0.to_le_bytes());
-        assert_eq!(&bytes[24..28], &MANNHEIM.1.to_le_bytes());
-        assert!(f32::from_le_bytes(bytes[28..32].try_into().unwrap()).is_nan());
+        assert_eq!(&bytes[16..24], &1_785_098_609_000i64.to_le_bytes());
+        assert_eq!(&bytes[24..28], &7u32.to_le_bytes());
+        assert_eq!(&bytes[28..32], &MANNHEIM.0.to_le_bytes());
+        assert_eq!(&bytes[32..36], &MANNHEIM.1.to_le_bytes());
+        assert!(f32::from_le_bytes(bytes[36..40].try_into().unwrap()).is_nan());
+    }
+
+    #[test]
+    fn a_start_that_is_not_a_time_is_refused() {
+        let mut bytes = pack(&[recorded([fix(0, MANNHEIM)])]).unwrap();
+        bytes[16..24].copy_from_slice(&i64::MAX.to_le_bytes());
+        let words = aligned(&bytes);
+
+        assert_eq!(
+            read(&words, bytes.len()),
+            Err(FormatError::NoSuchStart {
+                journey: 0,
+                ms: i64::MAX
+            })
+        );
     }
 
     #[test]
@@ -454,7 +582,7 @@ mod tests {
     #[test]
     fn a_journey_without_samples_is_refused() {
         assert_eq!(
-            pack::<[Fix; 0]>(&[[]]),
+            pack::<[Fix; 0]>(&[recorded([])]),
             Err(PackError::Format(FormatError::EmptyJourney { journey: 0 }))
         );
     }
@@ -463,8 +591,8 @@ mod tests {
     fn a_journey_that_goes_back_in_time_is_refused() {
         assert_eq!(
             pack(&[
-                vec![fix(0, EDINBURGH)],
-                vec![fix(5, MANNHEIM), fix(4, MANNHEIM)]
+                recorded(vec![fix(0, EDINBURGH)]),
+                recorded(vec![fix(5, MANNHEIM), fix(4, MANNHEIM)])
             ]),
             Err(PackError::Format(FormatError::BackInTime {
                 journey: 1,
@@ -477,8 +605,8 @@ mod tests {
     fn a_later_journey_may_start_before_an_earlier_one_ended() {
         assert!(
             pack(&[
-                vec![fix(0, MANNHEIM), fix(9, MANNHEIM)],
-                vec![fix(0, EDINBURGH)]
+                recorded(vec![fix(0, MANNHEIM), fix(9, MANNHEIM)]),
+                recorded(vec![fix(0, EDINBURGH)])
             ])
             .is_ok()
         );
@@ -487,7 +615,7 @@ mod tests {
     #[test]
     fn a_coordinate_off_the_globe_is_refused() {
         assert!(matches!(
-            pack(&[[fix(0, (91.0, 13.5))]]),
+            pack(&[recorded([fix(0, (91.0, 13.5))])]),
             Err(PackError::Format(FormatError::OffTheGlobe { .. }))
         ));
     }
@@ -495,7 +623,7 @@ mod tests {
     #[test]
     fn a_missing_coordinate_is_refused() {
         assert!(matches!(
-            pack(&[[fix(0, (f32::NAN, 13.5))]]),
+            pack(&[recorded([fix(0, (f32::NAN, 13.5))])]),
             Err(PackError::Format(FormatError::OffTheGlobe { .. }))
         ));
     }
@@ -512,12 +640,12 @@ mod tests {
     #[test]
     fn a_version_this_reader_does_not_know_is_refused() {
         let mut bytes = pack::<[Fix; 0]>(&[]).unwrap();
-        bytes[4..8].copy_from_slice(&2u32.to_le_bytes());
+        bytes[4..8].copy_from_slice(&1u32.to_le_bytes());
         let words = aligned(&bytes);
 
         assert_eq!(
             read(&words, bytes.len()),
-            Err(FormatError::UnsupportedVersion { found: 2 })
+            Err(FormatError::UnsupportedVersion { found: 1 })
         );
     }
 
@@ -545,15 +673,15 @@ mod tests {
 
     #[test]
     fn a_buffer_that_does_not_hold_the_samples_it_claims_is_refused() {
-        let bytes = pack(&[[fix(0, MANNHEIM)]]).unwrap();
+        let bytes = pack(&[recorded([fix(0, MANNHEIM)])]).unwrap();
         let words = aligned(&bytes);
 
         assert_eq!(
             read(&words, bytes.len() - 4),
             Err(FormatError::WrongLength {
                 samples: 1,
-                needed: 40,
-                got: 36
+                needed: 48,
+                got: 44
             })
         );
     }
@@ -562,7 +690,7 @@ mod tests {
 
     #[test]
     fn a_misaligned_buffer_is_refused_rather_than_faulting() {
-        let bytes = pack(&[[fix(0, MANNHEIM)]]).unwrap();
+        let bytes = pack(&[recorded([fix(0, MANNHEIM)])]).unwrap();
         let mut shifted = vec![0u8; ONE_BYTE_OF_PADDING];
         shifted.extend_from_slice(&bytes);
         let words = aligned(&shifted);

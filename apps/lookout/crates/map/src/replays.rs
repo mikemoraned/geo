@@ -1,7 +1,7 @@
 use std::io::{self, Write};
 
 use domain::{Sample, SessionId};
-use platform_core::replay::{Fix, PackError, pack};
+use platform_core::replay::{Fix, PackError, Recorded, pack};
 use session_crossings::gold::Replay;
 
 #[derive(Debug, thiserror::Error)]
@@ -23,7 +23,7 @@ pub fn write_replays(replays: &[Replay], mut to: impl Write) -> Result<usize, Re
     Ok(packed.len())
 }
 
-fn journey(replay: &Replay) -> Result<Vec<Fix>, ReplayError> {
+fn journey(replay: &Replay) -> Result<Recorded<Vec<Fix>>, ReplayError> {
     let start = replay
         .samples
         .first()
@@ -31,7 +31,7 @@ fn journey(replay: &Replay) -> Result<Vec<Fix>, ReplayError> {
             session: replay.session.clone(),
         })?
         .t;
-    replay
+    let fixes = replay
         .samples
         .iter()
         .map(|sample| {
@@ -42,7 +42,8 @@ fn journey(replay: &Replay) -> Result<Vec<Fix>, ReplayError> {
             })?;
             Ok(fix(since_start_ms, sample))
         })
-        .collect()
+        .collect::<Result<_, ReplayError>>()?;
+    Ok(Recorded { start, fixes })
 }
 
 fn fix(since_start_ms: u32, sample: &Sample<f64>) -> Fix {
@@ -123,40 +124,49 @@ mod tests {
         let words = written(&two_sessions());
         let replays = Replays::new(bytemuck::cast_slice(&words)).unwrap();
 
-        let read_back: Vec<Vec<Fix>> = replays
+        let read_back: Vec<Recorded<Vec<Fix>>> = replays
             .iter()
-            .map(|journey| journey.iter().collect())
+            .map(|journey| Recorded {
+                start: journey.start(),
+                fixes: journey.iter().collect(),
+            })
             .collect();
 
         assert_eq!(
             read_back,
             [
-                vec![
-                    Fix {
+                Recorded {
+                    start: Utc.with_ymd_and_hms(2026, 7, 22, 14, 28, 10).unwrap(),
+                    fixes: vec![
+                        Fix {
+                            since_start_ms: 0,
+                            latitude: 49.47952,
+                            longitude: 8.469109,
+                            speed_mps: Some(1.5),
+                            heading_degrees: Some(270.0),
+                            accuracy_metres: Some(4.0),
+                        },
+                        Fix {
+                            since_start_ms: 49_000,
+                            latitude: 49.47948,
+                            longitude: 8.468973,
+                            speed_mps: None,
+                            heading_degrees: None,
+                            accuracy_metres: None,
+                        },
+                    ],
+                },
+                Recorded {
+                    start: Utc.with_ymd_and_hms(2026, 7, 22, 14, 28, 30).unwrap(),
+                    fixes: vec![Fix {
                         since_start_ms: 0,
-                        latitude: 49.47952,
-                        longitude: 8.469109,
-                        speed_mps: Some(1.5),
-                        heading_degrees: Some(270.0),
-                        accuracy_metres: Some(4.0),
-                    },
-                    Fix {
-                        since_start_ms: 49_000,
-                        latitude: 49.47948,
-                        longitude: 8.468973,
+                        latitude: 55.952,
+                        longitude: -3.189,
                         speed_mps: None,
                         heading_degrees: None,
                         accuracy_metres: None,
-                    },
-                ],
-                vec![Fix {
-                    since_start_ms: 0,
-                    latitude: 55.952,
-                    longitude: -3.189,
-                    speed_mps: None,
-                    heading_degrees: None,
-                    accuracy_metres: None,
-                }],
+                    }],
+                },
             ]
         );
     }
