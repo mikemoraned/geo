@@ -139,6 +139,12 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
   - [ ] Have `m5_core` use `kiosk` in place of its own `Kiosk`
   - [ ] Build `kiosk` as a WASM module, and have the web kiosk use it in place of its own replay
     logic
+- [ ] Replace the bespoke button handling with a library
+  - [ ] Survey Rust crates that debounce a button and report its presses, against what
+    `m5_core::button` needs: input from a pin level read each loop turn, tests on the host, and a
+    build for the board. Record the choice and the candidates it beat in `docs/`
+  - [ ] Move `m5_core::button` onto the chosen crate, keeping its tests passing
+  - [ ] Ask the user to flash the board, and confirm presses still register at a natural pace
 
 #### Wrap-up
 
