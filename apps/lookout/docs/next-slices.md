@@ -47,6 +47,26 @@ The needs lead to a few implications:
 A 30-minute talk on Lookout in the Geospatial devroom at FOSDEM, on Sunday 31 January 2027 in
 Brussels. The devroom accepted the proposal.
 
+## Slice: (minimally) Improve Position/Velocity Liveness, including Kiosk updates
+
+### Target
+
+This is a cut-down version of the "Improve Position/Velocity Accuracy and Liveness" slice, which we should still do. However this focusses on the minimum that allows the real App and Kiosk to update as time tick passed, even without an updated GPS sample.
+
+### Straw Man
+
+#### Minimal Estimator
+
+We should extract the first stages of the "Improve Position/Velocity Accuracy and Liveness" slice i.e. the needed refactoring so that everything that needs a position, direction, or velocity uses a single source hidden behind an expandable implementation.
+
+Then we can implement a very simple Estimator that just propagates forward based on current position, direction and speed.
+
+No need for Kalman at this point and instead whenever we get a new GPS Sample, we just take that directly as ground truth on position, without any further interpretation or merging. We also don't need to implement a measurement framework, and, for now, we'll just assume it is better.
+
+#### Updated and simplified Kiosk
+
+Now that we have a live update on each tick, we can simplify Kiosk's, on all platforms, to replay at live speed i.e. one second per second.
+
 ## Slice: Improve Position/Velocity Accuracy and Liveness
 
 ### Target
