@@ -19,6 +19,10 @@ not apply, and there is no PMIC to ask for a battery voltage.
   identifies the package itself.
 - The red LED is G19, active-low. Once USB is unplugged it is the only liveness signal
   besides the panel, because the serial console goes with it.
+- **The front button, marked M5, is G37, and the side button is G39. Both are active-low.**
+  Each reads high at rest and low while held, through a pull-up on the board, so the pin is
+  read with `Pull::Floating`: G34 to G39 have no internal pull resistors. A press held for
+  about 210 ms, and a loop that read the pins every 10 ms saw no bounce.
 - **Battery voltage is GPIO38 on ADC1**, 12 dB attenuation, 12-bit, divider ratio 2.0, with
   line rather than curve calibration. These come from M5's own board table
   (`M5Unified/src/utility/Power_Class.cpp`, `board_M5StickCPlus2`), which is also where G4

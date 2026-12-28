@@ -105,7 +105,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 
 #### The button and kiosk mode
 
-- [ ] Verify the main button's pin and level on the board, and record them in `device.md`
+- [x] Verify the main button's pin and level on the board, and record them in `device.md`
 - [ ] Add debounced presses to `m5_core`, from the pin level read each loop turn
 - [ ] Add a `Kiosk` to `m5_core`: live, then each replay in turn, then live again
 - [ ] Give `Kiosk` the sample due at an instant, over a two-minute span per journey
