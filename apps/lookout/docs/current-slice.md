@@ -116,7 +116,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
     whose scan takes up to ~260 ms, so the loop read the pin too seldom to catch a natural press.
 - [x] Read the button on a thread of its own every 10 ms, sending each press to the loop over a
   channel, so a slow loop turn delays a press rather than losing it
-- [ ] Ask the user to flash the board, and confirm that presses register at a natural pace during
+- [x] Ask the user to flash the board, and confirm that presses register at a natural pace during
   a replay
 
 #### The pulse
