@@ -1,3 +1,4 @@
+pub mod button;
 pub mod carried;
 pub mod device;
 pub mod panel;

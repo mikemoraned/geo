@@ -4,13 +4,14 @@ use crux_core::Core;
 use esp_idf_svc::hal::{
     adc::oneshot::{AdcChannelDriver, AdcDriver},
     delay::{Ets, FreeRtos},
-    gpio::{AnyIOPin, PinDriver},
+    gpio::{AnyIOPin, PinDriver, Pull},
     peripherals::Peripherals,
     spi::{SpiDeviceDriver, config::Config, config::DriverConfig},
     uart::UartRxDriver,
     units::FromValueType,
 };
 use m5_core::Device;
+use m5_core::button::{Button, Contact};
 use mipidsi::{
     Builder,
     interface::SpiInterface,
@@ -103,6 +104,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let adc = AdcDriver::new(peripherals.adc1)?;
     let mut battery_pin = AdcChannelDriver::new(&adc, peripherals.pins.gpio38, &battery::config())?;
 
+    let front = PinDriver::input(peripherals.pins.gpio37, Pull::Floating)?;
+    let mut button = Button::new();
+    let mut presses: u32 = 0;
+
     let core: Box<Core<Lookout<Device>>> = Box::new(Core::new());
     let replays = m5_core::carried::replays();
     log::info!(
@@ -122,6 +127,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     loop {
         let mut effects = Vec::new();
+
+        let contact = if front.is_low() {
+            Contact::Held
+        } else {
+            Contact::Released
+        };
+        if button.read(contact, Instant::now()).is_some() {
+            presses += 1;
+            log::info!("the front button was pressed, {presses} times since startup");
+        }
 
         for sentence in gnss.sentences() {
             let started = Instant::now();
