@@ -5,6 +5,7 @@ pub mod lines;
 pub mod notice;
 pub mod pointset;
 pub mod rail;
+pub mod replay;
 mod trace;
 pub mod water;
 

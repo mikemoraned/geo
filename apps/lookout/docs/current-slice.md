@@ -90,7 +90,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 
 #### The replay file
 
-- [ ] Define the replay layout and its in-place reader in `platform-core`, beside `pointset`
+- [x] Define the replay layout and its in-place reader in `platform-core`, beside `pointset`
 - [ ] Write the replay file from `pack_map` into the map's version dir
 - [ ] Add a packed fixture to `platform-core/tests` and a test that reads it
 - [ ] Re-run `just gold-pack-map` to write a map version that holds the replays
@@ -117,6 +117,23 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 - [ ] Send `Event::Reset` at each journey's start and on returning to live data
 - [ ] Show `replay i/N` on the quality line while a replay plays
 - [ ] Wire the button and `Kiosk` into the `m5plus` loop, dropping sentences during a replay
+
+#### Refactor and generalise
+
+- [ ] Replace the bespoke file formats with a library
+  - [ ] Survey Rust crates that read a packed file in place, against what the point set and the
+    replay file need: no copy out of flash, a check at build time, and builds for the host, the
+    board, and WASM. Record the choice and the candidates it beat in `docs/`
+  - [ ] Move the point set onto the chosen library, keeping its fixture's test passing
+  - [ ] Move the replay file onto the chosen library, keeping its fixture's test passing
+- [ ] Extract a `kiosk` crate that the web and the board share
+  - [ ] List what the web kiosk and the board's `Kiosk` both do, such as the order of the
+    journeys, the sample due at an instant, and the reset between journeys
+  - [ ] Move that into a `kiosk` crate that builds for the host, the board, and WASM, and decide
+    whether the replay layout moves with it
+  - [ ] Have `m5_core` use `kiosk` in place of its own `Kiosk`
+  - [ ] Build `kiosk` as a WASM module, and have the web kiosk use it in place of its own replay
+    logic
 
 #### Wrap-up
 
