@@ -77,8 +77,16 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 
 #### Measure the replays
 
-- [ ] Count the samples of each session `just gold-pack-map` chooses, and the bytes they pack to
-- [ ] If the firmware and replays exceed 1 MB, choose a partition table in `m5plus/sdkconfig.defaults`
+- [x] Count the samples of each session `just gold-pack-map` chooses, and the bytes they pack to
+  - Map version `20261222T195339542Z` holds five sessions, not three: the cap of three applies
+    per country, and Germany has three and Scotland two. They hold 967, 300, 252, 173, and 158
+    samples, 1,850 in all. At 24 bytes a sample they pack to 44,400 bytes before any header.
+    The quality line therefore reads `replay 1/5`, not `replay 1/3`.
+- [-] If the firmware and replays exceed 1 MB, choose a partition table in `m5plus/sdkconfig.defaults`
+  - Moot: the app partition is 4,128,768 bytes, not 1 MB. `espflash` writes its own default
+    partition table when given none. `espflash save-image` measures the release app image at
+    1,059,728 bytes, so the replays bring it to about 1,104,000, 27% of the partition. The
+    850,832 bytes in `device.md` is stale.
 
 #### The replay file
 
@@ -115,4 +123,6 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 - [ ] Update `platform-core/README.md`: the board's shell now draws notices
 - [ ] Update `crates/platform/m5/README.md` with the line colours, the pulse, and kiosk mode
 - [ ] Document the replay file in `crates/map/README.md`
+- [ ] Correct the firmware size in `device.md`, measured as the `espflash save-image` app image
+  against the 4,128,768-byte app partition
 - [ ] Ask the user to flash the board, and watch a full kiosk cycle and a live session
