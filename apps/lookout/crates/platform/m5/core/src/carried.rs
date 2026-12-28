@@ -1,4 +1,5 @@
 use platform_core::pointset::{self, Aligned, PointSet};
+use platform_core::replay::{self, Replays};
 
 include!(concat!(env!("OUT_DIR"), "/carried.rs"));
 
@@ -7,12 +8,25 @@ const _: () = assert!(
     "the carried crossings are not a point set this reader understands — repack them",
 );
 
+const _: () = assert!(
+    replay::check(&REPLAYS.0).is_ok(),
+    "the carried replays are not a replay file this reader understands — repack the map",
+);
+
 pub fn crossings() -> PointSet<'static> {
     #[expect(
         clippy::unwrap_used,
         reason = "the build runs every check on the carried set, and `Aligned` aligns it to 4 bytes"
     )]
     PointSet::new(&PACKED.0).unwrap()
+}
+
+pub fn replays() -> Replays<'static> {
+    #[expect(
+        clippy::unwrap_used,
+        reason = "the build runs every check on the carried replays, and `Aligned` aligns them to 4 bytes"
+    )]
+    Replays::new(&REPLAYS.0).unwrap()
 }
 
 #[cfg(test)]
@@ -37,6 +51,28 @@ mod tests {
     #[test]
     fn the_carried_bytes_are_aligned_for_casting() {
         assert_eq!(PACKED.0.as_ptr() as usize % 4, 0);
+        assert_eq!(REPLAYS.0.as_ptr() as usize % 4, 0);
+    }
+
+    #[test]
+    fn the_carried_replays_are_not_empty() {
+        assert!(!replays().is_empty());
+    }
+
+    #[test]
+    fn every_carried_fix_is_somewhere_in_a_supported_country() {
+        for journey in replays().iter() {
+            for fix in journey.iter() {
+                let at = Point::new(fix.longitude as f64, fix.latitude as f64);
+                assert!(
+                    Country::ALL
+                        .into_iter()
+                        .any(|country| country.bbox().contains(&at)),
+                    "{fix:?} is in none of {}",
+                    Country::codes(),
+                );
+            }
+        }
     }
 
     #[test]

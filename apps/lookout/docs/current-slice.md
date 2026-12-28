@@ -96,7 +96,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
   - `four-fixes.replays` holds the first four fixes of the first journey `pack_map` wrote from
     the silver of 2026-12-28, cut column by column from the file under a one-journey header.
 - [x] Re-run `just gold-pack-map` to write a map version that holds the replays
-- [ ] Carry the replays in `m5_core::carried`, its build script reading `map.version`
+- [x] Carry the replays in `m5_core::carried`, its build script reading `map.version`
 
 #### Line colour
 
@@ -109,6 +109,9 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 - [ ] Set `Device::draws_notices()` to true, and start a pulse on each `Effect::Notify`
 - [ ] Draw a pulse frame per loop turn in `m5plus`, redrawing the text lines it left
 - [ ] Measure the slowest sentence on the board with notices on, against the 262 ms logged before
+- [ ] Measure the main task's unused stack with notices on, against the 7,436 bytes logged on
+  2026-12-28, and raise `CONFIG_ESP_MAIN_TASK_STACK_SIZE` if it falls below the margin
+  `device.md` asks for
 
 #### The button and kiosk mode
 

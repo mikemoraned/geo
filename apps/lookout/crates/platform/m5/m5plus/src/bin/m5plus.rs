@@ -104,9 +104,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut battery_pin = AdcChannelDriver::new(&adc, peripherals.pins.gpio38, &battery::config())?;
 
     let core: Box<Core<Lookout<Device>>> = Box::new(Core::new());
+    let replays = m5_core::carried::replays();
     log::info!(
-        "carrying {} crossings; {} bytes of main task stack never used",
+        "carrying {} crossings and {} replays of {} fixes; {} bytes of main task stack never used",
         m5_core::carried::crossings().len(),
+        replays.len(),
+        replays.iter().map(|journey| journey.len()).sum::<usize>(),
         stack_unused(),
     );
 
