@@ -65,7 +65,36 @@ No need for Kalman at this point and instead whenever we get a new GPS Sample, w
 
 #### Updated and simplified Kiosk
 
-Now that we have a live update on each tick, we can simplify Kiosk's, on all platforms, to replay at live speed i.e. one second per second.
+Now that we have a live update on each tick, we can simplify Kiosk's, on all platforms, to replay at real speed i.e. one second per second.
+
+## Slice: simplify M5 frameworks + share Kiosk code across platforms
+
+### Target
+
+Minimise bespoke code on M5 + share Kiosk code
+
+### Tasks
+
+- [ ] Replace the bespoke file formats with a library
+  - [ ] Survey Rust crates that read a packed file in place, against what the point set and the
+    replay file need: no copy out of flash, a check at build time, and builds for the host, the
+    board, and WASM. Record the choice and the candidates it beat in `docs/`
+  - [ ] Move the point set onto the chosen library, keeping its fixture's test passing
+  - [ ] Move the replay file onto the chosen library, keeping its fixture's test passing
+- [ ] Extract a `kiosk` crate that the web and the board share
+  - [ ] List what the web kiosk and the board's `Kiosk` both do, such as the order of the
+    journeys, the sample due at an instant, and the reset between journeys
+  - [ ] Move that into a `kiosk` crate that builds for the host, the board, and WASM, and decide
+    whether the replay layout moves with it
+  - [ ] Have `m5_core` use `kiosk` in place of its own `Kiosk`
+  - [ ] Build `kiosk` as a WASM module, and have the web kiosk use it in place of its own replay
+    logic
+- [ ] Replace the bespoke button handling with a library
+  - [ ] Survey Rust crates that debounce a button and report its presses, against what
+    `m5_core::button` needs: input from a pin level read each loop turn, tests on the host, and a
+    build for the board. Record the choice and the candidates it beat in `docs/`
+  - [ ] Move `m5_core::button` onto the chosen crate, keeping its tests passing
+  - [ ] Ask the user to flash the board, and confirm presses still register at a natural pace
 
 ## Slice: Improve Position/Velocity Accuracy and Liveness
 
