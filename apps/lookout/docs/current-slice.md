@@ -100,7 +100,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 
 #### Line colour
 
-- [ ] Carry each line's `StateKind` in `ViewModel::nearest`, beside its text
+- [x] Carry each line's `StateKind` in `ViewModel::nearest`, beside its text
 - [ ] Colour each line by its state in `m5plus::panel::Panel`
 
 #### The pulse

@@ -73,6 +73,7 @@ impl Shell for Device {
 mod tests {
     use chrono::{DateTime, TimeDelta, Utc};
     use crux_core::Core;
+    use domain::StateKind;
     use domain::places::DRESDEN_HBF;
     use test_predictor::{Fix, RMC_VOID, captured};
 
@@ -226,7 +227,14 @@ mod tests {
     fn a_line_says_how_far_and_how_long() {
         let core = fixed();
 
-        assert_eq!(core.view().nearest[0], " 2.3km 1:24");
+        assert_eq!(core.view().nearest[0].text, " 2.3km 1:24");
+    }
+
+    #[test]
+    fn a_line_carries_the_state_of_its_crossing() {
+        let core = fixed();
+
+        assert_eq!(core.view().nearest[0].state, StateKind::CandidatePass);
     }
 
     #[test]
@@ -235,7 +243,7 @@ mod tests {
 
         core.process_event(Event::Tick(fix_instant() + TimeDelta::seconds(30)));
 
-        assert_eq!(core.view().nearest[0], " 2.3km 0:54");
+        assert_eq!(core.view().nearest[0].text, " 2.3km 0:54");
     }
 
     #[test]
@@ -244,7 +252,7 @@ mod tests {
 
         core.process_event(Event::Sentence(stopped().rmc()));
 
-        assert_eq!(core.view().nearest[0], format!(" 2.3km {NO_ARRIVAL}"));
+        assert_eq!(core.view().nearest[0].text, format!(" 2.3km {NO_ARRIVAL}"));
     }
 
     #[test]
@@ -300,7 +308,7 @@ mod tests {
             &view.within,
         ]
         .into_iter()
-        .chain(view.nearest.iter())
+        .chain(view.nearest.iter().map(|line| &line.text))
         {
             assert!(
                 line.chars().count() <= CHARACTERS_PER_LINE,

@@ -24,20 +24,29 @@ pub struct ViewModel {
     pub battery: String,
     pub quality: String,
     pub within: String,
-    pub nearest: Vec<String>,
+    pub nearest: Vec<Line>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Line {
+    pub text: String,
+    pub state: StateKind,
 }
 
 pub(crate) fn line(
     prediction: &Prediction<Float>,
     state: StateKind,
     now: Option<DateTime<Utc>>,
-) -> String {
-    format!(
-        "{}{} {}",
-        mark(state),
-        distance(prediction.metres),
-        countdown(prediction.at, now)
-    )
+) -> Line {
+    Line {
+        text: format!(
+            "{}{} {}",
+            mark(state),
+            distance(prediction.metres),
+            countdown(prediction.at, now)
+        ),
+        state,
+    }
 }
 
 fn mark(state: StateKind) -> char {
@@ -115,7 +124,7 @@ mod tests {
             Some(instant()),
         );
 
-        assert_eq!(line, "!942m 1:24");
+        assert_eq!(line.text, "!942m 1:24");
     }
 
     #[test]
@@ -173,9 +182,9 @@ mod tests {
                     Some(now),
                 );
                 assert!(
-                    line.chars().count() <= CHARACTERS_PER_LINE,
+                    line.text.chars().count() <= CHARACTERS_PER_LINE,
                     "{line:?} is {} characters at {metres}m and {seconds}s",
-                    line.chars().count(),
+                    line.text.chars().count(),
                 );
             }
         }
@@ -193,7 +202,7 @@ mod tests {
             Some(instant()),
         );
 
-        assert!(line.chars().count() <= CHARACTERS_PER_LINE, "{line:?}");
+        assert!(line.text.chars().count() <= CHARACTERS_PER_LINE, "{line:?}");
     }
 
     #[test]

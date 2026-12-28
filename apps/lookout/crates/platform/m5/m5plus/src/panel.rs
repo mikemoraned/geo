@@ -68,7 +68,9 @@ impl<D: DrawTarget<Color = Rgb565>> Panel<D> {
         ];
         let nearest = (0..NEAREST_ON_SCREEN).map(|index| {
             (
-                view.nearest.get(index).map_or("", String::as_str),
+                view.nearest
+                    .get(index)
+                    .map_or("", |line| line.text.as_str()),
                 CROSSINGS_Y + index as i32 * LINE_HEIGHT,
             )
         });
