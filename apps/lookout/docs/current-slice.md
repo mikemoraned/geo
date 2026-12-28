@@ -45,8 +45,10 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
   brief highlight instead needs a timer per line and a notice matched to a line by position.
 - **The pulse marks the moment of change.** An alert sweeps a green band up the panel, a pass
   sweeps it down, and a miss sweeps a red band down. Each lasts 0.8 s, as the web's animations do.
-- **A pulse draws a frame per loop turn, never the whole sweep at once.** Holding the bus for
-  0.8 s loses incoming sentences. A frame redraws the band's rows and the text lines it left.
+- **A notice draws its whole sweep at once, a frame every 20 ms.** A loop turn that scans takes
+  up to ~260 ms, too slow to move a band smoothly. The receiver sends about 530 bytes a second
+  into a 4 KB buffer, so the 0.8 s sweep loses no sentence, and a press waits in its channel. A
+  frame redraws the band's rows and the text lines it left.
 - **What the board decides sits in `m5_core`, where the host tests it.** That covers the pulse's
   rows at an instant, the button's debounced presses, and which replay plays which sample.
   `m5plus` reads the pin and draws.
@@ -72,6 +74,15 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
   table.
 - Is the main button G37, active-low, as M5's board table gives? The button group verifies it on
   the board first.
+
+### Observations
+
+- **2026-12-28, the first replay on the board, indoors:** each of the four alerts was followed
+  0.9 s later by a miss. A miss is an alerted crossing that falls back without being passed. A
+  suspected cause is the replay rather than the predictor: the kiosk sends only the latest sample
+  due, so after a slow loop turn the train can jump past a crossing with no sample inside the pass
+  radius. Replaying the same journey in the web kiosk, which skips fewer samples, would tell the
+  two apart.
 
 ### Tasks
 
@@ -123,7 +134,9 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 
 - [x] Add a `Pulse` to `m5_core` that gives the band's rows at an instant, per notice kind
 - [x] Set `Device::draws_notices()` to true, and start a pulse on each `Effect::Notify`
-- [ ] Draw a pulse frame per loop turn in `m5plus`, redrawing the text lines it left
+- [x] Draw a pulse frame per loop turn in `m5plus`, redrawing the text lines it left
+  - Drawn as one sweep per notice instead: a frame per loop turn showed the band only once or
+    twice, mid-panel, because a turn that scans takes up to ~260 ms.
 - [ ] Measure the slowest sentence on the board with notices on, against the 262 ms logged before
 - [ ] Measure the main task's peak stack with notices on, against the 55.7 KB a reset took on
   2026-12-28, and raise `CONFIG_ESP_MAIN_TASK_STACK_SIZE` if it leaves less than the margin

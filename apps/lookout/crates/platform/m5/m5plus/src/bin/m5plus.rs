@@ -1,6 +1,7 @@
 use std::time::{Duration, Instant};
 
 use crux_core::Core;
+use embedded_graphics::{draw_target::DrawTarget, pixelcolor::Rgb565};
 use esp_idf_svc::hal::{
     adc::oneshot::{AdcChannelDriver, AdcDriver},
     delay::{Ets, FreeRtos},
@@ -30,6 +31,8 @@ const BATTERY_INTERVAL_S: u64 = 1;
 const REPORT_INTERVAL_S: u64 = 60;
 
 const REST_MS: u32 = 10;
+
+const FRAME_MS: u32 = 20;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     esp_idf_svc::sys::link_patches();
@@ -127,7 +130,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut undrawn = 0;
     let mut least_main_unused = stack_unused();
     let mut least_button_unused = u32::MAX;
-    let mut pulse: Option<Pulse> = None;
 
     loop {
         let mut effects = Vec::new();
@@ -244,22 +246,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     core.process_event(Event::Crossings(Vec::new()));
                 }
                 Effect::Notify(request) => {
-                    if let Some(started) =
+                    if let Some(pulse) =
                         Pulse::noticed(&request.operation.0, Instant::now(), panel::HEIGHT)
                     {
                         log::info!(
-                            "a notice that a crossing was {:?} starts a pulse",
-                            started.kind()
+                            "a notice that a crossing was {:?} sweeps a pulse",
+                            pulse.kind()
                         );
-                        pulse = Some(started);
+                        if let Err(err) = sweep(&mut panel, pulse) {
+                            log::error!("could not draw the pulse: {err:?}");
+                        }
                     }
                 }
                 Effect::Lines(_) | Effect::Water(_) => {}
             }
-        }
-
-        if pulse.is_some_and(|running| running.rows(Instant::now()).is_none()) {
-            pulse = None;
         }
 
         let main_unused = stack_unused();
@@ -276,6 +276,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
         FreeRtos::delay_ms(REST_MS);
     }
+}
+
+fn sweep<D: DrawTarget<Color = Rgb565>>(
+    panel: &mut Panel<D>,
+    mut pulse: Pulse,
+) -> Result<(), D::Error> {
+    while let Some(frame) = pulse.frame(Instant::now()) {
+        panel.pulse(&frame, pulse.kind())?;
+        FreeRtos::delay_ms(FRAME_MS);
+    }
+    Ok(())
 }
 
 fn shown_view(view: ViewModel, kiosk: Option<&Kiosk>) -> ViewModel {

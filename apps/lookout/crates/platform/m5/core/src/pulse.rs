@@ -6,11 +6,19 @@ use platform_core::notice::{Notice, NoticeKind};
 const SPAN: Duration = Duration::from_millis(800);
 const BAND_ROWS: u16 = 24;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Pulse {
     kind: NoticeKind,
     started: Instant,
     panel_rows: u16,
+    drawn: Range<u16>,
+    over: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Frame {
+    pub covered: Range<u16>,
+    pub uncovered: Range<u16>,
 }
 
 impl Pulse {
@@ -19,7 +27,27 @@ impl Pulse {
             kind,
             started,
             panel_rows,
+            drawn: 0..0,
+            over: false,
         }
+    }
+
+    pub fn frame(&mut self, now: Instant) -> Option<Frame> {
+        if self.over {
+            return None;
+        }
+
+        let covered = match self.rows(now) {
+            Some(rows) => rows,
+            None => {
+                self.over = true;
+                0..0
+            }
+        };
+        let uncovered = left(&self.drawn, &covered);
+        self.drawn = covered.clone();
+
+        Some(Frame { covered, uncovered })
     }
 
     pub fn noticed(notices: &[Notice], started: Instant, panel_rows: u16) -> Option<Self> {
@@ -51,6 +79,12 @@ impl Pulse {
 
         Some(on_panel(top)..on_panel(top + band))
     }
+}
+
+fn left(drawn: &Range<u16>, covered: &Range<u16>) -> Range<u16> {
+    let below = drawn.start..covered.start.clamp(drawn.start, drawn.end);
+    let above = covered.end.clamp(drawn.start, drawn.end)..drawn.end;
+    if below.is_empty() { above } else { below }
 }
 
 fn precedence(kind: NoticeKind) -> u8 {
@@ -123,6 +157,79 @@ mod tests {
         assert_eq!(pulsed(&[Passed]), Some(Passed));
         assert_eq!(pulsed(&[Passed, Alerted]), Some(Alerted));
         assert_eq!(pulsed(&[Alerted, Missed, Passed]), Some(Missed));
+    }
+
+    fn at(start: Instant, millis: u64) -> Instant {
+        start + Duration::from_millis(millis)
+    }
+
+    #[test]
+    fn the_first_frame_covers_the_band_and_uncovers_nothing() {
+        let start = Instant::now();
+        let mut pulse = Pulse::new(NoticeKind::Alerted, start, PANEL_ROWS);
+
+        assert_eq!(
+            pulse.frame(at(start, 100)),
+            Some(Frame {
+                covered: 207..231,
+                uncovered: 0..0,
+            })
+        );
+    }
+
+    #[test]
+    fn a_later_frame_uncovers_the_rows_the_band_has_left() {
+        let start = Instant::now();
+        let mut up = Pulse::new(NoticeKind::Alerted, start, PANEL_ROWS);
+        let mut down = Pulse::new(NoticeKind::Passed, start, PANEL_ROWS);
+        up.frame(at(start, 100));
+        down.frame(at(start, 100));
+
+        assert_eq!(
+            up.frame(at(start, 110)),
+            Some(Frame {
+                covered: 204..228,
+                uncovered: 228..231,
+            })
+        );
+        assert_eq!(
+            down.frame(at(start, 110)),
+            Some(Frame {
+                covered: 12..36,
+                uncovered: 9..12,
+            })
+        );
+    }
+
+    #[test]
+    fn a_frame_that_jumps_past_the_band_uncovers_all_of_it() {
+        let start = Instant::now();
+        let mut pulse = Pulse::new(NoticeKind::Alerted, start, PANEL_ROWS);
+        pulse.frame(at(start, 100));
+
+        assert_eq!(
+            pulse.frame(at(start, 400)),
+            Some(Frame {
+                covered: 108..132,
+                uncovered: 207..231,
+            })
+        );
+    }
+
+    #[test]
+    fn the_last_frame_clears_the_band_and_then_there_are_none() {
+        let start = Instant::now();
+        let mut pulse = Pulse::new(NoticeKind::Passed, start, PANEL_ROWS);
+        pulse.frame(at(start, 400));
+
+        assert_eq!(
+            pulse.frame(at(start, 800)),
+            Some(Frame {
+                covered: 0..0,
+                uncovered: 108..132,
+            })
+        );
+        assert_eq!(pulse.frame(at(start, 810)), None);
     }
 
     #[test]
