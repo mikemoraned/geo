@@ -4,7 +4,7 @@
 # anything — well past the template's 8192. What is left over is the headroom for everything
 # the loop then calls into, and an overflow does not report itself as one: it lands as a fault
 # in whatever code is nearby. See docs/device.md.
-CONFIG_ESP_MAIN_TASK_STACK_SIZE=49152
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=81920
 
 # Traps an overflow where it happens and names the task, rather than leaving it to surface as a
 # corrupt pointer inside an unrelated driver. Every hard-to-diagnose crash on this board has

@@ -111,7 +111,13 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 - [x] Give `Kiosk` the sample due at an instant, over a two-minute span per journey
 - [x] Send `Event::Reset` at each journey's start and on returning to live data
 - [ ] Show `replay i/N` on the quality line while a replay plays
-- [ ] Wire the button and `Kiosk` into the `m5plus` loop, dropping sentences during a replay
+- [x] Wire the button and `Kiosk` into the `m5plus` loop, dropping sentences during a replay
+  - On the board, a press during a replay often went unseen. Most loop turns send a replayed fix,
+    whose scan takes up to ~260 ms, so the loop read the pin too seldom to catch a natural press.
+- [x] Read the button on a thread of its own every 10 ms, sending each press to the loop over a
+  channel, so a slow loop turn delays a press rather than losing it
+- [ ] Ask the user to flash the board, and confirm that presses register at a natural pace during
+  a replay
 
 #### The pulse
 
@@ -119,8 +125,8 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 - [ ] Set `Device::draws_notices()` to true, and start a pulse on each `Effect::Notify`
 - [ ] Draw a pulse frame per loop turn in `m5plus`, redrawing the text lines it left
 - [ ] Measure the slowest sentence on the board with notices on, against the 262 ms logged before
-- [ ] Measure the main task's unused stack with notices on, against the 7,436 bytes logged on
-  2026-12-28, and raise `CONFIG_ESP_MAIN_TASK_STACK_SIZE` if it falls below the margin
+- [ ] Measure the main task's peak stack with notices on, against the 55.7 KB a reset took on
+  2026-12-28, and raise `CONFIG_ESP_MAIN_TASK_STACK_SIZE` if it leaves less than the margin
   `device.md` asks for
 
 #### Refactor and generalise

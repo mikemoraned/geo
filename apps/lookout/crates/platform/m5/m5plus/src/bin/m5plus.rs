@@ -11,7 +11,6 @@ use esp_idf_svc::hal::{
     units::FromValueType,
 };
 use m5_core::Device;
-use m5_core::button::{Button, Contact};
 use m5_core::kiosk::{Cue, Showing};
 use mipidsi::{
     Builder,
@@ -21,7 +20,7 @@ use mipidsi::{
 };
 use platform_core::{Effect, Event, Lookout};
 
-use m5plus::{battery, gnss, gnss::Gnss, panel, panel::Panel};
+use m5plus::{battery, button, gnss, gnss::Gnss, panel, panel::Panel};
 
 const DISPLAY_BUFFER: usize = 512;
 
@@ -105,9 +104,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let adc = AdcDriver::new(peripherals.adc1)?;
     let mut battery_pin = AdcChannelDriver::new(&adc, peripherals.pins.gpio38, &battery::config())?;
 
-    let front = PinDriver::input(peripherals.pins.gpio37, Pull::Floating)?;
-    let mut button = Button::new();
-    let mut presses: u32 = 0;
+    let presses = button::watch(PinDriver::input(peripherals.pins.gpio37, Pull::Floating)?)?;
+    let mut pressed: u32 = 0;
 
     let core: Box<Core<Lookout<Device>>> = Box::new(Core::new());
     let replays = m5_core::carried::replays();
@@ -126,31 +124,28 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut listened = Instant::now();
     let mut drawn = 0;
     let mut undrawn = 0;
+    let mut least_main_unused = stack_unused();
+    let mut least_button_unused = u32::MAX;
 
     loop {
         let mut effects = Vec::new();
         let now = Instant::now();
 
-        let contact = if front.is_low() {
-            Contact::Held
-        } else {
-            Contact::Released
-        };
-        if button.read(contact, now).is_some() {
-            presses += 1;
+        for _ in presses.try_iter() {
+            pressed += 1;
             match kiosk.as_mut() {
                 Some(kiosk) => {
                     let was = kiosk.showing();
                     let is = kiosk.advance(now);
                     log::info!(
-                        "the front button was pressed, {presses} times since startup; \
+                        "the front button was pressed, {pressed} times since startup; \
                          the kiosk moves from {} to {}",
                         shown(was, replays.len()),
                         shown(is, replays.len()),
                     );
                 }
                 None => log::info!(
-                    "the front button was pressed, {presses} times since startup; \
+                    "the front button was pressed, {pressed} times since startup; \
                      the map carries no replays to show"
                 ),
             }
@@ -159,11 +154,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         if let Some(kiosk) = kiosk.as_mut() {
             match kiosk.due(now) {
                 Some(Cue::Reset) => {
-                    log::info!(
-                        "the kiosk resets the core to show {}",
-                        shown(kiosk.showing(), replays.len())
-                    );
                     effects.extend(core.process_event(Event::Reset));
+                    log::info!(
+                        "the kiosk reset the core to show {}; {} bytes of main task stack never used",
+                        shown(kiosk.showing(), replays.len()),
+                        stack_unused(),
+                    );
                 }
                 Some(Cue::Replay(replayed)) => match m5_core::carried::replayed(replayed) {
                     Ok(sample) => effects.extend(core.process_event(Event::Position(sample))),
@@ -246,6 +242,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     core.process_event(Event::Crossings(Vec::new()));
                 }
                 Effect::Lines(_) | Effect::Water(_) | Effect::Notify(_) => {}
+            }
+        }
+
+        let main_unused = stack_unused();
+        if main_unused < least_main_unused {
+            least_main_unused = main_unused;
+            log::info!("the main task's unused stack fell to {main_unused} bytes");
+        }
+        if let Some(button_unused) = button::stack_unused() {
+            if button_unused < least_button_unused {
+                least_button_unused = button_unused;
+                log::info!("the button task's unused stack fell to {button_unused} bytes");
             }
         }
 
