@@ -1659,6 +1659,7 @@ name = "m5plus"
 version = "0.1.0"
 dependencies = [
  "crux_core",
+ "domain",
  "embedded-graphics",
  "embuild",
  "esp-idf-svc",

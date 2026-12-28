@@ -101,17 +101,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 #### Line colour
 
 - [x] Carry each line's `StateKind` in `ViewModel::nearest`, beside its text
-- [ ] Colour each line by its state in `m5plus::panel::Panel`
-
-#### The pulse
-
-- [ ] Add a `Pulse` to `m5_core` that gives the band's rows at an instant, per notice kind
-- [ ] Set `Device::draws_notices()` to true, and start a pulse on each `Effect::Notify`
-- [ ] Draw a pulse frame per loop turn in `m5plus`, redrawing the text lines it left
-- [ ] Measure the slowest sentence on the board with notices on, against the 262 ms logged before
-- [ ] Measure the main task's unused stack with notices on, against the 7,436 bytes logged on
-  2026-12-28, and raise `CONFIG_ESP_MAIN_TASK_STACK_SIZE` if it falls below the margin
-  `device.md` asks for
+- [x] Colour each line by its state in `m5plus::panel::Panel`
 
 #### The button and kiosk mode
 
@@ -122,6 +112,16 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 - [ ] Send `Event::Reset` at each journey's start and on returning to live data
 - [ ] Show `replay i/N` on the quality line while a replay plays
 - [ ] Wire the button and `Kiosk` into the `m5plus` loop, dropping sentences during a replay
+
+#### The pulse
+
+- [ ] Add a `Pulse` to `m5_core` that gives the band's rows at an instant, per notice kind
+- [ ] Set `Device::draws_notices()` to true, and start a pulse on each `Effect::Notify`
+- [ ] Draw a pulse frame per loop turn in `m5plus`, redrawing the text lines it left
+- [ ] Measure the slowest sentence on the board with notices on, against the 262 ms logged before
+- [ ] Measure the main task's unused stack with notices on, against the 7,436 bytes logged on
+  2026-12-28, and raise `CONFIG_ESP_MAIN_TASK_STACK_SIZE` if it falls below the margin
+  `device.md` asks for
 
 #### Refactor and generalise
 
