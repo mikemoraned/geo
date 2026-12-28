@@ -803,3 +803,16 @@ The READMEs of `evaluation-py` and `platform-core` name these identifiers, and c
 
 - **Whether a notice is a notification.** A notice also covers passed and missed crossings. The
   glossary decides whether a notification covers them too, or a notice keeps its own name.
+
+## Slice: find what corrupts a stack frame on the device
+
+### Target
+
+The M5 board double-exceptions after anything from seconds to an hour, on every `crux_core`
+version tried. `device.md` records the runs and the signature: an interrupt spills a register
+window whose saved stack pointer is zero. Find the cause, and fix it or work around it, so that a
+full kiosk cycle and an hour of live data both run without a reboot.
+
+On 2026-12-28 the kiosk replayed journeys indoors on 1.100.0.0. The fault struck after about 1
+minute in one run and after about 11 minutes in another, with the same signature. A replay sends
+the core 2 to 8 fixes a second rather than 1, so it reproduces the fault sooner than live data.

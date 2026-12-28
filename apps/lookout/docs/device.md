@@ -242,8 +242,10 @@ moment of overflow and names the task.
   `uxTaskGetStackHighWaterMark(null)` at startup so there is a number rather than an estimate.
 - **Size the stack by the headroom left over, not by the peak.** What remains after `main`'s
   own frame is what everything the loop calls into has to fit in: a display driver, a
-  formatter, a parser. 32,768 leaves around 6 KB of it, which is thin against the failure mode
-  above; 49,152 leaves around 22 KB.
+  formatter, a parser. Startup takes about 41.7 KB. A reset of the core, which rebuilds its
+  model and checks the carried crossings again, takes the peak to about 55.7 KB, and a scan
+  goes no deeper. 49,152 therefore overflows on every reset. 81,920 leaves about 26 KB above
+  the reset's peak.
 - **Raising main's stack does nothing for a fault on another task**, which is what makes a
   NimBLE callback overflow so confusing.
 
@@ -284,6 +286,7 @@ channels, an `Arc`, and a slab entry.
 | 0.20 | 1.90.0 | no BLE, no radio of any kind | double exception on the first event |
 | 0.20 | 1.98.1.0 | indoors, by a window | four double exceptions in 48 minutes, after 3, 12, 6, and 2 minutes, then 20 minutes clean |
 | 0.20 | 1.100.0.0 | a real fix of 6 to 9 satellites, falling back to estimates in the last 10 minutes | 59 minutes, no reboot |
+| 0.20 | 1.100.0.0 | indoors with no fix, replaying recorded journeys at 2 to 8 fixes a second | two runs, a double exception after about 1 minute and after about 11 minutes |
 
 **BLE is not a precondition.** 0.20 faults with nothing but a UART, a display and an ADC on the
 board.
@@ -312,6 +315,8 @@ Three signatures, all reproducible. The double exception on 0.20 and 1.98.1.0 ma
 `0x400912e6`, inside `_xt_context_save`, and the stack pointer is `0x3ffbb8f0` or `0x3ffbb8b0`. An
 interrupt arrives while `memcpy` is in its loop, and saving the interrupted context spills a
 register window whose stack pointer is zero. The spill writes 32 bytes below it, at `0xffffffe0`.
+On 1.100.0.0 the PC is `0x400915d2`, also inside `_xt_context_save`, with the same spill and
+`memcpy` in the loop registers.
 A zero stack pointer in a saved window is a corrupted frame, not an exhausted stack. espflash
 labels both addresses `rwip_heap_env`, but `0x3ffbb8f0` lies in the heap, above `_heap_start`.
 
