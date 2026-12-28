@@ -75,8 +75,9 @@ an alert, then a pass.
 
 The sweep is drawn whole, a frame every 20 ms, before the loop turns again. A loop turn that scans
 takes up to about 260 ms, so a frame per turn shows the band once or twice, mid-panel. The receiver
-sends about 530 bytes a second into a 4 KB buffer, so the sweep loses no sentence. Each frame
-blackens the rows the band has left and redraws the text lines that cross them.
+sends about 530 bytes a second into a 4 KB buffer, so one sweep loses no sentence. Sweeps that
+follow one another do overflow it, losing up to a fifth of a minute's bytes on the board. Each
+frame blackens the rows the band has left and redraws the text lines that cross them.
 
 ## Kiosk mode replays the map's journeys
 

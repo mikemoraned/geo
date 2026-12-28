@@ -126,7 +126,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut reported = Instant::now();
     let mut longest_sentence = Duration::ZERO;
     let mut longest_fix = Duration::ZERO;
-    let mut slowest_fix = Duration::ZERO;
     let mut listened = Instant::now();
     let mut drawn = 0;
     let mut undrawn = 0;
@@ -171,15 +170,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     Ok(sample) => {
                         let started = Instant::now();
                         effects.extend(core.process_event(Event::Position(sample)));
-                        let took = started.elapsed();
-                        longest_fix = longest_fix.max(took);
-                        if took > slowest_fix {
-                            slowest_fix = took;
-                            log::info!(
-                                "the slowest replayed fix since startup rose to {} µs",
-                                took.as_micros()
-                            );
-                        }
+                        longest_fix = longest_fix.max(started.elapsed());
                     }
                     Err(unreplayed) => log::error!("could not replay {replayed:?}: {unreplayed}"),
                 },

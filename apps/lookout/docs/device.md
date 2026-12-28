@@ -289,6 +289,7 @@ channels, an `Arc`, and a slab entry.
 | 0.20 | 1.100.0.0 | indoors with no fix, replaying recorded journeys at 2 to 8 fixes a second | two runs, a double exception after about 1 minute and after about 11 minutes |
 | 0.20 | 1.100.0.0 | indoors with a fix of 7 satellites, replaying a recorded journey and drawing its notices | a jump to address zero 30 s into the replay, then 15 minutes of live data with no reboot |
 | 0.20 | 1.100.0.0 | the same code as the row above, plus one log call, indoors with no fix and no replay | more than 30 double exceptions, most within a second of startup, the longest run about 4 minutes |
+| 0.20 | 1.100.0.0 | the binary of two rows above, rebuilt byte for byte, indoors with no fix, 10 minutes live then the kiosk | a double free 25 s into the sixth replay, after 20 minutes, then 6 minutes of live data with no reboot |
 
 **BLE is not a precondition.** 0.20 faults with nothing but a UART, a display and an ADC on the
 board.
@@ -319,13 +320,14 @@ interrupt arrives while `memcpy` is in its loop, and saving the interrupted cont
 register window whose stack pointer is zero. The spill writes 32 bytes below it, at `0xffffffe0`.
 On 1.100.0.0 the PC is `0x400915d2`, also inside `_xt_context_save`, with the same spill and
 `memcpy` in the loop registers.
-
-**The fault follows the code layout.** One added log call, on a path that never ran, turned 15
-minutes on live data into a reboot within seconds of most startups. Every one of those crashes had
-the stack pointer `0x3ffc6630`, a task stack in the heap, so the fault struck the same task at the
-same depth each time.
 A zero stack pointer in a saved window is a corrupted frame, not an exhausted stack. espflash
 labels both addresses `rwip_heap_env`, but `0x3ffbb8f0` lies in the heap, above `_heap_start`.
+
+**The code layout changes how often the fault strikes, but does not decide it.** One added log
+call, on a path that never ran, turned 15 minutes on live data into a reboot within seconds of most
+startups. Every one of those crashes had the stack pointer `0x3ffc6630`, inside the main task's
+stack, which the heap holds. Removing the call rebuilt the earlier binary byte for byte. That binary
+had crashed 30 s into a replay, and on the next run it lasted 20 minutes.
 
 ```
 crux_core::command::Command::new → Box::new_uninit → CommandContext::spawn
@@ -354,6 +356,17 @@ A fourth, seen once on 1.100.0.0, jumps to address zero while the core handles a
 ```
 InstrFetchProhibited, PC = 0x00000000, backtrace CORRUPTED at once, with a return into
 Lookout::update in A8 and memcpy in the loop registers
+```
+
+A fifth, also seen once on 1.100.0.0, is the allocator refusing a double free. The main task
+frees the buffer of the `Vec<Effect>` that `Core::process_event` returned, as `Vec::extend`
+consumes it, and finds the block already free. Its frames run from `0x3ffc6820` to `0x3ffca880`,
+just above the `0x3ffc6630` of the double exceptions.
+
+```
+assert failed: tlsf_free tlsf.c:630 (!block_is_free(block) && "block already marked as free")
+tlsf_free ← heap_caps_free ← free ← __rust_dealloc ← RawVecInner::deallocate
+  ← Vec<Effect>::spec_extend(IntoIter<Effect>) ← m5plus::main
 ```
 
 **The third is not a stack overflow, despite presenting as the same fault an overflow gives.**

@@ -867,6 +867,10 @@ On 2026-12-28 the kiosk replayed journeys indoors on 1.100.0.0. The fault struck
 minute in one run and after about 11 minutes in another, with the same signature. A replay sends
 the core 2 to 8 fixes a second rather than 1, so it reproduces the fault sooner than live data.
 
+The best lead is a double free with a symbolised backtrace, from a later run of the same kind. The
+main task freed the `Vec<Effect>` that `Core::process_event` returned and found its buffer already
+free. `device.md` records it as the fifth signature.
+
 Ideas to try:
 
 - Run the board on its battery with no USB cable, and watch the panel for the clear and redraw a
@@ -874,3 +878,9 @@ Ideas to try:
   crash `device.md` records was read from the serial console, with a computer attached.
 - Save each panic to flash as a core dump, and read it back with `espcoredump`. An untethered run
   then keeps its backtrace.
+
+### Tasks
+
+- [ ] Let a sweep give way while the receiver has bytes waiting, so sweeps that follow one another
+  lose no sentence. On 2026-12-28 a cluster of eight sweeps in ten seconds cost a fifth of a
+  minute's receiver bytes.

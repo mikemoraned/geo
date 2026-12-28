@@ -47,7 +47,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
   sweeps it down, and a miss sweeps a red band down. Each lasts 0.8 s, as the web's animations do.
 - **A notice draws its whole sweep at once, a frame every 20 ms.** A loop turn that scans takes
   up to ~260 ms, too slow to move a band smoothly. The receiver sends about 530 bytes a second
-  into a 4 KB buffer, so the 0.8 s sweep loses no sentence, and a press waits in its channel. A
+  into a 4 KB buffer, so one 0.8 s sweep loses no sentence, and a press waits in its channel. A
   frame redraws the band's rows and the text lines it left.
 - **What the board decides sits in `m5_core`, where the host tests it.** That covers the pulse's
   rows at an instant, the button's debounced presses, and which replay plays which sample.
@@ -83,6 +83,11 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
   due, so after a slow loop turn the train can jump past a crossing with no sample inside the pass
   radius. Replaying the same journey in the web kiosk, which skips fewer samples, would tell the
   two apart.
+- **2026-12-28, a kiosk cycle indoors:** sweeps that follow one another lose receiver bytes. The
+  receiver sends about 36 KB a minute, and the replay minutes read 29–36 KB, the least in the
+  minute with eight sweeps in ten seconds. Truncated lines such as `$GNG,V,N` show the buffer
+  overflowing. A replay drops the sentences anyway, but live data with notices close together
+  would lose fixes.
 
 ### Tasks
 
@@ -136,11 +141,9 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 - [x] Draw a pulse frame per loop turn in `m5plus`, redrawing the text lines it left
   - Drawn as one sweep per notice instead: a frame per loop turn showed the band only once or
     twice, mid-panel, because a turn that scans takes up to ~260 ms.
-- [-] Measure the slowest sentence on the board with notices on, against the 262 ms logged before
-  - Blocked by the crux fault, which the slice "find what corrupts a stack frame on the device"
-    takes up. Live sentences took 276–279 ms with notices on, though none fired. The board logs
-    each new slowest replayed fix, but no run lasted long enough to log one. It crashed 30 s into a
-    replay on one build, and within seconds of most startups on the next.
+- [x] Measure the slowest sentence on the board with notices on, against the 262 ms logged before
+  - Measured as the slowest replayed fix, minute by minute over six replays: 285–303 ms. A live
+    sentence with a fix took 276–279 ms on the same build, with no notice firing.
 - [x] Measure the main task's peak stack with notices on, against the 55.7 KB a reset took on
   2026-12-28, and raise `CONFIG_ESP_MAIN_TASK_STACK_SIZE` if it leaves less than the margin
   `device.md` asks for
@@ -157,4 +160,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
   - The partition is 8,323,072 bytes. `save-image` assumes 4 MB of flash unless given
     `--flash-size 8mb`, and the board's boot log shows the 8 MB table. The image is 1,166,624
     bytes, 14% of it.
-- [ ] Ask the user to flash the board, and watch a full kiosk cycle and a live session
+- [-] Ask the user to flash the board, and watch a full kiosk cycle and a live session
+  - Blocked by the crux fault, which the slice "find what corrupts a stack frame on the device"
+    takes up. Replays 1 to 5 played through, with the label, the line colours and the sweeps as
+    designed, and a double free struck 25 s into replay 6. Live data ran before and after.
