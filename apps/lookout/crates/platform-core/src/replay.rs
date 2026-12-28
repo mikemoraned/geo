@@ -290,6 +290,55 @@ fn misalignment(_: PodCastError) -> FormatError {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::pointset::Aligned;
+
+    static FOUR_FIXES: &Aligned<[u8; 112]> =
+        &Aligned(*include_bytes!("../tests/four-fixes.replays"));
+
+    #[test]
+    fn a_file_from_the_packer_reads_back() {
+        let replays = Replays::new(&FOUR_FIXES.0).unwrap();
+
+        assert_eq!(replays.len(), 1);
+        let fixes: Vec<Fix> = replays.journey(0).unwrap().iter().collect();
+        assert_eq!(
+            fixes,
+            [
+                Fix {
+                    since_start_ms: 0,
+                    latitude: 49.47948,
+                    longitude: 8.468973,
+                    speed_mps: None,
+                    heading_degrees: None,
+                    accuracy_metres: Some(84.8),
+                },
+                Fix {
+                    since_start_ms: 10_266,
+                    latitude: 49.47952,
+                    longitude: 8.469109,
+                    speed_mps: None,
+                    heading_degrees: None,
+                    accuracy_metres: Some(41.6),
+                },
+                Fix {
+                    since_start_ms: 22_174,
+                    latitude: 49.479496,
+                    longitude: 8.469023,
+                    speed_mps: None,
+                    heading_degrees: None,
+                    accuracy_metres: Some(65.7),
+                },
+                Fix {
+                    since_start_ms: 31_558,
+                    latitude: 49.47939,
+                    longitude: 8.469162,
+                    speed_mps: Some(0.0),
+                    heading_degrees: None,
+                    accuracy_metres: Some(26.4),
+                },
+            ]
+        );
+    }
 
     const MANNHEIM: (f32, f32) = (49.47952, 8.469109);
     const NEXT_TO_MANNHEIM: (f32, f32) = (49.47948, 8.468973);
