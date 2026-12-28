@@ -5177,6 +5177,7 @@ name = "map"
 version = "1.0.0-alpha.3"
 dependencies = [
  "arrow 57.3.3",
+ "bytemuck",
  "chrono",
  "clap",
  "domain",
@@ -5185,6 +5186,7 @@ dependencies = [
  "geojson",
  "medallion",
  "medallion-model",
+ "platform-core",
  "serde",
  "serde_arrow",
  "serde_json",

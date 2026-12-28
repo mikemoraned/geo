@@ -7,12 +7,14 @@ use chrono::Utc;
 use clap::Parser;
 use map::base::write_base_map;
 use map::journeys::write_journeys;
+use map::replays::write_replays;
 use map::tiles::{encode, tile};
 use medallion::MedallionArgs;
 use session_crossings::gold::{Choosing, choose};
 
 const ARTIFACT: &str = "map";
 const FILE: &str = "map.pmtiles";
+const REPLAYS: &str = "journeys.replays";
 const JOURNEYS: &str = "journeys.geojsonseq";
 const BASE_MAP: &str = "base.geojsonseq";
 const MVT: &str = "map.mvt.pmtiles";
@@ -21,7 +23,7 @@ const MAX_ZOOM: u8 = 12;
 #[derive(Parser)]
 #[command(
     about = "Pack the sessions worth replaying, with the rail and water the crossings name, into \
-             PMTiles"
+             PMTiles, and the sessions alone into a replay file a device reads in place"
 )]
 struct Args {
     #[command(flatten)]
@@ -102,6 +104,19 @@ async fn main() -> Result<(), Box<dyn Error>> {
     let mvt = features.path().join(MVT);
     tile(&[&journeys, &base_map], MAX_ZOOM, &mvt)?;
     fs::create_dir_all(&output)?;
+
+    let replayed = output.join(REPLAYS);
+    let mut writing = BufWriter::new(File::create(&replayed)?);
+    let bytes = write_replays(&replays, &mut writing)?;
+    writing.flush()?;
+
+    tracing::info!(
+        path = %replayed.display(),
+        journeys = replays.len(),
+        bytes,
+        "wrote the replays",
+    );
+
     let packed = output.join(FILE);
     encode(&mvt, &packed)?;
 

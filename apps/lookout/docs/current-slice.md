@@ -91,7 +91,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 #### The replay file
 
 - [x] Define the replay layout and its in-place reader in `platform-core`, beside `pointset`
-- [ ] Write the replay file from `pack_map` into the map's version dir
+- [x] Write the replay file from `pack_map` into the map's version dir
 - [ ] Add a packed fixture to `platform-core/tests` and a test that reads it
 - [ ] Re-run `just gold-pack-map` to write a map version that holds the replays
 - [ ] Carry the replays in `m5_core::carried`, its build script reading `map.version`
