@@ -10,6 +10,12 @@ pub enum Showing {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Cue {
+    Reset,
+    Replay(Replayed),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Replayed {
     pub journey: usize,
     pub sample: usize,
@@ -29,6 +35,7 @@ enum State {
 pub struct Kiosk {
     samples: Vec<NonZeroUsize>,
     state: State,
+    reset_due: bool,
 }
 
 impl Kiosk {
@@ -39,6 +46,7 @@ impl Kiosk {
             Some(Self {
                 samples,
                 state: State::Live,
+                reset_due: false,
             })
         }
     }
@@ -61,12 +69,17 @@ impl Kiosk {
                 }
             }
         };
+        self.reset_due = true;
         self.showing()
     }
 
-    pub fn due(&mut self, now: Instant) -> Option<Replayed> {
+    pub fn due(&mut self, now: Instant) -> Option<Cue> {
         if self.journey_over(now) {
             self.advance(now);
+        }
+        if self.reset_due {
+            self.reset_due = false;
+            return Some(Cue::Reset);
         }
 
         let State::Replay {
@@ -83,10 +96,10 @@ impl Kiosk {
         }
         *sent = Some(sample);
 
-        Some(Replayed {
+        Some(Cue::Replay(Replayed {
             journey: *journey,
             sample,
-        })
+        }))
     }
 
     fn journey_over(&self, now: Instant) -> bool {
@@ -127,8 +140,13 @@ mod tests {
         Duration::from_secs(seconds)
     }
 
-    fn replayed(journey: usize, sample: usize) -> Option<Replayed> {
-        Some(Replayed { journey, sample })
+    fn replayed(journey: usize, sample: usize) -> Option<Cue> {
+        Some(Cue::Replay(Replayed { journey, sample }))
+    }
+
+    fn pressed(kiosk: &mut Kiosk, at: Instant) {
+        kiosk.advance(at);
+        assert_eq!(kiosk.due(at), Some(Cue::Reset));
     }
 
     #[test]
@@ -183,28 +201,41 @@ mod tests {
     }
 
     #[test]
-    fn live_data_has_no_sample_due() {
+    fn live_data_has_nothing_due_until_a_press() {
         let mut kiosk = kiosk(&[4]);
 
         assert_eq!(kiosk.due(Instant::now()), None);
     }
 
     #[test]
-    fn a_journey_starts_on_its_first_sample() {
+    fn a_journey_resets_before_its_first_sample() {
         let mut kiosk = kiosk(&[4]);
         let start = Instant::now();
         kiosk.advance(start);
 
+        assert_eq!(kiosk.due(start), Some(Cue::Reset));
         assert_eq!(kiosk.due(start), replayed(0, 0));
+    }
+
+    #[test]
+    fn returning_to_live_data_resets_once() {
+        let mut kiosk = kiosk(&[4]);
+        let start = Instant::now();
+        pressed(&mut kiosk, start);
+
+        kiosk.advance(start + secs(10));
+
+        assert_eq!(kiosk.due(start + secs(10)), Some(Cue::Reset));
+        assert_eq!(kiosk.due(start + secs(11)), None);
     }
 
     #[test]
     fn a_journey_of_four_samples_moves_on_every_thirty_seconds() {
         let mut kiosk = kiosk(&[4]);
         let start = Instant::now();
-        kiosk.advance(start);
+        pressed(&mut kiosk, start);
 
-        let due: Vec<Option<Replayed>> = [0, 29, 30, 60, 90, 119]
+        let due: Vec<Option<Cue>> = [0, 29, 30, 60, 90, 119]
             .into_iter()
             .map(|seconds| kiosk.due(start + secs(seconds)))
             .collect();
@@ -226,7 +257,7 @@ mod tests {
     fn a_sample_is_due_once() {
         let mut kiosk = kiosk(&[4]);
         let start = Instant::now();
-        kiosk.advance(start);
+        pressed(&mut kiosk, start);
         kiosk.due(start + secs(30));
 
         assert_eq!(kiosk.due(start + secs(31)), None);
@@ -236,43 +267,46 @@ mod tests {
     fn a_late_look_skips_to_the_latest_sample_due() {
         let mut kiosk = kiosk(&[4]);
         let start = Instant::now();
-        kiosk.advance(start);
+        pressed(&mut kiosk, start);
         kiosk.due(start);
 
         assert_eq!(kiosk.due(start + secs(95)), replayed(0, 3));
     }
 
     #[test]
-    fn after_two_minutes_the_next_journey_starts() {
+    fn after_two_minutes_the_next_journey_resets_then_starts() {
         let mut kiosk = kiosk(&[4, 2]);
         let start = Instant::now();
-        kiosk.advance(start);
+        pressed(&mut kiosk, start);
 
-        assert_eq!(kiosk.due(start + secs(120)), replayed(1, 0));
+        assert_eq!(kiosk.due(start + secs(120)), Some(Cue::Reset));
         assert_eq!(kiosk.showing(), Showing::Replay(1));
+        assert_eq!(kiosk.due(start + secs(120)), replayed(1, 0));
         assert_eq!(kiosk.due(start + secs(179)), None);
         assert_eq!(kiosk.due(start + secs(180)), replayed(1, 1));
     }
 
     #[test]
-    fn after_the_last_journey_live_data_returns() {
+    fn after_the_last_journey_live_data_returns_with_a_reset() {
         let mut kiosk = kiosk(&[4, 2]);
         let start = Instant::now();
-        kiosk.advance(start);
+        pressed(&mut kiosk, start);
+        kiosk.due(start + secs(120));
         kiosk.due(start + secs(120));
 
-        assert_eq!(kiosk.due(start + secs(240)), None);
+        assert_eq!(kiosk.due(start + secs(240)), Some(Cue::Reset));
         assert_eq!(kiosk.showing(), Showing::Live);
+        assert_eq!(kiosk.due(start + secs(241)), None);
     }
 
     #[test]
     fn a_press_starts_the_next_journey_at_its_first_sample() {
         let mut kiosk = kiosk(&[4, 2]);
         let start = Instant::now();
-        kiosk.advance(start);
+        pressed(&mut kiosk, start);
         kiosk.due(start + secs(50));
 
-        kiosk.advance(start + secs(50));
+        pressed(&mut kiosk, start + secs(50));
 
         assert_eq!(kiosk.due(start + secs(50)), replayed(1, 0));
         assert_eq!(kiosk.due(start + secs(110)), replayed(1, 1));

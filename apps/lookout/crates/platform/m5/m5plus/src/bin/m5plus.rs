@@ -12,6 +12,7 @@ use esp_idf_svc::hal::{
 };
 use m5_core::Device;
 use m5_core::button::{Button, Contact};
+use m5_core::kiosk::{Cue, Showing};
 use mipidsi::{
     Builder,
     interface::SpiInterface,
@@ -110,6 +111,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let core: Box<Core<Lookout<Device>>> = Box::new(Core::new());
     let replays = m5_core::carried::replays();
+    let mut kiosk = m5_core::carried::kiosk();
     log::info!(
         "carrying {} crossings and {} replays of {} fixes; {} bytes of main task stack never used",
         m5_core::carried::crossings().len(),
@@ -127,21 +129,60 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     loop {
         let mut effects = Vec::new();
+        let now = Instant::now();
 
         let contact = if front.is_low() {
             Contact::Held
         } else {
             Contact::Released
         };
-        if button.read(contact, Instant::now()).is_some() {
+        if button.read(contact, now).is_some() {
             presses += 1;
-            log::info!("the front button was pressed, {presses} times since startup");
+            match kiosk.as_mut() {
+                Some(kiosk) => {
+                    let was = kiosk.showing();
+                    let is = kiosk.advance(now);
+                    log::info!(
+                        "the front button was pressed, {presses} times since startup; \
+                         the kiosk moves from {} to {}",
+                        shown(was, replays.len()),
+                        shown(is, replays.len()),
+                    );
+                }
+                None => log::info!(
+                    "the front button was pressed, {presses} times since startup; \
+                     the map carries no replays to show"
+                ),
+            }
         }
 
-        for sentence in gnss.sentences() {
-            let started = Instant::now();
-            effects.extend(core.process_event(Event::Sentence(sentence)));
-            longest_sentence = longest_sentence.max(started.elapsed());
+        if let Some(kiosk) = kiosk.as_mut() {
+            match kiosk.due(now) {
+                Some(Cue::Reset) => {
+                    log::info!(
+                        "the kiosk resets the core to show {}",
+                        shown(kiosk.showing(), replays.len())
+                    );
+                    effects.extend(core.process_event(Event::Reset));
+                }
+                Some(Cue::Replay(replayed)) => match m5_core::carried::replayed(replayed) {
+                    Ok(sample) => effects.extend(core.process_event(Event::Position(sample))),
+                    Err(unreplayed) => log::error!("could not replay {replayed:?}: {unreplayed}"),
+                },
+                None => {}
+            }
+        }
+
+        let sentences = gnss.sentences();
+        let live = kiosk
+            .as_ref()
+            .is_none_or(|kiosk| kiosk.showing() == Showing::Live);
+        if live {
+            for sentence in sentences {
+                let started = Instant::now();
+                effects.extend(core.process_event(Event::Sentence(sentence)));
+                longest_sentence = longest_sentence.max(started.elapsed());
+            }
         }
 
         if battery_read.elapsed().as_secs() >= BATTERY_INTERVAL_S {
@@ -209,6 +250,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
 
         FreeRtos::delay_ms(REST_MS);
+    }
+}
+
+fn shown(showing: Showing, journeys: usize) -> String {
+    match showing {
+        Showing::Live => "live data".to_string(),
+        Showing::Replay(journey) => format!("replay {} of {journeys}", journey + 1),
     }
 }
 

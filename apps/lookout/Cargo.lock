@@ -5170,6 +5170,7 @@ dependencies = [
  "platform-core",
  "predictor",
  "test-predictor",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

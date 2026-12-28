@@ -109,7 +109,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 - [x] Add debounced presses to `m5_core`, from the pin level read each loop turn
 - [x] Add a `Kiosk` to `m5_core`: live, then each replay in turn, then live again
 - [x] Give `Kiosk` the sample due at an instant, over a two-minute span per journey
-- [ ] Send `Event::Reset` at each journey's start and on returning to live data
+- [x] Send `Event::Reset` at each journey's start and on returning to live data
 - [ ] Show `replay i/N` on the quality line while a replay plays
 - [ ] Wire the button and `Kiosk` into the `m5plus` loop, dropping sentences during a replay
 
