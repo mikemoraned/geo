@@ -150,7 +150,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 
 #### Wrap-up
 
-- [ ] Update `platform-core/README.md`: the board's shell now draws notices
+- [x] Update `platform-core/README.md`: the board's shell now draws notices
 - [ ] Update `crates/platform/m5/README.md` with the line colours, the pulse, and kiosk mode
 - [ ] Document the replay file in `crates/map/README.md`
 - [ ] Correct the firmware size in `device.md`, measured as the `espflash save-image` app image
