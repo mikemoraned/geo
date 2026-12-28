@@ -95,7 +95,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 - [x] Add a packed fixture to `platform-core/tests` and a test that reads it
   - `four-fixes.replays` holds the first four fixes of the first journey `pack_map` wrote from
     the silver of 2026-12-28, cut column by column from the file under a one-journey header.
-- [ ] Re-run `just gold-pack-map` to write a map version that holds the replays
+- [x] Re-run `just gold-pack-map` to write a map version that holds the replays
 - [ ] Carry the replays in `m5_core::carried`, its build script reading `map.version`
 
 #### Line colour
