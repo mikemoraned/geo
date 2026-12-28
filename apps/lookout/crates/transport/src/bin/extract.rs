@@ -1,13 +1,14 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
+use std::str::FromStr;
 
 use chrono::Utc;
 use clap::{Parser, Subcommand};
 use medallion::{Country, MedallionArgs, Root};
-use medallion_model::{ExtractId, ExtractManifestRowV3, OvertureRelease};
+use medallion_model::{ExtractId, ExtractManifestRowV3, NotAnOvertureRelease, OvertureRelease};
 use transport::{
     extract::{self, Extraction, Extractor},
-    overture::{Overture, Release, ReleaseChoice},
+    overture::{DEFAULT_RELEASE, Overture, Release, ReleaseChoice},
 };
 
 #[derive(Parser)]
@@ -28,10 +29,14 @@ struct Args {
 enum Command {
     /// Take a recorded extract again, from the release and bbox its manifest row
     /// records, under the id it was taken under. With no id, takes every extract the
-    /// manifest records, skipping the ones already filled in.
+    /// manifest records from the chosen releases, skipping the ones already filled in.
     Backfill {
         /// The extract to take again, e.g. `20260727T193628Z`.
         extract_id: Option<ExtractId>,
+        /// The releases whose extracts to take again: `all`, `default` for the release
+        /// this build pins, or a release such as `2026-07-22.0`.
+        #[arg(long, default_value = "default", conflicts_with = "extract_id")]
+        releases: Releases,
     },
     /// Take a new extract, under a new id, and record it in the manifest.
     New {
@@ -43,6 +48,35 @@ enum Command {
         #[arg(long, default_value = "DE")]
         country: Country,
     },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Releases {
+    All,
+    DefaultRelease,
+    Selected(OvertureRelease),
+}
+
+impl Releases {
+    fn release(&self) -> Option<OvertureRelease> {
+        match self {
+            Self::All => None,
+            Self::DefaultRelease => Some(DEFAULT_RELEASE),
+            Self::Selected(release) => Some(*release),
+        }
+    }
+}
+
+impl FromStr for Releases {
+    type Err = NotAnOvertureRelease;
+
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        match text {
+            "all" => Ok(Self::All),
+            "default" => Ok(Self::DefaultRelease),
+            release => release.parse().map(Self::Selected),
+        }
+    }
 }
 
 #[tokio::main]
@@ -69,12 +103,15 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mirror = mirror_in_use(args.mirror_if_mounted);
     let at = Utc::now();
 
-    match args
-        .command
-        .unwrap_or(Command::Backfill { extract_id: None })
-    {
-        Command::Backfill { extract_id: None } => {
-            let backfilled = backfill_recorded(&root, &mirror, at).await?;
+    match args.command.unwrap_or(Command::Backfill {
+        extract_id: None,
+        releases: Releases::DefaultRelease,
+    }) {
+        Command::Backfill {
+            extract_id: None,
+            releases,
+        } => {
+            let backfilled = backfill_recorded(&root, &mirror, &releases, at).await?;
             tracing::info!(
                 filled = %named(&backfilled.filled),
                 skipped = %named(&backfilled.skipped),
@@ -83,6 +120,7 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         Command::Backfill {
             extract_id: Some(id),
+            ..
         } => {
             let recorded = extract::recorded_as(&root, &id).await?;
             report(&backfill(&root, &mirror, recorded, at).await?);
@@ -133,11 +171,21 @@ struct Backfilled {
 async fn backfill_recorded(
     root: &Root,
     mirror: &Option<PathBuf>,
+    releases: &Releases,
     at: chrono::DateTime<Utc>,
 ) -> Result<Backfilled, Box<dyn std::error::Error>> {
-    let recorded = extract::recorded(root).await?;
+    let chosen = releases.release();
+    let recorded: Vec<ExtractManifestRowV3> = extract::recorded(root)
+        .await?
+        .into_iter()
+        .filter(|row| chosen.is_none_or(|release| release == row.overture_release))
+        .collect();
     if recorded.is_empty() {
-        return Err(extract::ExtractError::NoExtract.into());
+        return Err(match chosen {
+            None => extract::ExtractError::NoExtract,
+            Some(release) => extract::ExtractError::NoExtractFrom { release },
+        }
+        .into());
     }
     let in_the_order_taken: Vec<ExtractManifestRowV3> = recorded.into_iter().rev().collect();
 
@@ -216,11 +264,11 @@ mod tests {
 
     use super::*;
 
-    fn recorded_row(id: &str, hour: u32) -> ExtractManifestRowV3 {
+    fn recorded_row(id: &str, hour: u32, release: &str) -> ExtractManifestRowV3 {
         ExtractManifestRowV3 {
             extract_id: id.to_string(),
             extracted_at: Utc.with_ymd_and_hms(2026, 9, 27, hour, 0, 0).unwrap(),
-            overture_release: "2026-07-22.0".parse().expect("a release"),
+            overture_release: release.parse().expect("a release"),
             country: Country::Germany.code().to_string(),
             min_lon: 5.8,
             min_lat: 47.2,
@@ -249,27 +297,69 @@ mod tests {
         (tmp, root)
     }
 
-    #[tokio::test]
-    async fn every_extract_already_filled_in_is_skipped_and_reported() {
-        let rows = [
-            recorded_row("20260927T090000Z", 9),
-            recorded_row("20260927T190000Z", 19),
-        ];
-        let (_tmp, root) = store_filled_with(&rows).await;
+    async fn store_of_two_releases() -> (tempfile::TempDir, Root) {
+        store_filled_with(&[
+            recorded_row("20260927T090000Z", 9, "2026-07-22.0"),
+            recorded_row("20260927T190000Z", 19, "2026-09-23.1"),
+        ])
+        .await
+    }
 
-        let backfilled = backfill_recorded(&root, &None, Utc::now())
+    async fn skipped_in(root: &Root, releases: Releases) -> Vec<String> {
+        let backfilled = backfill_recorded(root, &None, &releases, Utc::now())
             .await
             .expect("a backfill over the recorded extracts");
+        assert_eq!(backfilled.filled, vec![]);
+        backfilled
+            .skipped
+            .iter()
+            .map(ExtractId::to_string)
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn every_extract_already_filled_in_is_skipped_and_reported() {
+        let (_tmp, root) = store_of_two_releases().await;
 
         assert_eq!(
-            backfilled,
-            Backfilled {
-                filled: vec![],
-                skipped: vec![
-                    ExtractId::new("20260927T090000Z").unwrap(),
-                    ExtractId::new("20260927T190000Z").unwrap(),
-                ],
-            }
+            skipped_in(&root, Releases::All).await,
+            ["20260927T090000Z", "20260927T190000Z"]
+        );
+    }
+
+    #[tokio::test]
+    async fn the_default_release_takes_only_the_extracts_recorded_from_it() {
+        let (_tmp, root) = store_of_two_releases().await;
+
+        assert_eq!(
+            skipped_in(&root, Releases::DefaultRelease).await,
+            ["20260927T190000Z"]
+        );
+    }
+
+    #[tokio::test]
+    async fn a_selected_release_takes_only_the_extracts_recorded_from_it() {
+        let (_tmp, root) = store_of_two_releases().await;
+        let selected = "2026-07-22.0".parse().expect("a release");
+
+        assert_eq!(
+            skipped_in(&root, Releases::Selected(selected)).await,
+            ["20260927T090000Z"]
+        );
+    }
+
+    #[tokio::test]
+    async fn a_release_with_no_recorded_extract_is_refused() {
+        let (_tmp, root) = store_of_two_releases().await;
+        let selected = "2026-06-17.0".parse().expect("a release");
+
+        let error = backfill_recorded(&root, &None, &Releases::Selected(selected), Utc::now())
+            .await
+            .expect_err("no extract from that release");
+
+        assert_eq!(
+            error.to_string(),
+            "no extract has been recorded from release 2026-06-17.0, so there is none to take again"
         );
     }
 
@@ -283,14 +373,44 @@ mod tests {
     }
 
     #[test]
-    fn taking_every_recorded_extract_again_is_the_default() {
-        let args = Args::parse_from(["extract"]);
+    fn a_backfill_takes_the_default_release_unless_told_otherwise() {
+        let args = Args::parse_from(["extract", "backfill"]);
 
-        assert!(matches!(
-            args.command
-                .unwrap_or(Command::Backfill { extract_id: None }),
-            Command::Backfill { extract_id: None }
-        ));
+        let Some(Command::Backfill {
+            extract_id: None,
+            releases,
+        }) = args.command
+        else {
+            panic!("expected a backfill of the recorded extracts");
+        };
+        assert_eq!(releases, Releases::DefaultRelease);
+    }
+
+    #[test]
+    fn releases_are_all_the_default_or_a_named_one() {
+        assert_eq!("all".parse(), Ok(Releases::All));
+        assert_eq!("default".parse(), Ok(Releases::DefaultRelease));
+        assert_eq!(
+            "2026-07-22.0".parse(),
+            Ok(Releases::Selected(
+                "2026-07-22.0".parse().expect("a release")
+            ))
+        );
+        assert!("latest".parse::<Releases>().is_err());
+    }
+
+    #[test]
+    fn a_named_extract_takes_no_releases() {
+        assert!(
+            Args::try_parse_from([
+                "extract",
+                "backfill",
+                "20260727T193628Z",
+                "--releases",
+                "all"
+            ])
+            .is_err()
+        );
     }
 
     #[test]
@@ -299,6 +419,7 @@ mod tests {
 
         let Some(Command::Backfill {
             extract_id: Some(id),
+            ..
         }) = args.command
         else {
             panic!("expected a backfill of a named extract");
