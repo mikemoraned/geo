@@ -58,6 +58,15 @@ impl Kiosk {
         }
     }
 
+    pub fn label(&self) -> Option<String> {
+        match self.showing() {
+            Showing::Live => None,
+            Showing::Replay(journey) => {
+                Some(format!("replay {}/{}", journey + 1, self.samples.len()))
+            }
+        }
+    }
+
     pub fn advance(&mut self, now: Instant) -> Showing {
         self.state = match self.state {
             State::Live => start(0, now),
@@ -198,6 +207,23 @@ mod tests {
         let advanced = kiosk.advance(Instant::now());
 
         assert_eq!(kiosk.showing(), advanced);
+    }
+
+    #[test]
+    fn live_data_has_no_label() {
+        assert_eq!(kiosk(&[4, 4, 4]).label(), None);
+    }
+
+    #[test]
+    fn a_replay_is_labelled_with_its_place_among_the_journeys() {
+        let mut kiosk = kiosk(&[4, 4, 4]);
+        let now = Instant::now();
+
+        kiosk.advance(now);
+        assert_eq!(kiosk.label().as_deref(), Some("replay 1/3"));
+        kiosk.advance(now);
+        kiosk.advance(now);
+        assert_eq!(kiosk.label().as_deref(), Some("replay 3/3"));
     }
 
     #[test]

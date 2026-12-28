@@ -77,6 +77,7 @@ mod tests {
     };
 
     use crate::kiosk::Showing;
+    use crate::panel::CHARACTERS_PER_LINE;
 
     use super::*;
 
@@ -106,6 +107,19 @@ mod tests {
         let mut expected: Vec<Showing> = (0..replays().len()).map(Showing::Replay).collect();
         expected.push(Showing::Live);
         assert_eq!(shown, expected);
+    }
+
+    #[test]
+    fn the_last_replay_label_fits_on_a_line() {
+        let mut kiosk = kiosk().unwrap();
+        let now = std::time::Instant::now();
+        (0..replays().len()).for_each(|_| {
+            kiosk.advance(now);
+        });
+
+        let label = kiosk.label().unwrap();
+
+        assert!(label.chars().count() <= CHARACTERS_PER_LINE, "{label:?}");
     }
 
     #[test]

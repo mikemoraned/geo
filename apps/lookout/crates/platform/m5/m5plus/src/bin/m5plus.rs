@@ -10,8 +10,8 @@ use esp_idf_svc::hal::{
     uart::UartRxDriver,
     units::FromValueType,
 };
-use m5_core::Device;
-use m5_core::kiosk::{Cue, Showing};
+use m5_core::kiosk::{Cue, Kiosk, Showing};
+use m5_core::{Device, ViewModel};
 use mipidsi::{
     Builder,
     interface::SpiInterface,
@@ -231,7 +231,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
         for effect in effects {
             match effect {
-                Effect::Render(_) => match panel.show(core.view()) {
+                Effect::Render(_) => match panel.show(shown_view(core.view(), kiosk.as_ref())) {
                     Ok(()) => drawn += 1,
                     Err(err) => {
                         undrawn += 1;
@@ -258,6 +258,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
 
         FreeRtos::delay_ms(REST_MS);
+    }
+}
+
+fn shown_view(view: ViewModel, kiosk: Option<&Kiosk>) -> ViewModel {
+    match kiosk.and_then(Kiosk::label) {
+        Some(label) => ViewModel {
+            quality: label,
+            ..view
+        },
+        None => view,
     }
 }
 

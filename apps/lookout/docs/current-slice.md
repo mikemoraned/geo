@@ -110,7 +110,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 - [x] Add a `Kiosk` to `m5_core`: live, then each replay in turn, then live again
 - [x] Give `Kiosk` the sample due at an instant, over a two-minute span per journey
 - [x] Send `Event::Reset` at each journey's start and on returning to live data
-- [ ] Show `replay i/N` on the quality line while a replay plays
+- [x] Show `replay i/N` on the quality line while a replay plays
 - [x] Wire the button and `Kiosk` into the `m5plus` loop, dropping sentences during a replay
   - On the board, a press during a replay often went unseen. Most loop turns send a replayed fix,
     whose scan takes up to ~260 ms, so the loop read the pin too seldom to catch a natural press.
