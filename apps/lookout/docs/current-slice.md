@@ -50,8 +50,8 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 - **What the board decides sits in `m5_core`, where the host tests it.** That covers the pulse's
   rows at an instant, the button's debounced presses, and which replay plays which sample.
   `m5plus` reads the pin and draws.
-- **In a replay the quality line reads `replay 1/3`.** A replayed fix has no satellites or HDOP
-  to show.
+- **In a replay the quality line reads `replay i/N`**, where N is the number of replays the map
+  holds. A replayed fix has no satellites or HDOP to show.
 
 #### Consequences elsewhere
 
@@ -78,14 +78,14 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 #### Measure the replays
 
 - [x] Count the samples of each session `just gold-pack-map` chooses, and the bytes they pack to
-  - Map version `20261222T195339542Z` holds five sessions, not three: the cap of three applies
-    per country, and Germany has three and Scotland two. They hold 967, 300, 252, 173, and 158
-    samples, 1,850 in all. At 24 bytes a sample they pack to 44,400 bytes before any header.
-    The quality line therefore reads `replay 1/5`, not `replay 1/3`.
+  - Packed from the silver of 2026-12-28, the map holds six sessions, not three: the cap of
+    three applies per country, and Germany and Scotland have three each. They hold 967, 300,
+    252, 461, 358, and 294 samples, 2,632 in all. At 24 bytes a sample they pack to 63,168
+    bytes before any header.
 - [-] If the firmware and replays exceed 1 MB, choose a partition table in `m5plus/sdkconfig.defaults`
   - Moot: the app partition is 4,128,768 bytes, not 1 MB. `espflash` writes its own default
     partition table when given none. `espflash save-image` measures the release app image at
-    1,059,728 bytes, so the replays bring it to about 1,104,000, 27% of the partition. The
+    1,059,728 bytes, so the replays bring it to about 1,123,000, 27% of the partition. The
     850,832 bytes in `device.md` is stale.
 
 #### The replay file
@@ -115,7 +115,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 - [ ] Add a `Kiosk` to `m5_core`: live, then each replay in turn, then live again
 - [ ] Give `Kiosk` the sample due at an instant, over a two-minute span per journey
 - [ ] Send `Event::Reset` at each journey's start and on returning to live data
-- [ ] Show `replay 1/3` on the quality line while a replay plays
+- [ ] Show `replay i/N` on the quality line while a replay plays
 - [ ] Wire the button and `Kiosk` into the `m5plus` loop, dropping sentences during a replay
 
 #### Wrap-up
