@@ -1,7 +1,8 @@
 # map
 
 Packs the map a kiosk draws and replays into one [PMTiles](https://docs.protomaps.com/pmtiles/)
-file: the sessions worth replaying, and the rail and water that the water crossings name.
+file: the sessions worth replaying, and the rail and water that the water crossings name. Beside
+it goes `journeys.replays`, the same sessions packed for the M5 board.
 
 ```sh
 just gold-pack-map                                         # defaults, run from apps/lookout
@@ -66,6 +67,36 @@ Overture's water areas overlap, and neighbouring countries' extracts can hold th
 writes each polygon as a feature of its own. A water line passes unchanged. A merged polygon stands
 for many features, so the layer carries no attributes. The union moves each coordinate by about
 10⁻¹⁰ degrees, far below the tile grid.
+
+## The replays the board carries
+
+The board builds `journeys.replays` into its firmware from the version `map.version` names, so it
+replays the sessions the web kiosk replays. The board has no decoder for PMTiles or MapLibre Tile,
+so the file holds the samples as packed columns, read in place from flash.
+[`platform-core`](../platform-core/README.md)'s `replay` module defines the layout once. This crate
+writes the file through it, and the board reads it through it.
+
+Every number is little-endian:
+
+| Offset | Holds |
+| --- | --- |
+| 0 | `RPLY` |
+| 4 | the layout's version, a `u32`, now 2 |
+| 8 | the number of journeys, N, a `u32` |
+| 12 | each journey's number of samples, a `u32` each |
+| 12 + 4N | each journey's start, as milliseconds since the Unix epoch, an `i64` each |
+| 12 + 12N | six columns, each holding every sample, journey after journey |
+
+The columns hold, in order, a sample's milliseconds since its journey's start as a `u32`, then its
+latitude, longitude, speed, heading, and accuracy as `f32`. NaN marks a missing reading. A
+journey starts at its first sample, so that sample's offset is 0. A column starts on a four-byte
+boundary, so the board casts its bytes where they lie.
+
+`pack_map` refuses a session it cannot pack whole: one with no samples, or one with a sample more
+than a `u32` of milliseconds, about 49 days, after its start. The reader refuses a journey with no
+samples, one whose start is not a time, one whose samples go back in time, and a position off the
+globe. Six sessions of 2,632
+samples pack to 63,252 bytes.
 
 ## How the file is made
 
