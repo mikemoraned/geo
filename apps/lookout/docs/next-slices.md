@@ -91,8 +91,9 @@ Minimise bespoke code on M5 + share Kiosk code
     logic
 - [ ] Replace the bespoke button handling with a library
   - [ ] Survey Rust crates that debounce a button and report its presses, against what
-    `m5_core::button` needs: input from a pin level read each loop turn, tests on the host, and a
-    build for the board. Record the choice and the candidates it beat in `docs/`
+    `m5_core::button` needs: input from a pin level read every 10 ms on a thread of its own,
+    tests on the host, and a build for the board. Record the choice and the candidates it beat
+    in `docs/`
   - [ ] Move `m5_core::button` onto the chosen crate, keeping its tests passing
   - [ ] Ask the user to flash the board, and confirm presses still register at a natural pace
 
