@@ -1042,3 +1042,42 @@ No reference doc now refers to a research doc. The two that did restate what the
 - **The Motis doc names Great Britain's timetable sources**, and states that no public realtime
   feed covers National Rail.
 - **The store's README explains the SedonaDB panic**, and links the upstream fix due in 0.6.0.
+
+## Slice: extend the M5 UI to show notifications + kiosk mode
+
+The M5 board now shows each change of a crossing's state on its panel, and a kiosk mode replays
+the journeys the web kiosk replays. Five of a cycle's six replays played as designed on the board,
+and the unsolved crux fault struck in the sixth.
+
+### The replays
+
+- **`pack_map` writes the replays beside the map, in the same version**, so the board and the web
+  play the same journeys. The board builds them into its firmware.
+- **The replay file is packed columns, read in place from flash.** `platform-core` defines the
+  layout once, for `map` to write and the board to read. Each journey carries its recorded start.
+- **The firmware and replays fill 14% of the app partition**, so no partition table was needed.
+
+### The panel
+
+- **A crossing's line takes its state's colour for as long as the state holds**: green while
+  alerted, grey while passed.
+- **Each notice sweeps a band across the panel in 0.8 s**: green up for an alert, green down for a
+  pass, red down for a miss. A loop turn is too slow to move a band, so the sweep draws whole.
+  Sweeps that follow one another overflow the receiver's buffer, a task the crash slice now holds.
+
+### Kiosk mode
+
+- **The front button steps from live data through each replay and back.** Left alone, each journey
+  plays in two minutes, and the last hands back to live data.
+- **The button is read on a thread of its own**, since the main loop missed presses during slow
+  replayed fixes.
+- **The core's handling of `Event::Reset`, sent as each journey starts, overflowed the main
+  task's 48 KB stack**, so the stack rose to 80 KB.
+- **With notices on, the slowest replayed fix takes about 300 ms**, against 262 ms before.
+
+### The crash
+
+- **The crux fault's rate changed with the code layout.** One added log call made the board reboot
+  within seconds of most startups.
+- **The best lead is a double free of the effects crux returns**, caught by the allocator with a
+  full backtrace. The slice "find what corrupts a stack frame on the device" takes it up.
