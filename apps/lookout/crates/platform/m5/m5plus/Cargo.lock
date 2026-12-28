@@ -1652,6 +1652,7 @@ dependencies = [
  "domain",
  "platform-core",
  "predictor",
+ "thiserror 2.0.20",
 ]
 
 [[package]]
