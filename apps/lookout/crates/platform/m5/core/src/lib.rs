@@ -1,6 +1,7 @@
 pub mod button;
 pub mod carried;
 pub mod device;
+pub mod kiosk;
 pub mod panel;
 
 pub use device::Device;
