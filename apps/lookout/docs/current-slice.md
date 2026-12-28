@@ -122,7 +122,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 #### The pulse
 
 - [x] Add a `Pulse` to `m5_core` that gives the band's rows at an instant, per notice kind
-- [ ] Set `Device::draws_notices()` to true, and start a pulse on each `Effect::Notify`
+- [x] Set `Device::draws_notices()` to true, and start a pulse on each `Effect::Notify`
 - [ ] Draw a pulse frame per loop turn in `m5plus`, redrawing the text lines it left
 - [ ] Measure the slowest sentence on the board with notices on, against the 262 ms logged before
 - [ ] Measure the main task's peak stack with notices on, against the 55.7 KB a reset took on

@@ -76,6 +76,11 @@ mod tests {
         CrowFlies, DEFAULT_RADII, DEFAULT_STILL_WITHIN, Event, LastMove, Predict, nearest_first,
     };
 
+    use crux_core::Core;
+    use platform_core::notice::NoticeKind;
+    use platform_core::{Effect, Event as LookoutEvent, Lookout};
+
+    use crate::Device;
     use crate::kiosk::Showing;
     use crate::panel::CHARACTERS_PER_LINE;
 
@@ -120,6 +125,28 @@ mod tests {
         let label = kiosk.label().unwrap();
 
         assert!(label.chars().count() <= CHARACTERS_PER_LINE, "{label:?}");
+    }
+
+    #[test]
+    fn replaying_a_carried_journey_notifies_the_device_of_an_alert() {
+        let core: Core<Lookout<Device>> = Core::new();
+        core.process_event(LookoutEvent::Reset);
+        let journey = replays().journey(0).unwrap();
+
+        let kinds: Vec<NoticeKind> = (0..journey.len())
+            .flat_map(|sample| {
+                let sample = replayed(Replayed { journey: 0, sample }).unwrap();
+                core.process_event(LookoutEvent::Position(sample))
+            })
+            .filter_map(|effect| match effect {
+                Effect::Notify(request) => Some(request.operation.0),
+                _ => None,
+            })
+            .flatten()
+            .map(|notice| notice.kind)
+            .collect();
+
+        assert!(kinds.contains(&NoticeKind::Alerted), "{kinds:?}");
     }
 
     #[test]

@@ -1,7 +1,7 @@
 use std::ops::Range;
 use std::time::{Duration, Instant};
 
-use platform_core::notice::NoticeKind;
+use platform_core::notice::{Notice, NoticeKind};
 
 const SPAN: Duration = Duration::from_millis(800);
 const BAND_ROWS: u16 = 24;
@@ -20,6 +20,14 @@ impl Pulse {
             started,
             panel_rows,
         }
+    }
+
+    pub fn noticed(notices: &[Notice], started: Instant, panel_rows: u16) -> Option<Self> {
+        notices
+            .iter()
+            .map(|notice| notice.kind)
+            .max_by_key(|&kind| precedence(kind))
+            .map(|kind| Self::new(kind, started, panel_rows))
     }
 
     pub fn kind(&self) -> NoticeKind {
@@ -42,6 +50,14 @@ impl Pulse {
         let on_panel = |row: i64| row.clamp(0, panel) as u16;
 
         Some(on_panel(top)..on_panel(top + band))
+    }
+}
+
+fn precedence(kind: NoticeKind) -> u8 {
+    match kind {
+        NoticeKind::Passed => 0,
+        NoticeKind::Alerted => 1,
+        NoticeKind::Missed => 2,
     }
 }
 
@@ -81,6 +97,32 @@ mod tests {
     fn a_pulse_ends_after_eight_tenths_of_a_second() {
         assert_eq!(rows(NoticeKind::Alerted, 800), None);
         assert_eq!(rows(NoticeKind::Passed, 5_000), None);
+    }
+
+    fn notice(kind: NoticeKind) -> Notice {
+        Notice {
+            position: geo_types::Point::new(13.73, 51.04),
+            kind,
+        }
+    }
+
+    fn pulsed(kinds: &[NoticeKind]) -> Option<NoticeKind> {
+        let notices: Vec<Notice> = kinds.iter().map(|&kind| notice(kind)).collect();
+        Pulse::noticed(&notices, Instant::now(), PANEL_ROWS).map(|pulse| pulse.kind())
+    }
+
+    #[test]
+    fn no_notices_start_no_pulse() {
+        assert_eq!(pulsed(&[]), None);
+    }
+
+    #[test]
+    fn a_miss_outranks_an_alert_and_an_alert_outranks_a_pass() {
+        use NoticeKind::{Alerted, Missed, Passed};
+
+        assert_eq!(pulsed(&[Passed]), Some(Passed));
+        assert_eq!(pulsed(&[Passed, Alerted]), Some(Alerted));
+        assert_eq!(pulsed(&[Alerted, Missed, Passed]), Some(Missed));
     }
 
     #[test]

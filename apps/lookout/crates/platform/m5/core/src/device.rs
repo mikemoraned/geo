@@ -25,7 +25,7 @@ impl Shell for Device {
     }
 
     fn draws_notices() -> bool {
-        false
+        true
     }
 
     fn project(model: &Model<Self>) -> ViewModel {

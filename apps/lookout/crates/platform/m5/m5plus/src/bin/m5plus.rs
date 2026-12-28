@@ -11,6 +11,7 @@ use esp_idf_svc::hal::{
     units::FromValueType,
 };
 use m5_core::kiosk::{Cue, Kiosk, Showing};
+use m5_core::pulse::Pulse;
 use m5_core::{Device, ViewModel};
 use mipidsi::{
     Builder,
@@ -126,6 +127,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut undrawn = 0;
     let mut least_main_unused = stack_unused();
     let mut least_button_unused = u32::MAX;
+    let mut pulse: Option<Pulse> = None;
 
     loop {
         let mut effects = Vec::new();
@@ -241,8 +243,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 Effect::Crossings(_) => {
                     core.process_event(Event::Crossings(Vec::new()));
                 }
-                Effect::Lines(_) | Effect::Water(_) | Effect::Notify(_) => {}
+                Effect::Notify(request) => {
+                    if let Some(started) =
+                        Pulse::noticed(&request.operation.0, Instant::now(), panel::HEIGHT)
+                    {
+                        log::info!(
+                            "a notice that a crossing was {:?} starts a pulse",
+                            started.kind()
+                        );
+                        pulse = Some(started);
+                    }
+                }
+                Effect::Lines(_) | Effect::Water(_) => {}
             }
+        }
+
+        if pulse.is_some_and(|running| running.rows(Instant::now()).is_none()) {
+            pulse = None;
         }
 
         let main_unused = stack_unused();
