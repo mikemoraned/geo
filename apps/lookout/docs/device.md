@@ -287,6 +287,8 @@ channels, an `Arc`, and a slab entry.
 | 0.20 | 1.98.1.0 | indoors, by a window | four double exceptions in 48 minutes, after 3, 12, 6, and 2 minutes, then 20 minutes clean |
 | 0.20 | 1.100.0.0 | a real fix of 6 to 9 satellites, falling back to estimates in the last 10 minutes | 59 minutes, no reboot |
 | 0.20 | 1.100.0.0 | indoors with no fix, replaying recorded journeys at 2 to 8 fixes a second | two runs, a double exception after about 1 minute and after about 11 minutes |
+| 0.20 | 1.100.0.0 | indoors with a fix of 7 satellites, replaying a recorded journey and drawing its notices | a jump to address zero 30 s into the replay, then 15 minutes of live data with no reboot |
+| 0.20 | 1.100.0.0 | the same code as the row above, plus one log call, indoors with no fix and no replay | more than 30 double exceptions, most within a second of startup, the longest run about 4 minutes |
 
 **BLE is not a precondition.** 0.20 faults with nothing but a UART, a display and an ADC on the
 board.
@@ -317,6 +319,11 @@ interrupt arrives while `memcpy` is in its loop, and saving the interrupted cont
 register window whose stack pointer is zero. The spill writes 32 bytes below it, at `0xffffffe0`.
 On 1.100.0.0 the PC is `0x400915d2`, also inside `_xt_context_save`, with the same spill and
 `memcpy` in the loop registers.
+
+**The fault follows the code layout.** One added log call, on a path that never ran, turned 15
+minutes on live data into a reboot within seconds of most startups. Every one of those crashes had
+the stack pointer `0x3ffc6630`, a task stack in the heap, so the fault struck the same task at the
+same depth each time.
 A zero stack pointer in a saved window is a corrupted frame, not an exhausted stack. espflash
 labels both addresses `rwip_heap_env`, but `0x3ffbb8f0` lies in the heap, above `_heap_start`.
 
@@ -340,6 +347,14 @@ the registers
 The first is a null pointer dereference in a context crux has only now constructed. The second is
 runaway recursion through the allocator. The third reads as a pointer 32 bytes below null,
 dereferenced while a request handle is dropped.
+
+A fourth, seen once on 1.100.0.0, jumps to address zero while the core handles an event. It came
+30 s into a replay, about a second after a notice's pulse.
+
+```
+InstrFetchProhibited, PC = 0x00000000, backtrace CORRUPTED at once, with a return into
+Lookout::update in A8 and memcpy in the loop registers
+```
 
 **The third is not a stack overflow, despite presenting as the same fault an overflow gives.**
 `CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK` was enabled and did not fire, and the high-water

@@ -137,7 +137,11 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 - [x] Draw a pulse frame per loop turn in `m5plus`, redrawing the text lines it left
   - Drawn as one sweep per notice instead: a frame per loop turn showed the band only once or
     twice, mid-panel, because a turn that scans takes up to ~260 ms.
-- [ ] Measure the slowest sentence on the board with notices on, against the 262 ms logged before
+- [-] Measure the slowest sentence on the board with notices on, against the 262 ms logged before
+  - Blocked by the crux fault, which the slice "find what corrupts a stack frame on the device"
+    takes up. Live sentences took 276–279 ms with notices on, though none fired. The board logs
+    each new slowest replayed fix, but no run lasted long enough to log one. It crashed 30 s into a
+    replay on one build, and within seconds of most startups on the next.
 - [x] Measure the main task's peak stack with notices on, against the 55.7 KB a reset took on
   2026-12-28, and raise `CONFIG_ESP_MAIN_TASK_STACK_SIZE` if it leaves less than the margin
   `device.md` asks for

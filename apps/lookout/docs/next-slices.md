@@ -866,3 +866,11 @@ full kiosk cycle and an hour of live data both run without a reboot.
 On 2026-12-28 the kiosk replayed journeys indoors on 1.100.0.0. The fault struck after about 1
 minute in one run and after about 11 minutes in another, with the same signature. A replay sends
 the core 2 to 8 fixes a second rather than 1, so it reproduces the fault sooner than live data.
+
+Ideas to try:
+
+- Run the board on its battery with no USB cable, and watch the panel for the clear and redraw a
+  restart gives. A board that stays up untethered implicates the cable or the console UART. Every
+  crash `device.md` records was read from the serial console, with a computer attached.
+- Save each panic to flash as a core dump, and read it back with `espcoredump`. An untethered run
+  then keeps its backtrace.

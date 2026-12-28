@@ -125,6 +125,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut battery_read = Instant::now();
     let mut reported = Instant::now();
     let mut longest_sentence = Duration::ZERO;
+    let mut longest_fix = Duration::ZERO;
+    let mut slowest_fix = Duration::ZERO;
     let mut listened = Instant::now();
     let mut drawn = 0;
     let mut undrawn = 0;
@@ -166,7 +168,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     );
                 }
                 Some(Cue::Replay(replayed)) => match m5_core::carried::replayed(replayed) {
-                    Ok(sample) => effects.extend(core.process_event(Event::Position(sample))),
+                    Ok(sample) => {
+                        let started = Instant::now();
+                        effects.extend(core.process_event(Event::Position(sample)));
+                        let took = started.elapsed();
+                        longest_fix = longest_fix.max(took);
+                        if took > slowest_fix {
+                            slowest_fix = took;
+                            log::info!(
+                                "the slowest replayed fix since startup rose to {} µs",
+                                took.as_micros()
+                            );
+                        }
+                    }
                     Err(unreplayed) => log::error!("could not replay {replayed:?}: {unreplayed}"),
                 },
                 None => {}
@@ -195,12 +209,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         log::info!(
                             "battery {millivolts}mV ({at_pin}mV at the pin); \
                              {} bytes of main task stack never used, {} bytes of free heap; \
-                             {} µs for the slowest sentence, which is the one that scanned",
+                             {} µs for the slowest sentence, which is the one that scanned, \
+                             and {} µs for the slowest replayed fix",
                             stack_unused(),
                             free_heap(),
                             longest_sentence.as_micros(),
+                            longest_fix.as_micros(),
                         );
                         longest_sentence = Duration::ZERO;
+                        longest_fix = Duration::ZERO;
                     }
                     effects.extend(core.process_event(Event::Battery(millivolts)));
                 }
