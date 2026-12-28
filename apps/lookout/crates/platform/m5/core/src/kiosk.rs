@@ -1,4 +1,7 @@
 use std::num::NonZeroUsize;
+use std::time::{Duration, Instant};
+
+const JOURNEY_SPAN: Duration = Duration::from_secs(120);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Showing {
@@ -7,35 +10,102 @@ pub enum Showing {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Replayed {
+    pub journey: usize,
+    pub sample: usize,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum State {
+    Live,
+    Replay {
+        journey: usize,
+        started: Instant,
+        sent: Option<usize>,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Kiosk {
-    journeys: NonZeroUsize,
-    showing: Showing,
+    samples: Vec<NonZeroUsize>,
+    state: State,
 }
 
 impl Kiosk {
-    pub fn new(journeys: NonZeroUsize) -> Self {
-        Self {
-            journeys,
-            showing: Showing::Live,
+    pub fn new(samples: Vec<NonZeroUsize>) -> Option<Self> {
+        if samples.is_empty() {
+            None
+        } else {
+            Some(Self {
+                samples,
+                state: State::Live,
+            })
         }
     }
 
     pub fn showing(&self) -> Showing {
-        self.showing
+        match self.state {
+            State::Live => Showing::Live,
+            State::Replay { journey, .. } => Showing::Replay(journey),
+        }
     }
 
-    pub fn advance(&mut self) -> Showing {
-        self.showing = match self.showing {
-            Showing::Live => Showing::Replay(0),
-            Showing::Replay(journey) => {
-                if journey + 1 == self.journeys.get() {
-                    Showing::Live
+    pub fn advance(&mut self, now: Instant) -> Showing {
+        self.state = match self.state {
+            State::Live => start(0, now),
+            State::Replay { journey, .. } => {
+                if journey + 1 == self.samples.len() {
+                    State::Live
                 } else {
-                    Showing::Replay(journey + 1)
+                    start(journey + 1, now)
                 }
             }
         };
-        self.showing
+        self.showing()
+    }
+
+    pub fn due(&mut self, now: Instant) -> Option<Replayed> {
+        if self.journey_over(now) {
+            self.advance(now);
+        }
+
+        let State::Replay {
+            journey,
+            started,
+            sent,
+        } = &mut self.state
+        else {
+            return None;
+        };
+        let sample = sample_at(now.duration_since(*started), self.samples[*journey]);
+        if *sent == Some(sample) {
+            return None;
+        }
+        *sent = Some(sample);
+
+        Some(Replayed {
+            journey: *journey,
+            sample,
+        })
+    }
+
+    fn journey_over(&self, now: Instant) -> bool {
+        match self.state {
+            State::Live => false,
+            State::Replay { started, .. } => now.duration_since(started) >= JOURNEY_SPAN,
+        }
+    }
+}
+
+fn sample_at(elapsed: Duration, samples: NonZeroUsize) -> usize {
+    (elapsed.as_millis() * samples.get() as u128 / JOURNEY_SPAN.as_millis()) as usize
+}
+
+fn start(journey: usize, now: Instant) -> State {
+    State::Replay {
+        journey,
+        started: now,
+        sent: None,
     }
 }
 
@@ -43,19 +113,40 @@ impl Kiosk {
 mod tests {
     use super::*;
 
-    const ONE: NonZeroUsize = NonZeroUsize::new(1).unwrap();
-    const THREE: NonZeroUsize = NonZeroUsize::new(3).unwrap();
+    fn kiosk(samples: &[usize]) -> Kiosk {
+        Kiosk::new(
+            samples
+                .iter()
+                .map(|&count| NonZeroUsize::new(count).unwrap())
+                .collect(),
+        )
+        .unwrap()
+    }
+
+    fn secs(seconds: u64) -> Duration {
+        Duration::from_secs(seconds)
+    }
+
+    fn replayed(journey: usize, sample: usize) -> Option<Replayed> {
+        Some(Replayed { journey, sample })
+    }
+
+    #[test]
+    fn with_no_journeys_there_is_no_kiosk() {
+        assert_eq!(Kiosk::new(Vec::new()), None);
+    }
 
     #[test]
     fn a_kiosk_starts_on_live_data() {
-        assert_eq!(Kiosk::new(THREE).showing(), Showing::Live);
+        assert_eq!(kiosk(&[4, 4, 4]).showing(), Showing::Live);
     }
 
     #[test]
     fn advancing_plays_each_replay_in_turn_then_returns_to_live_data() {
-        let mut kiosk = Kiosk::new(THREE);
+        let mut kiosk = kiosk(&[4, 4, 4]);
+        let now = Instant::now();
 
-        let shown: Vec<Showing> = (0..5).map(|_| kiosk.advance()).collect();
+        let shown: Vec<Showing> = (0..5).map(|_| kiosk.advance(now)).collect();
 
         assert_eq!(
             shown,
@@ -71,9 +162,10 @@ mod tests {
 
     #[test]
     fn with_one_replay_a_kiosk_alternates_between_it_and_live_data() {
-        let mut kiosk = Kiosk::new(ONE);
+        let mut kiosk = kiosk(&[4]);
+        let now = Instant::now();
 
-        let shown: Vec<Showing> = (0..3).map(|_| kiosk.advance()).collect();
+        let shown: Vec<Showing> = (0..3).map(|_| kiosk.advance(now)).collect();
 
         assert_eq!(
             shown,
@@ -83,10 +175,106 @@ mod tests {
 
     #[test]
     fn advance_and_showing_agree() {
-        let mut kiosk = Kiosk::new(THREE);
+        let mut kiosk = kiosk(&[4, 4, 4]);
 
-        let advanced = kiosk.advance();
+        let advanced = kiosk.advance(Instant::now());
 
         assert_eq!(kiosk.showing(), advanced);
+    }
+
+    #[test]
+    fn live_data_has_no_sample_due() {
+        let mut kiosk = kiosk(&[4]);
+
+        assert_eq!(kiosk.due(Instant::now()), None);
+    }
+
+    #[test]
+    fn a_journey_starts_on_its_first_sample() {
+        let mut kiosk = kiosk(&[4]);
+        let start = Instant::now();
+        kiosk.advance(start);
+
+        assert_eq!(kiosk.due(start), replayed(0, 0));
+    }
+
+    #[test]
+    fn a_journey_of_four_samples_moves_on_every_thirty_seconds() {
+        let mut kiosk = kiosk(&[4]);
+        let start = Instant::now();
+        kiosk.advance(start);
+
+        let due: Vec<Option<Replayed>> = [0, 29, 30, 60, 90, 119]
+            .into_iter()
+            .map(|seconds| kiosk.due(start + secs(seconds)))
+            .collect();
+
+        assert_eq!(
+            due,
+            [
+                replayed(0, 0),
+                None,
+                replayed(0, 1),
+                replayed(0, 2),
+                replayed(0, 3),
+                None,
+            ]
+        );
+    }
+
+    #[test]
+    fn a_sample_is_due_once() {
+        let mut kiosk = kiosk(&[4]);
+        let start = Instant::now();
+        kiosk.advance(start);
+        kiosk.due(start + secs(30));
+
+        assert_eq!(kiosk.due(start + secs(31)), None);
+    }
+
+    #[test]
+    fn a_late_look_skips_to_the_latest_sample_due() {
+        let mut kiosk = kiosk(&[4]);
+        let start = Instant::now();
+        kiosk.advance(start);
+        kiosk.due(start);
+
+        assert_eq!(kiosk.due(start + secs(95)), replayed(0, 3));
+    }
+
+    #[test]
+    fn after_two_minutes_the_next_journey_starts() {
+        let mut kiosk = kiosk(&[4, 2]);
+        let start = Instant::now();
+        kiosk.advance(start);
+
+        assert_eq!(kiosk.due(start + secs(120)), replayed(1, 0));
+        assert_eq!(kiosk.showing(), Showing::Replay(1));
+        assert_eq!(kiosk.due(start + secs(179)), None);
+        assert_eq!(kiosk.due(start + secs(180)), replayed(1, 1));
+    }
+
+    #[test]
+    fn after_the_last_journey_live_data_returns() {
+        let mut kiosk = kiosk(&[4, 2]);
+        let start = Instant::now();
+        kiosk.advance(start);
+        kiosk.due(start + secs(120));
+
+        assert_eq!(kiosk.due(start + secs(240)), None);
+        assert_eq!(kiosk.showing(), Showing::Live);
+    }
+
+    #[test]
+    fn a_press_starts_the_next_journey_at_its_first_sample() {
+        let mut kiosk = kiosk(&[4, 2]);
+        let start = Instant::now();
+        kiosk.advance(start);
+        kiosk.due(start + secs(50));
+
+        kiosk.advance(start + secs(50));
+
+        assert_eq!(kiosk.due(start + secs(50)), replayed(1, 0));
+        assert_eq!(kiosk.due(start + secs(110)), replayed(1, 1));
     }
 }
