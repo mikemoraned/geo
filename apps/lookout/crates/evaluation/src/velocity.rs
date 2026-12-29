@@ -1,6 +1,6 @@
 use chrono::{DateTime, Utc};
 use domain::{Precision, Sample};
-use predictor::{Velocity, VelocityEstimator};
+use predictor::{Estimator, Velocity};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct VelocityAt<P: Precision> {
@@ -8,9 +8,9 @@ pub struct VelocityAt<P: Precision> {
     pub velocity: Option<Velocity<P>>,
 }
 
-pub fn velocities<P: Precision, V: VelocityEstimator<P>>(
+pub fn velocities<P: Precision, E: Estimator<P>>(
     samples: impl IntoIterator<Item = Sample<P>>,
-    mut estimator: V,
+    mut estimator: E,
 ) -> Vec<VelocityAt<P>> {
     samples
         .into_iter()
@@ -18,7 +18,9 @@ pub fn velocities<P: Precision, V: VelocityEstimator<P>>(
             estimator.observe(sample);
             VelocityAt {
                 t: sample.t,
-                velocity: estimator.velocity(),
+                velocity: estimator
+                    .estimate_at(sample.t)
+                    .and_then(|estimate| estimate.velocity),
             }
         })
         .collect()

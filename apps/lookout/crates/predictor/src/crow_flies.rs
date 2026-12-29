@@ -5,7 +5,7 @@ use domain::{CrossingCompact, Precision, Radius, Sample};
 
 use crate::clock::{Clock, OutOfOrder};
 use crate::crossings::Crossings;
-use crate::estimate::{LastMove, Velocity, VelocityEstimator};
+use crate::estimate::{Estimate, Estimator, LastMove, Velocity};
 use crate::predict::{Confidence, Event, Predict, Prediction, Predictions};
 use crate::radii::Radii;
 
@@ -13,24 +13,24 @@ use crate::radii::Radii;
 pub struct CrowFlies<
     P: Precision,
     C: Crossings<P> = Vec<CrossingCompact<P>>,
-    V: VelocityEstimator<P> = LastMove<P>,
+    E: Estimator<P> = LastMove<P>,
 > {
     crossings: C,
     radii: Radii,
     clock: Clock,
     latest: Option<Sample<P>>,
-    velocity: V,
+    estimator: E,
     predictions: Predictions<P>,
 }
 
-impl<P: Precision, C: Crossings<P>, V: VelocityEstimator<P>> CrowFlies<P, C, V> {
-    pub fn new(crossings: C, radii: Radii, velocity: V) -> Self {
+impl<P: Precision, C: Crossings<P>, E: Estimator<P>> CrowFlies<P, C, E> {
+    pub fn new(crossings: C, radii: Radii, estimator: E) -> Self {
         Self {
             crossings,
             radii,
             clock: Clock::default(),
             latest: None,
-            velocity,
+            estimator,
             predictions: Predictions::new(),
         }
     }
@@ -48,7 +48,13 @@ impl<P: Precision, C: Crossings<P>, V: VelocityEstimator<P>> CrowFlies<P, C, V> 
     }
 
     pub fn velocity(&self) -> Option<Velocity<P>> {
-        self.velocity.velocity()
+        self.estimate().and_then(|estimate| estimate.velocity)
+    }
+
+    pub fn estimate(&self) -> Option<Estimate<P>> {
+        self.clock
+            .now()
+            .and_then(|now| self.estimator.estimate_at(now))
     }
 
     pub fn watching_radius_metres(&self) -> P {
@@ -60,7 +66,7 @@ impl<P: Precision, C: Crossings<P>, V: VelocityEstimator<P>> CrowFlies<P, C, V> 
     }
 
     fn predict(&mut self, sample: Sample<P>) {
-        self.velocity.observe(sample);
+        self.estimator.observe(sample);
         let speed = self.speed_mps();
         let from = sample.gps.position;
         let alerting = self.radii.alerting();
@@ -121,7 +127,7 @@ pub(crate) fn arrival<P: Precision>(
     at.checked_add_signed(TimeDelta::try_milliseconds(milliseconds as i64)?)
 }
 
-impl<P: Precision, C: Crossings<P>, V: VelocityEstimator<P>> Predict<P> for CrowFlies<P, C, V> {
+impl<P: Precision, C: Crossings<P>, E: Estimator<P>> Predict<P> for CrowFlies<P, C, E> {
     fn observe(&mut self, event: Event<P>) -> Result<(), OutOfOrder> {
         self.clock.observe(&event)?;
         if let Event::Sampled(sample) = event {
@@ -189,21 +195,32 @@ mod tests {
     }
 
     #[derive(Debug, Clone, Copy)]
-    struct Steady<P: Precision>(Velocity<P>);
+    struct Steady<P: Precision> {
+        velocity: Velocity<P>,
+        latest: Option<Sample<P>>,
+    }
 
-    impl<P: Precision> VelocityEstimator<P> for Steady<P> {
-        fn observe(&mut self, _sample: Sample<P>) {}
+    impl<P: Precision> Estimator<P> for Steady<P> {
+        fn observe(&mut self, sample: Sample<P>) {
+            self.latest = Some(sample);
+        }
 
-        fn velocity(&self) -> Option<Velocity<P>> {
-            Some(self.0)
+        fn estimate_at(&self, _at: DateTime<Utc>) -> Option<Estimate<P>> {
+            self.latest.map(|latest| Estimate {
+                position: latest.gps.position,
+                velocity: Some(self.velocity),
+            })
         }
     }
 
     fn steady<P: Precision>(speed_mps: P) -> Steady<P> {
-        Steady(Velocity {
-            speed_mps,
-            heading_degrees: P::zero(),
-        })
+        Steady {
+            velocity: Velocity {
+                speed_mps,
+                heading_degrees: P::zero(),
+            },
+            latest: None,
+        }
     }
 
     fn at_speed(

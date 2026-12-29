@@ -1,6 +1,8 @@
 use std::num::NonZeroU32;
 
+use chrono::{DateTime, Utc};
 use geo::{Bearing, Distance, Haversine};
+use geo_types::Point;
 
 use domain::{Precision, Radius, Sample};
 
@@ -15,10 +17,16 @@ pub struct Velocity<P: Precision> {
     pub heading_degrees: P,
 }
 
-pub trait VelocityEstimator<P: Precision> {
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Estimate<P: Precision> {
+    pub position: Point<P>,
+    pub velocity: Option<Velocity<P>>,
+}
+
+pub trait Estimator<P: Precision> {
     fn observe(&mut self, sample: Sample<P>);
 
-    fn velocity(&self) -> Option<Velocity<P>>;
+    fn estimate_at(&self, at: DateTime<Utc>) -> Option<Estimate<P>>;
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -43,9 +51,20 @@ impl<P: Precision> LastMove<P> {
         Haversine.distance(anchor.gps.position, sample.gps.position)
             > metres::<P>(self.still_within)
     }
+
+    fn velocity(&self) -> Option<Velocity<P>> {
+        let from = self.previous_anchor?;
+        let to = self.anchor?;
+        let latest = self.latest?;
+        let seconds = P::from_f64((latest.t - from.t).as_seconds_f64())?;
+        (seconds > P::zero()).then(|| Velocity {
+            speed_mps: Haversine.distance(from.gps.position, to.gps.position) / seconds,
+            heading_degrees: Haversine.bearing(from.gps.position, to.gps.position),
+        })
+    }
 }
 
-impl<P: Precision> VelocityEstimator<P> for LastMove<P> {
+impl<P: Precision> Estimator<P> for LastMove<P> {
     fn observe(&mut self, sample: Sample<P>) {
         match self.anchor {
             None => self.anchor = Some(sample),
@@ -58,14 +77,10 @@ impl<P: Precision> VelocityEstimator<P> for LastMove<P> {
         self.latest = Some(sample);
     }
 
-    fn velocity(&self) -> Option<Velocity<P>> {
-        let from = self.previous_anchor?;
-        let to = self.anchor?;
-        let latest = self.latest?;
-        let seconds = P::from_f64((latest.t - from.t).as_seconds_f64())?;
-        (seconds > P::zero()).then(|| Velocity {
-            speed_mps: Haversine.distance(from.gps.position, to.gps.position) / seconds,
-            heading_degrees: Haversine.bearing(from.gps.position, to.gps.position),
+    fn estimate_at(&self, _at: DateTime<Utc>) -> Option<Estimate<P>> {
+        self.latest.map(|latest| Estimate {
+            position: latest.gps.position,
+            velocity: self.velocity(),
         })
     }
 }
@@ -89,12 +104,16 @@ mod tests {
             .expect("on the globe")
     }
 
-    fn estimated(samples: &[Sample<f64>]) -> Option<Velocity<f64>> {
+    fn estimated_after(samples: &[Sample<f64>], seconds: i64) -> Option<Estimate<f64>> {
         let mut estimator = LastMove::new(Radius::new(20.0).expect("a radius"));
         for &sample in samples {
             estimator.observe(sample);
         }
-        estimator.velocity()
+        estimator.estimate_at(instant() + TimeDelta::seconds(seconds))
+    }
+
+    fn estimated(samples: &[Sample<f64>]) -> Option<Velocity<f64>> {
+        estimated_after(samples, 0).and_then(|estimate| estimate.velocity)
     }
 
     fn assert_velocity(got: Option<Velocity<f64>>, speed_mps: f64, heading_degrees: f64) {
@@ -112,8 +131,23 @@ mod tests {
     }
 
     #[test]
-    fn nothing_observed_has_no_velocity() {
-        assert_eq!(estimated(&[]), None);
+    fn nothing_observed_has_no_estimate() {
+        assert_eq!(estimated_after(&[], 0), None);
+    }
+
+    #[test]
+    fn one_sample_is_estimated_where_it_was_taken() {
+        let estimate = estimated_after(&[fix_at(50.0, 0.0, 0)], 0).expect("an estimate");
+
+        assert_eq!(estimate.position, Point::new(0.0, 50.0));
+    }
+
+    #[test]
+    fn the_estimate_stays_at_the_latest_sample_as_time_passes() {
+        let estimate = estimated_after(&[fix_at(50.0, 0.0, 0), fix_at(50.01, 0.0, 100)], 160)
+            .expect("an estimate");
+
+        assert_eq!(estimate.position, Point::new(0.0, 50.01));
     }
 
     #[test]

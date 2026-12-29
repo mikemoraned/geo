@@ -5,7 +5,7 @@ use domain::{CrossingCompact, HalfWidth, Precision, Sample};
 use crate::clock::OutOfOrder;
 use crate::crossings::Crossings;
 use crate::crow_flies::CrowFlies;
-use crate::estimate::{LastMove, Velocity, VelocityEstimator};
+use crate::estimate::{Estimator, LastMove, Velocity};
 use crate::predict::{Confidence, Event, Predict, Prediction, Predictions};
 
 pub const DEFAULT_HALF_WIDTH: HalfWidth =
@@ -15,15 +15,15 @@ pub const DEFAULT_HALF_WIDTH: HalfWidth =
 pub struct LightCone<
     P: Precision,
     C: Crossings<P> = Vec<CrossingCompact<P>>,
-    V: VelocityEstimator<P> = LastMove<P>,
+    E: Estimator<P> = LastMove<P>,
 > {
-    crow_flies: CrowFlies<P, C, V>,
+    crow_flies: CrowFlies<P, C, E>,
     half_width: HalfWidth,
     predictions: Predictions<P>,
 }
 
-impl<P: Precision, C: Crossings<P>, V: VelocityEstimator<P>> LightCone<P, C, V> {
-    pub fn new(crow_flies: CrowFlies<P, C, V>, half_width: HalfWidth) -> Self {
+impl<P: Precision, C: Crossings<P>, E: Estimator<P>> LightCone<P, C, E> {
+    pub fn new(crow_flies: CrowFlies<P, C, E>, half_width: HalfWidth) -> Self {
         Self {
             crow_flies,
             half_width,
@@ -31,7 +31,7 @@ impl<P: Precision, C: Crossings<P>, V: VelocityEstimator<P>> LightCone<P, C, V> 
         }
     }
 
-    pub fn crow_flies(&self) -> &CrowFlies<P, C, V> {
+    pub fn crow_flies(&self) -> &CrowFlies<P, C, E> {
         &self.crow_flies
     }
 
@@ -80,7 +80,7 @@ fn within_half_width<P: Precision>(
     turn.min(360.0 - turn) <= half_width.as_degrees()
 }
 
-impl<P: Precision, C: Crossings<P>, V: VelocityEstimator<P>> Predict<P> for LightCone<P, C, V> {
+impl<P: Precision, C: Crossings<P>, E: Estimator<P>> Predict<P> for LightCone<P, C, E> {
     fn observe(&mut self, event: Event<P>) -> Result<(), OutOfOrder> {
         self.crow_flies.observe(event)?;
         if let Event::Sampled(sample) = event {

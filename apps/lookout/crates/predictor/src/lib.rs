@@ -16,7 +16,7 @@ pub use clock::{Clock, OutOfOrder};
 pub use crossings::Crossings;
 pub use crow_flies::CrowFlies;
 pub use detect::{DetectPasses, Passes};
-pub use estimate::{DEFAULT_STILL_WITHIN, LastMove, Velocity, VelocityEstimator};
+pub use estimate::{DEFAULT_STILL_WITHIN, Estimate, Estimator, LastMove, Velocity};
 pub use light_cone::{DEFAULT_HALF_WIDTH, LightCone};
 pub use online::{DEFAULT_PASS_RADIUS, OnlineDetector};
 pub use parser::Parser;
