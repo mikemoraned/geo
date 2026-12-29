@@ -47,26 +47,6 @@ The needs lead to a few implications:
 A 30-minute talk on Lookout in the Geospatial devroom at FOSDEM, on Sunday 31 January 2027 in
 Brussels. The devroom accepted the proposal.
 
-## Slice: (minimally) Improve Position/Velocity Liveness, including Kiosk updates
-
-### Target
-
-This is a cut-down version of the "Improve Position/Velocity Accuracy and Liveness" slice, which we should still do. However this focusses on the minimum that allows the real App and Kiosk to update as time tick passed, even without an updated GPS sample.
-
-### Straw Man
-
-#### Minimal Estimator
-
-We should extract the first stages of the "Improve Position/Velocity Accuracy and Liveness" slice i.e. the needed refactoring so that everything that needs a position, direction, or velocity uses a single source hidden behind an expandable implementation.
-
-Then we can implement a very simple Estimator that just propagates forward based on current position, direction and speed.
-
-No need for Kalman at this point and instead whenever we get a new GPS Sample, we just take that directly as ground truth on position, without any further interpretation or merging. We also don't need to implement a measurement framework, and, for now, we'll just assume it is better.
-
-#### Updated and simplified Kiosk
-
-Now that we have a live update on each tick, we can simplify Kiosk's, on all platforms, to replay at real speed i.e. one second per second.
-
 ## Slice: simplify M5 frameworks + share Kiosk code across platforms
 
 ### Target
@@ -190,10 +170,9 @@ Three sources name things differently from the slice:
 
 Decisions taken before starting, as each changes what gets built. Confirmed 2026-12-27.
 
-- **One `Estimator` trait replaces `VelocityEstimator`.** It has `observe(sample)` and
-  `estimate_at(t)`, which returns an `Estimate`: position, speed, and heading. `LastMove`
-  implements it and keeps today's behaviour, so the refactor changes no measure. A trait that
-  answers for any `t` admits the curve-following and map-matching estimators unchanged.
+- **This slice builds on "(minimally) Improve Position/Velocity Liveness, including Kiosk
+  updates".** That slice brings the `Estimator` trait, `LastMove` and `DeadReckoning` behind it,
+  the re-prediction on each tick, and the apps' ticks.
 - **The Kalman estimator uses adskalman, with `default-features = false`.** It has the widest use
   of the three crates, a Joseph-form update, and the nalgebra the host already holds. A
   hand-written filter is easier to read, and minikalman suits `f32` better. Both stay fallbacks.
@@ -244,16 +223,6 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 
 - [ ] Run `just outdated` and `just audit`. Upgrade whatever the slice touches first, in its own
   commit.
-- [ ] Rename `predictor::velocity` to `predictor::estimate`, and `Velocity` to `Estimate`, adding
-  its `position`.
-- [ ] Replace `VelocityEstimator` with `Estimator { observe, estimate_at }`. Port `LastMove`.
-- [ ] Make `CrowFlies` and `LightCone` read the position from the estimate, not the sample.
-- [ ] Re-predict on `Event::Elapsed` from `estimate_at(now)`. Pin that `LastMove` predicts as
-  before.
-- [ ] Make `platform-core`'s `fix()` and `speed_mps()` read the estimate.
-- [ ] Rename `evaluation::velocities` to `estimates`, and evaluation-py's `velocities` with it,
-  adding the position.
-- [ ] Rerun the last LightCone evaluation, and check its measures are unchanged.
 
 #### Phase 1: explore in Python, on the Forth Bridge
 
@@ -302,7 +271,6 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 
 #### Phase 5: the apps (outline, decomposed once phase 4 lands)
 
-- [ ] Re-render the position and predictions on each `Event::Tick` in `platform-core`.
 - [ ] Derive the device's accuracy from HDOP and a UERE.
 - [ ] Keep recent samples in the browser, and add the Recent Samples action and event.
 - [ ] Write the devblog post in `web/content`, from `estimate_post.py`'s figures.
