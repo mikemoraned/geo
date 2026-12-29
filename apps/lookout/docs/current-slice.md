@@ -40,8 +40,14 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
   slice's refactor group, its decision on one `Estimator` trait, and its re-render on each tick
   move here. It then builds on what this slice leaves.
 - **One `Estimator` trait replaces `VelocityEstimator`.** It has `observe(sample)` and
-  `estimate_at(t)`, which returns an `Estimate`: position, speed, and heading. A trait that
-  answers for any `t` admits a Kalman, curve-following, or map-matching estimator unchanged.
+  `estimate_at(t)`, which returns an `Estimate`: the instant it holds for, a position, and a
+  velocity once the train has moved. A single fix gives a position without a velocity, and
+  CrowFlies still measures distances from it. A trait that answers for any `t` admits a Kalman,
+  curve-following, or map-matching estimator unchanged.
+- **An arrival counts from the instant of the estimate, and the horizon from the clock.**
+  `LastMove` dates its estimate at the latest fix, so a tick leaves its arrivals where they were,
+  and a crossing can come within the horizon. Counting the arrival from the tick would push it
+  back each second, since `LastMove` never moves the train.
 - **`DeadReckoning` is a second estimator, and `LastMove` stays as it is.** `LastMove` keeps "no
   movement between fixes", the baseline a later filter is measured against. Extending `LastMove`
   to extrapolate would lose that baseline.
@@ -81,15 +87,15 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
 
 #### Refactors / extensions
 
-- [ ] Run `just outdated` and `just audit`. Upgrade whatever the slice touches first, in its own
+- [x] Run `just outdated` and `just audit`. Upgrade whatever the slice touches first, in its own
   commit.
-- [ ] Rename `predictor::velocity` to `predictor::estimate`, and `Velocity` to `Estimate`, adding
+- [x] Rename `predictor::velocity` to `predictor::estimate`, and `Velocity` to `Estimate`, adding
   its `position`.
-- [ ] Replace `VelocityEstimator` with `Estimator { observe, estimate_at }`. Port `LastMove`.
-- [ ] Make `CrowFlies` and `LightCone` read the position from the estimate, not the fix.
-- [ ] Re-predict on `Event::Elapsed` from `estimate_at(now)`. Pin that fixes alone predict as
+- [x] Replace `VelocityEstimator` with `Estimator { observe, estimate_at }`. Port `LastMove`.
+- [x] Make `CrowFlies` and `LightCone` read the position from the estimate, not the fix.
+- [x] Re-predict on `Event::Elapsed` from `estimate_at(now)`. Pin that fixes alone predict as
   before.
-- [ ] Rename `evaluation::velocities` to `estimates`, and evaluation-py's `velocities` with it,
+- [x] Rename `evaluation::velocities` to `estimates`, and evaluation-py's `velocities` with it,
   adding the position. Update `test_velocity.py`, `light_cone_post.py`, and `explore9.py`.
 - [ ] Rerun the last LightCone evaluation, and check its measures are unchanged.
 
@@ -132,5 +138,5 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
   comes from the fixes".
 - [ ] Rewrite "What the events mean" in `crates/platform-core/README.md`: a tick moves the
   position, and the board ticks.
-- [ ] Rename `velocities` to `estimates` in `crates/evaluation-py/README.md`.
+- [x] Rename `velocities` to `estimates` in `crates/evaluation-py/README.md`.
 - [ ] Run `just clippy` and `just test`.

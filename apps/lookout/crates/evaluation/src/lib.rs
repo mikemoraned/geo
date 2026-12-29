@@ -2,6 +2,7 @@ pub mod a5;
 pub mod check;
 pub mod cone;
 pub mod episodes;
+pub mod estimate;
 pub mod fingerprints;
 #[cfg(test)]
 mod fixtures;
@@ -22,10 +23,10 @@ pub mod split;
 pub mod steps;
 pub mod store;
 pub mod summarise;
-pub mod velocity;
 
 pub use self::a5::{A5CellId, A5Resolution, NoA5Cell, NotAnA5Resolution};
 pub use episodes::{EpisodeError, episode_rows, transition_rows_of};
+pub use estimate::{EstimateAt, estimates};
 pub use offline::{OfflineDetector, OfflineError, RecordedPass};
 pub use oracle::{Oracle, OracleError};
 pub use outcomes::{CompactError, compact_outcome_rows, outcome_rows_of};
@@ -45,4 +46,3 @@ pub use split::{
 };
 pub use store::{compact_ids, read_passes};
 pub use summarise::{Bootstrap, Estimate, Spread, SummariseError, Summary, summarise};
-pub use velocity::{VelocityAt, velocities};

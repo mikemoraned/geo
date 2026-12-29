@@ -102,9 +102,10 @@ built from uncommitted code. `evaluate` also raises one if gold already holds th
 ## Measuring how far a train turns
 
 `cone_stages` runs the stages that measure how far a train turns from its heading within a horizon,
-and returns each stage's table, as the `evaluation_cone_angles` binary computes them. `velocities`
-returns the speed and heading LightCone estimates at each sample. Both take a table of samples as
-silver [`train_session_sample_v3`](../medallion-model/README.md#train_session_sample_v3) holds them.
+and returns each stage's table, as the `evaluation_cone_angles` binary computes them. `estimates`
+returns the position, speed, and heading LightCone estimates at each sample. Both take a table of
+samples as silver [`train_session_sample_v3`](../medallion-model/README.md#train_session_sample_v3)
+holds them.
 
 ## Using it from a notebook
 

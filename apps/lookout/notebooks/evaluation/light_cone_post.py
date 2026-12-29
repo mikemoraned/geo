@@ -663,15 +663,15 @@ def cone_text(mo):
     ### The cone
 
     LightCone's alerts on the session at three half-widths, with the cone at each alert. Headings come
-    from `evaluation.velocities`.
+    from `evaluation.estimates`.
     """)
 
 
 @app.cell
 def derive_headings(evaluation, pa, pl, session_samples):
-    session_velocities = pl.DataFrame(
+    session_estimates = pl.DataFrame(
         pa.table(
-            evaluation.velocities(
+            evaluation.estimates(
                 samples=session_samples.select(
                     "session_id", "t", "seq", "lon", "lat"
                 ).to_arrow(),
@@ -679,11 +679,11 @@ def derive_headings(evaluation, pa, pl, session_samples):
             )
         )
     ).unique("t", keep="last", maintain_order=True)
-    session_velocities.select(
+    session_estimates.select(
         samples=pl.len(),
         without_heading=pl.col("heading_degrees").null_count(),
     )
-    return (session_velocities,)
+    return (session_estimates,)
 
 
 @app.cell
@@ -693,7 +693,7 @@ def load_cone_alerts(
     runs,
     session_outcomes,
     session_samples,
-    session_velocities,
+    session_estimates,
 ):
     CONE_HALF_WIDTHS = [15.0, 45.0, 90.0]
     CONE_RADIUS_METRES = 1000
@@ -716,7 +716,7 @@ def load_cone_alerts(
             ]
         )
         .join(
-            session_velocities.select("t", "heading_degrees"),
+            session_estimates.select("t", "heading_degrees"),
             left_on="notified_at",
             right_on="t",
             validate="m:1",

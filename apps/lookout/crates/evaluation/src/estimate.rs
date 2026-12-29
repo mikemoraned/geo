@@ -1,26 +1,24 @@
 use chrono::{DateTime, Utc};
 use domain::{Precision, Sample};
-use predictor::{Estimator, Velocity};
+use predictor::{Estimate, Estimator};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct VelocityAt<P: Precision> {
+pub struct EstimateAt<P: Precision> {
     pub t: DateTime<Utc>,
-    pub velocity: Option<Velocity<P>>,
+    pub estimate: Option<Estimate<P>>,
 }
 
-pub fn velocities<P: Precision, E: Estimator<P>>(
+pub fn estimates<P: Precision, E: Estimator<P>>(
     samples: impl IntoIterator<Item = Sample<P>>,
     mut estimator: E,
-) -> Vec<VelocityAt<P>> {
+) -> Vec<EstimateAt<P>> {
     samples
         .into_iter()
         .map(|sample| {
             estimator.observe(sample);
-            VelocityAt {
+            EstimateAt {
                 t: sample.t,
-                velocity: estimator
-                    .estimate_at(sample.t)
-                    .and_then(|estimate| estimate.velocity),
+                estimate: estimator.estimate_at(sample.t),
             }
         })
         .collect()
@@ -42,34 +40,36 @@ mod tests {
         Sample::at(instant() + TimeDelta::seconds(after), latitude, 0.0).expect("on the globe")
     }
 
-    fn estimated(samples: &[Sample<f64>]) -> Vec<VelocityAt<f64>> {
-        velocities(
+    fn estimated(samples: &[Sample<f64>]) -> Vec<EstimateAt<f64>> {
+        estimates(
             samples.iter().copied(),
             LastMove::new(Radius::new(20.0).expect("a radius")),
         )
     }
 
-    fn speeds_and_headings(estimated: &[VelocityAt<f64>]) -> Vec<Option<(f64, f64)>> {
+    fn speeds_and_headings(estimated: &[EstimateAt<f64>]) -> Vec<Option<(f64, f64)>> {
         estimated
             .iter()
             .map(|at| {
-                at.velocity.map(|velocity| {
-                    (
-                        (velocity.speed_mps * 100.0).round() / 100.0,
-                        (velocity.heading_degrees * 10.0).round() / 10.0,
-                    )
-                })
+                at.estimate
+                    .and_then(|estimate| estimate.velocity)
+                    .map(|velocity| {
+                        (
+                            (velocity.speed_mps * 100.0).round() / 100.0,
+                            (velocity.heading_degrees * 10.0).round() / 10.0,
+                        )
+                    })
             })
             .collect()
     }
 
     #[test]
-    fn no_samples_give_no_velocities() {
+    fn no_samples_give_no_estimates() {
         assert_eq!(estimated(&[]), vec![]);
     }
 
     #[test]
-    fn each_sample_gives_the_velocity_estimated_once_it_is_observed() {
+    fn each_sample_gives_the_estimate_made_once_it_is_observed() {
         let samples = [fix_at(50.0, 0), fix_at(50.01, 10), fix_at(50.01, 20)];
 
         let estimated = estimated(&samples);
@@ -81,6 +81,13 @@ mod tests {
                 instant() + TimeDelta::seconds(10),
                 instant() + TimeDelta::seconds(20)
             ]
+        );
+        assert_eq!(
+            estimated
+                .iter()
+                .map(|at| at.estimate.map(|estimate| estimate.position.y()))
+                .collect::<Vec<_>>(),
+            vec![Some(50.0), Some(50.01), Some(50.01)]
         );
         assert_eq!(
             speeds_and_headings(&estimated),

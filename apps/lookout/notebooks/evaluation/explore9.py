@@ -745,18 +745,18 @@ def _(examples, lookout_medallion, mo, pa, pl):
 
 @app.cell
 def _(evaluation, pa, pl, session_samples):
-    session_velocities = pl.from_arrow(
+    session_estimates = pl.from_arrow(
         pa.table(
-            evaluation.velocities(
+            evaluation.estimates(
                 samples=session_samples.to_arrow(), still_within_metres=20
             )
         )
     ).unique("t", keep="last", maintain_order=True)
-    session_velocities.select(
+    session_estimates.select(
         pl.len(),
         pl.col("heading_degrees").null_count().alias("without_heading"),
     )
-    return (session_velocities,)
+    return (session_estimates,)
 
 
 @app.cell
@@ -770,7 +770,7 @@ def _(
     outcomes,
     pl,
     session_samples,
-    session_velocities,
+    session_estimates,
     shapely,
     sweep,
 ):
@@ -796,7 +796,7 @@ def _(
         )
         .select(t="notified_at")
         .unique()
-        .join(session_velocities, on="t")
+        .join(session_estimates, on="t")
         .join(
             session_samples.unique("t", keep="last").select("t", "lon", "lat"),
             on="t",
