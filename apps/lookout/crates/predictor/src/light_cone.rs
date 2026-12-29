@@ -87,9 +87,7 @@ fn within_half_width<P: Precision>(
 impl<P: Precision, C: Crossings<P>, E: Estimator<P>> Predict<P> for LightCone<P, C, E> {
     fn observe(&mut self, event: Event<P>) -> Result<(), OutOfOrder> {
         self.crow_flies.observe(event)?;
-        if let Event::Sampled(_) = event {
-            self.predict();
-        }
+        self.predict();
         Ok(())
     }
 
@@ -201,6 +199,7 @@ mod tests {
             crossings(),
             radii(5_000.0),
             Placed(Estimate {
+                at: instant(),
                 position: PLACED_BETWEEN_SECOND_AND_THIRD,
                 velocity: Some(Velocity {
                     speed_mps: 10.0,
@@ -215,6 +214,18 @@ mod tests {
         );
 
         assert_eq!(high(&predictor), vec![AHEAD_3_KM]);
+    }
+
+    #[test]
+    fn a_crossing_ahead_comes_within_the_horizon_as_time_passes() {
+        let mut predictor = observed(predictor(45.0), &heading_north_at_10_mps());
+        assert_eq!(high(&predictor), vec![AHEAD_1_KM, AHEAD_2_KM]);
+
+        predictor
+            .observe(Event::Elapsed(instant() + TimeDelta::seconds(60)))
+            .expect("an event in order");
+
+        assert_eq!(high(&predictor), vec![AHEAD_1_KM, AHEAD_2_KM, AHEAD_3_KM]);
     }
 
     #[test]

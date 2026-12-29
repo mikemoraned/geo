@@ -19,6 +19,7 @@ pub struct Velocity<P: Precision> {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Estimate<P: Precision> {
+    pub at: DateTime<Utc>,
     pub position: Point<P>,
     pub velocity: Option<Velocity<P>>,
 }
@@ -79,6 +80,7 @@ impl<P: Precision> Estimator<P> for LastMove<P> {
 
     fn estimate_at(&self, _at: DateTime<Utc>) -> Option<Estimate<P>> {
         self.latest.map(|latest| Estimate {
+            at: latest.t,
             position: latest.gps.position,
             velocity: self.velocity(),
         })
@@ -161,6 +163,7 @@ mod tests {
             .expect("an estimate");
 
         assert_eq!(estimate.position, Point::new(0.0, 50.01));
+        assert_eq!(estimate.at, instant() + TimeDelta::seconds(100));
     }
 
     #[test]

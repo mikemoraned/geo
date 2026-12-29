@@ -90,7 +90,7 @@ impl<P: Precision, C: Crossings<P>, E: Estimator<P>> CrowFlies<P, C, E> {
             .filter_map(|crossing| {
                 let metres = Haversine.distance(from, crossing.position);
                 (metres <= watching_metres).then(|| {
-                    let at = speed.and_then(|speed| arrival(now, metres, speed));
+                    let at = speed.and_then(|speed| arrival(estimate.at, metres, speed));
                     let alerted = metres <= alerting_metres && arrives_within(now, at, horizon);
                     (
                         crossing.id,
@@ -138,8 +138,9 @@ pub(crate) fn arrival<P: Precision>(
 impl<P: Precision, C: Crossings<P>, E: Estimator<P>> Predict<P> for CrowFlies<P, C, E> {
     fn observe(&mut self, event: Event<P>) -> Result<(), OutOfOrder> {
         self.clock.observe(&event)?;
-        if let Event::Sampled(sample) = event {
-            self.sampled(sample);
+        match event {
+            Event::Sampled(sample) => self.sampled(sample),
+            Event::Elapsed(now) => self.predict_at(now),
         }
         Ok(())
     }
@@ -155,6 +156,7 @@ mod tests {
 
     use domain::Span;
 
+    use geo::Destination;
     use geo_types::{Coord, Point};
 
     use crate::estimate::{DEFAULT_STILL_WITHIN, Placed};
@@ -217,8 +219,35 @@ mod tests {
 
         fn estimate_at(&self, _at: DateTime<Utc>) -> Option<Estimate<P>> {
             self.latest.map(|latest| Estimate {
+                at: latest.t,
                 position: latest.gps.position,
                 velocity: Some(self.velocity),
+            })
+        }
+    }
+
+    #[derive(Debug, Clone, Copy)]
+    struct Northward {
+        from: Point<f64>,
+        speed_mps: f64,
+        since: Option<DateTime<Utc>>,
+    }
+
+    impl Estimator<f64> for Northward {
+        fn observe(&mut self, sample: Sample<f64>) {
+            self.since.get_or_insert(sample.t);
+        }
+
+        fn estimate_at(&self, at: DateTime<Utc>) -> Option<Estimate<f64>> {
+            let since = self.since?;
+            let metres = self.speed_mps * (at - since).as_seconds_f64();
+            Some(Estimate {
+                at,
+                position: Haversine.destination(self.from, 0.0, metres),
+                velocity: Some(Velocity {
+                    speed_mps: self.speed_mps,
+                    heading_degrees: 0.0,
+                }),
             })
         }
     }
@@ -560,19 +589,77 @@ mod tests {
     }
 
     #[test]
-    fn time_passing_advances_the_clock_and_leaves_the_prediction_alone() {
+    fn time_passing_advances_the_clock_and_leaves_a_still_estimate_s_arrivals_alone() {
         let mut predictor = at_speed(10.0, 5_000.0, "5m");
         predictor
             .observe(Event::Sampled(fix()))
             .expect("an event in order");
-        let predicted = predictor.predictions().clone();
+        let predicted = distances_and_arrivals(&predictor);
 
         predictor
             .observe(Event::Elapsed(instant() + TimeDelta::seconds(60)))
             .expect("an event in order");
 
         assert_eq!(predictor.now(), Some(instant() + TimeDelta::seconds(60)));
-        assert_eq!(predictor.predictions(), &predicted, "the same instants");
+        assert_eq!(
+            distances_and_arrivals(&predictor),
+            predicted,
+            "the same instants"
+        );
+    }
+
+    fn distances_and_arrivals(
+        predictor: &impl Predict<f64>,
+    ) -> Vec<(u32, f64, Option<DateTime<Utc>>)> {
+        predictor
+            .predictions()
+            .iter()
+            .map(|(id, prediction)| (id.get(), prediction.metres, prediction.at))
+            .collect()
+    }
+
+    #[test]
+    fn a_crossing_comes_within_the_horizon_as_time_passes() {
+        let mut predictor = at_speed(10.0, 5_000.0, "1m");
+        predictor
+            .observe(Event::Sampled(fix()))
+            .expect("an event in order");
+        assert_eq!(nearest(&predictor, 0).confidence, Confidence::Low);
+
+        predictor
+            .observe(Event::Elapsed(instant() + TimeDelta::seconds(60)))
+            .expect("an event in order");
+
+        assert_eq!(nearest(&predictor, 0).confidence, Confidence::High);
+    }
+
+    #[test]
+    fn time_passing_measures_from_where_the_estimate_has_moved_to() {
+        const AT_THE_FIX: Point<f64> = Point(Coord { x: 0.0, y: 50.0 });
+        let mut predictor = CrowFlies::new(
+            crossings(),
+            radii(5_000.0, 5_000.0, "5m"),
+            Northward {
+                from: AT_THE_FIX,
+                speed_mps: 10.0,
+                since: None,
+            },
+        );
+        predictor
+            .observe(Event::Sampled(fix()))
+            .expect("an event in order");
+
+        predictor
+            .observe(Event::Elapsed(instant() + TimeDelta::seconds(60)))
+            .expect("an event in order");
+
+        assert_near(nearest(&predictor, 0).metres, HUNDREDTH_DEGREE_M - 600.0);
+        let arrives = nearest(&predictor, 0).at.expect("a time");
+        let seconds = (arrives - instant()).as_seconds_f64();
+        assert!(
+            (seconds - HUNDREDTH_DEGREE_M / 10.0).abs() < 1.0,
+            "{seconds}s is not the time to cover {HUNDREDTH_DEGREE_M}m at 10m/s from the fix",
+        );
     }
 
     #[test]
@@ -653,6 +740,7 @@ mod tests {
             crossings(),
             radii(5_000.0, 5_000.0, "5m"),
             Placed(Estimate {
+                at: instant(),
                 position: PLACED_AT_SECOND_CROSSING,
                 velocity: None,
             }),
