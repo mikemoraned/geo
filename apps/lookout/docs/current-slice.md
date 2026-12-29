@@ -97,7 +97,7 @@ Decisions taken before starting, as each changes what gets built. Confirmed 2026
   before.
 - [x] Rename `evaluation::velocities` to `estimates`, and evaluation-py's `velocities` with it,
   adding the position. Update `test_velocity.py`, `light_cone_post.py`, and `explore9.py`.
-- [ ] Rerun the last LightCone evaluation, and check its measures are unchanged.
+- [x] Rerun the last LightCone evaluation, and check its measures are unchanged.
 
 #### `DeadReckoning`, in the apps
 
