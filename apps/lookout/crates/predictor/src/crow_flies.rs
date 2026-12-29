@@ -5,9 +5,9 @@ use domain::{CrossingCompact, Precision, Radius, Sample};
 
 use crate::clock::{Clock, OutOfOrder};
 use crate::crossings::Crossings;
+use crate::estimate::{LastMove, Velocity, VelocityEstimator};
 use crate::predict::{Confidence, Event, Predict, Prediction, Predictions};
 use crate::radii::Radii;
-use crate::velocity::{LastMove, Velocity, VelocityEstimator};
 
 #[derive(Debug, Clone)]
 pub struct CrowFlies<
@@ -141,9 +141,9 @@ mod tests {
 
     use domain::Span;
 
+    use crate::estimate::DEFAULT_STILL_WITHIN;
     use crate::predict::nearest_first;
     use crate::radii::{Alerting, Watching};
-    use crate::velocity::DEFAULT_STILL_WITHIN;
 
     use super::*;
 

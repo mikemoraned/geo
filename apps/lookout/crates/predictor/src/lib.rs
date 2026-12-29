@@ -2,6 +2,7 @@ pub mod clock;
 pub mod crossings;
 pub mod crow_flies;
 pub mod detect;
+pub mod estimate;
 pub mod light_cone;
 pub mod online;
 pub mod parser;
@@ -10,12 +11,12 @@ pub mod radii;
 pub mod sentence;
 mod state;
 pub mod tracker;
-pub mod velocity;
 
 pub use clock::{Clock, OutOfOrder};
 pub use crossings::Crossings;
 pub use crow_flies::CrowFlies;
 pub use detect::{DetectPasses, Passes};
+pub use estimate::{DEFAULT_STILL_WITHIN, LastMove, Velocity, VelocityEstimator};
 pub use light_cone::{DEFAULT_HALF_WIDTH, LightCone};
 pub use online::{DEFAULT_PASS_RADIUS, OnlineDetector};
 pub use parser::Parser;
@@ -26,4 +27,3 @@ pub use radii::{
 };
 pub use sentence::{Sentence, SentenceError};
 pub use tracker::{Tracker, Transition};
-pub use velocity::{DEFAULT_STILL_WITHIN, LastMove, Velocity, VelocityEstimator};

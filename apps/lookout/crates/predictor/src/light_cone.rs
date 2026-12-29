@@ -5,8 +5,8 @@ use domain::{CrossingCompact, HalfWidth, Precision, Sample};
 use crate::clock::OutOfOrder;
 use crate::crossings::Crossings;
 use crate::crow_flies::CrowFlies;
+use crate::estimate::{LastMove, Velocity, VelocityEstimator};
 use crate::predict::{Confidence, Event, Predict, Prediction, Predictions};
-use crate::velocity::{LastMove, Velocity, VelocityEstimator};
 
 pub const DEFAULT_HALF_WIDTH: HalfWidth =
     HalfWidth::checked(45.0).expect("45 degrees lies within a half-width's range");
