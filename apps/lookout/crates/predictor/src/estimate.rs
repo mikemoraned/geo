@@ -86,6 +86,19 @@ impl<P: Precision> Estimator<P> for LastMove<P> {
 }
 
 #[cfg(test)]
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Placed<P: Precision>(pub Estimate<P>);
+
+#[cfg(test)]
+impl<P: Precision> Estimator<P> for Placed<P> {
+    fn observe(&mut self, _sample: Sample<P>) {}
+
+    fn estimate_at(&self, _at: DateTime<Utc>) -> Option<Estimate<P>> {
+        Some(self.0)
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use chrono::{DateTime, TimeDelta, Utc};
 

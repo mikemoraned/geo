@@ -20,6 +20,7 @@ pub struct CrowFlies<
     clock: Clock,
     latest: Option<Sample<P>>,
     estimator: E,
+    estimate: Option<Estimate<P>>,
     predictions: Predictions<P>,
 }
 
@@ -31,6 +32,7 @@ impl<P: Precision, C: Crossings<P>, E: Estimator<P>> CrowFlies<P, C, E> {
             clock: Clock::default(),
             latest: None,
             estimator,
+            estimate: None,
             predictions: Predictions::new(),
         }
     }
@@ -48,13 +50,11 @@ impl<P: Precision, C: Crossings<P>, E: Estimator<P>> CrowFlies<P, C, E> {
     }
 
     pub fn velocity(&self) -> Option<Velocity<P>> {
-        self.estimate().and_then(|estimate| estimate.velocity)
+        self.estimate.and_then(|estimate| estimate.velocity)
     }
 
     pub fn estimate(&self) -> Option<Estimate<P>> {
-        self.clock
-            .now()
-            .and_then(|now| self.estimator.estimate_at(now))
+        self.estimate
     }
 
     pub fn watching_radius_metres(&self) -> P {
@@ -65,10 +65,20 @@ impl<P: Precision, C: Crossings<P>, E: Estimator<P>> CrowFlies<P, C, E> {
         &self.crossings
     }
 
-    fn predict(&mut self, sample: Sample<P>) {
+    fn sampled(&mut self, sample: Sample<P>) {
         self.estimator.observe(sample);
-        let speed = self.speed_mps();
-        let from = sample.gps.position;
+        self.latest = Some(sample);
+        self.predict_at(sample.t);
+    }
+
+    fn predict_at(&mut self, now: DateTime<Utc>) {
+        self.estimate = self.estimator.estimate_at(now);
+        let Some(estimate) = self.estimate else {
+            self.predictions = Predictions::new();
+            return;
+        };
+        let speed = estimate.velocity.map(|velocity| velocity.speed_mps);
+        let from = estimate.position;
         let alerting = self.radii.alerting();
         let watching_metres: P = metres(self.radii.watching().radius);
         let alerting_metres: P = metres(alerting.radius);
@@ -80,9 +90,8 @@ impl<P: Precision, C: Crossings<P>, E: Estimator<P>> CrowFlies<P, C, E> {
             .filter_map(|crossing| {
                 let metres = Haversine.distance(from, crossing.position);
                 (metres <= watching_metres).then(|| {
-                    let at = speed.and_then(|speed| arrival(sample.t, metres, speed));
-                    let alerted =
-                        metres <= alerting_metres && arrives_within(sample.t, at, horizon);
+                    let at = speed.and_then(|speed| arrival(now, metres, speed));
+                    let alerted = metres <= alerting_metres && arrives_within(now, at, horizon);
                     (
                         crossing.id,
                         Prediction {
@@ -98,7 +107,6 @@ impl<P: Precision, C: Crossings<P>, E: Estimator<P>> CrowFlies<P, C, E> {
                 })
             })
             .collect();
-        self.latest = Some(sample);
     }
 }
 
@@ -131,7 +139,7 @@ impl<P: Precision, C: Crossings<P>, E: Estimator<P>> Predict<P> for CrowFlies<P,
     fn observe(&mut self, event: Event<P>) -> Result<(), OutOfOrder> {
         self.clock.observe(&event)?;
         if let Event::Sampled(sample) = event {
-            self.predict(sample);
+            self.sampled(sample);
         }
         Ok(())
     }
@@ -147,7 +155,9 @@ mod tests {
 
     use domain::Span;
 
-    use crate::estimate::DEFAULT_STILL_WITHIN;
+    use geo_types::{Coord, Point};
+
+    use crate::estimate::{DEFAULT_STILL_WITHIN, Placed};
     use crate::predict::nearest_first;
     use crate::radii::{Alerting, Watching};
 
@@ -634,6 +644,27 @@ mod tests {
             (seconds - HUNDREDTH_DEGREE_M / 10.0).abs() < 1.0,
             "{seconds}s is not the time to cover {HUNDREDTH_DEGREE_M}m at 10m/s",
         );
+    }
+
+    #[test]
+    fn distances_are_measured_from_the_estimate_rather_than_the_fix() {
+        const PLACED_AT_SECOND_CROSSING: Point<f64> = Point(Coord { x: 0.0, y: 50.02 });
+        let mut predictor = CrowFlies::new(
+            crossings(),
+            radii(5_000.0, 5_000.0, "5m"),
+            Placed(Estimate {
+                position: PLACED_AT_SECOND_CROSSING,
+                velocity: None,
+            }),
+        );
+
+        predictor
+            .observe(Event::Sampled(fix()))
+            .expect("an event in order");
+
+        assert_eq!(ids(&predictor)[0], 2);
+        assert_near(nearest(&predictor, 0).metres, 0.0);
+        assert_near(nearest(&predictor, 1).metres, HUNDREDTH_DEGREE_M);
     }
 
     #[test]

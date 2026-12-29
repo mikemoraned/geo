@@ -1,6 +1,6 @@
 use geo::{Bearing, Haversine};
 
-use domain::{CrossingCompact, HalfWidth, Precision, Sample};
+use domain::{CrossingCompact, HalfWidth, Precision};
 
 use crate::clock::OutOfOrder;
 use crate::crossings::Crossings;
@@ -35,9 +35,13 @@ impl<P: Precision, C: Crossings<P>, E: Estimator<P>> LightCone<P, C, E> {
         &self.crow_flies
     }
 
-    fn predict(&mut self, sample: Sample<P>) {
-        let from = sample.gps.position;
-        let velocity = self.crow_flies.velocity();
+    fn predict(&mut self) {
+        let Some(estimate) = self.crow_flies.estimate() else {
+            self.predictions = Predictions::new();
+            return;
+        };
+        let from = estimate.position;
+        let velocity = estimate.velocity;
         let half_width = self.half_width;
         let predicted = self.crow_flies.predictions();
         self.predictions = self
@@ -83,8 +87,8 @@ fn within_half_width<P: Precision>(
 impl<P: Precision, C: Crossings<P>, E: Estimator<P>> Predict<P> for LightCone<P, C, E> {
     fn observe(&mut self, event: Event<P>) -> Result<(), OutOfOrder> {
         self.crow_flies.observe(event)?;
-        if let Event::Sampled(sample) = event {
-            self.predict(sample);
+        if let Event::Sampled(_) = event {
+            self.predict();
         }
         Ok(())
     }
@@ -97,9 +101,12 @@ impl<P: Precision, C: Crossings<P>, E: Estimator<P>> Predict<P> for LightCone<P,
 #[cfg(test)]
 mod tests {
     use chrono::{DateTime, TimeDelta, Utc};
-    use domain::{Radius, Span};
+    use domain::{Radius, Sample, Span};
     use proptest::prelude::*;
 
+    use geo_types::{Coord, Point};
+
+    use crate::estimate::{Estimate, Placed};
     use crate::radii::{Alerting, Radii, Watching};
 
     use super::*;
@@ -126,22 +133,26 @@ mod tests {
         ]
     }
 
+    fn radii(alerting_radius_metres: f64) -> Radii {
+        Radii::new(
+            Watching {
+                radius: Radius::new(5_000.0).expect("a radius"),
+            },
+            Alerting {
+                radius: Radius::new(alerting_radius_metres).expect("a radius"),
+                horizon: Span::new("5m").expect("a span"),
+            },
+        )
+        .expect("alerting within what it watches")
+    }
+
     fn crow_flies(
         crossings: Vec<CrossingCompact<f64>>,
         alerting_radius_metres: f64,
     ) -> CrowFlies<f64> {
         CrowFlies::new(
             crossings,
-            Radii::new(
-                Watching {
-                    radius: Radius::new(5_000.0).expect("a radius"),
-                },
-                Alerting {
-                    radius: Radius::new(alerting_radius_metres).expect("a radius"),
-                    horizon: Span::new("5m").expect("a span"),
-                },
-            )
-            .expect("alerting within what it watches"),
+            radii(alerting_radius_metres),
             LastMove::new(Radius::new(20.0).expect("a radius")),
         )
     }
@@ -181,6 +192,29 @@ mod tests {
 
     fn predicted(predictor: &impl Predict<f64>) -> Vec<u32> {
         predictor.predictions().keys().map(|id| id.get()).collect()
+    }
+
+    #[test]
+    fn the_cone_opens_from_the_estimate_rather_than_the_fix() {
+        const PLACED_BETWEEN_SECOND_AND_THIRD: Point<f64> = Point(Coord { x: 0.0, y: 50.025 });
+        let placed = CrowFlies::new(
+            crossings(),
+            radii(5_000.0),
+            Placed(Estimate {
+                position: PLACED_BETWEEN_SECOND_AND_THIRD,
+                velocity: Some(Velocity {
+                    speed_mps: 10.0,
+                    heading_degrees: 0.0,
+                }),
+            }),
+        );
+
+        let predictor = observed(
+            LightCone::new(placed, HalfWidth::new(45.0).expect("a half-width")),
+            &[fix_at(50.0, 0)],
+        );
+
+        assert_eq!(high(&predictor), vec![AHEAD_3_KM]);
     }
 
     #[test]
