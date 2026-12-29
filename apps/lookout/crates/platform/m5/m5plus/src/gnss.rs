@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use esp_idf_svc::hal::{
-    delay::TickType,
+    delay::{NON_BLOCK, TickType},
     uart::{UartRxDriver, config::Config},
     units::FromValueType,
 };
@@ -13,8 +13,6 @@ pub const BAUDRATE: u32 = 115_200;
 const RX_FIFO: usize = 4096;
 
 const PROBE: TickType = TickType::new_millis(3_000);
-
-const READ: TickType = TickType::new_millis(200);
 
 const CHUNK: usize = 256;
 
@@ -74,7 +72,7 @@ impl<'d> Gnss<'d> {
     }
 
     pub fn sentences(&mut self) -> Vec<Sentence> {
-        let read = match self.uart.read(&mut self.bytes, READ.ticks()) {
+        let read = match self.uart.read(&mut self.bytes, NON_BLOCK) {
             Ok(read) => read,
             Err(quiet) if quiet.code() == ESP_ERR_TIMEOUT => 0,
             Err(unread) => {

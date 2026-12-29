@@ -64,8 +64,9 @@ changes state twice in one round, its notice names the last change. A round with
 `Notify`.
 
 A notice carries the position because a missed crossing can leave the view, and the shell then has
-no other record of where it was. Only a shell whose `draws_notices()` is true gets notices. The
-board's shell draws none, so its core never scans the set in flash for their positions.
+no other record of where it was. Only a shell whose `draws_notices()` is true gets notices. Its
+core scans the crossings for each notice's position, and only in a round in which a crossing
+changes state. On the board, that set lies in flash.
 
 ## A core with no crossings has no predictor
 

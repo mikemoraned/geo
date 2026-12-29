@@ -55,6 +55,8 @@ pub enum ExtractError {
     },
     #[error("no extract has been recorded, so there is none to take again")]
     NoExtract,
+    #[error("no extract has been recorded from release {release}, so there is none to take again")]
+    NoExtractFrom { release: OvertureRelease },
     #[error("no extract {id} in the manifest")]
     NoSuchExtract { id: ExtractId },
     #[error(

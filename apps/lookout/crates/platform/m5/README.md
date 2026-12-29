@@ -44,6 +44,11 @@ A crossing the core alerts on, and one being passed, read:
 │*90m 0:04    │  being passed: 90 m away
 ```
 
+A crossing's line also takes its state's colour for as long as the state holds: green while
+alerted, grey while passed, and the orange of the other text otherwise. The colour stays a
+projection of the view model. A brief highlight instead needs a timer per line and a notice matched
+to its line by position.
+
 Nothing wraps, so a longer line runs off the side. A crossing's id will not fit beside the two
 numbers and is the one to drop: it names a row in a dataset, where the distance and the countdown
 are the prediction. A countdown of an hour or more shows as `>1h`: hours would not fit, and
@@ -61,12 +66,39 @@ The console log carries the raw voltage beside the bars, and the stack and heap 
 those — [the first because the bars cannot check a calibration](../../../docs/device.md#battery),
 the others because a leak tells itself apart from a level only as a number over a run.
 
+## A notice sweeps a pulse across the panel
+
+Each `Notify` sweeps a band 24 rows tall across the panel in 0.8 s, as long as the web's
+animations take. An alert sweeps a green band up, a pass sweeps it down, and a miss sweeps a red
+band down. The notices of one round draw one sweep, of the kind that ranks highest: a miss, then
+an alert, then a pass.
+
+The sweep is drawn whole, a frame every 20 ms, before the loop turns again. A loop turn that scans
+takes up to about 260 ms, so a frame per turn shows the band once or twice, mid-panel. The receiver
+sends about 530 bytes a second into a 4 KB buffer, so one sweep loses no sentence. Sweeps that
+follow one another do overflow it, losing up to a fifth of a minute's bytes on the board. Each
+frame blackens the rows the band has left and redraws the text lines that cross them.
+
+## Kiosk mode replays the map's journeys
+
+The front button steps the board from live data through each journey the map carries, then back
+to live data. Left alone, each journey plays in two minutes, as on the web's kiosk, and the last
+one hands back to live data. Each journey starts with `Event::Reset`, and so does the return to
+live data. During a replay the quality line reads `replay i/N`, since a replayed fix has no
+satellites or HDOP to show. The loop still drains the receiver, but its sentences reach the core
+only on live data.
+
+At each loop turn the replay sends the latest sample due, so a slow turn skips the samples it had
+no time for. A thread of its own reads the button every 10 ms, and a level must hold for 20 ms to
+count. A press during a slow turn then waits in a channel rather than going unseen.
+
 ## What it carries, and how it is pointed at a version
 
-`include_bytes!` needs a literal path and a sized array, and both change with the version of the
-point set. The build script writes that declaration, taking the path from `crossings.version` and
-the length from the file it names, so repointing the board is a one-line edit rather than a path
-and a number that can disagree.
+`include_bytes!` needs a literal path and a sized array, and both change with the version of what
+the board carries. The build script writes a declaration for the crossings' point set and another
+for the replays. Each takes its path from `crossings.version` or `map.version`, and its length from
+the file named there. Repointing the board is then a one-line edit rather than a path and a number
+that can disagree.
 
 ## Reading the receiver
 

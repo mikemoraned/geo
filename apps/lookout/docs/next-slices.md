@@ -40,31 +40,62 @@ The needs lead to a few implications:
 * It might be good to have a small indicator of liveness e.g. a small dot in top-left of widget that blinks on/off or between white/gray every time there is a view update received from the core.
 * The `/record/` link and associated functionality needs to go from front-page and perhaps even disappear to it's own separate website e.g. `lookout-record.houseofmoran.io`. This way people inspecting what is loaded can have high confidence the main App isn't subtly recording them.
 
-## Slice: extend the M5 UI to show notifications + kiosk mode
-
-### Target
-
-It'd be good to bring the M5 UI up to the minimum bar of being able to show notifications visually e.g. pulsing the screen whenever an Alert is received. Some minimal usage of color + direction could suffice e.g.
-* a bottom to top pulse goes through the screen whenever a new crossing is alerted, and then maybe the new crossing briefly shows in bold?
-* a top to bottom pulse shows when the crossing is passed, and perhaps briefly the crossing shows in gray before it disappears. A failed crossing could perhaps show as red pulse or show in color when it happens.
-
-To be able to see this easily, M5 probably also needs extended to have a kiosk mode that it can be put into by pressing the main button. We should download the same example sessions shown on website, as they should be small enough. 
-
-
-### Straw Man
-
-The kiosk mode might work something like:
-* initial load shows default UI with real data
-* pressing the main button once goes to first replay.
-  * left alone, it will cycle through all replays and then go back to the real data
-* pressing the button again cycles to next replay or back to real data if the replay is the last one
-
 ## Slice: the FOSDEM 2027 talk
 
 ### Target
 
 A 30-minute talk on Lookout in the Geospatial devroom at FOSDEM, on Sunday 31 January 2027 in
 Brussels. The devroom accepted the proposal.
+
+## Slice: (minimally) Improve Position/Velocity Liveness, including Kiosk updates
+
+### Target
+
+This is a cut-down version of the "Improve Position/Velocity Accuracy and Liveness" slice, which we should still do. However this focusses on the minimum that allows the real App and Kiosk to update as time tick passed, even without an updated GPS sample.
+
+### Straw Man
+
+#### Minimal Estimator
+
+We should extract the first stages of the "Improve Position/Velocity Accuracy and Liveness" slice i.e. the needed refactoring so that everything that needs a position, direction, or velocity uses a single source hidden behind an expandable implementation.
+
+Then we can implement a very simple Estimator that just propagates forward based on current position, direction and speed.
+
+No need for Kalman at this point and instead whenever we get a new GPS Sample, we just take that directly as ground truth on position, without any further interpretation or merging. We also don't need to implement a measurement framework, and, for now, we'll just assume it is better.
+
+#### Updated and simplified Kiosk
+
+Now that we have a live update on each tick, we can simplify Kiosk's, on all platforms, to replay at real speed i.e. one second per second.
+
+## Slice: simplify M5 frameworks + share Kiosk code across platforms
+
+### Target
+
+Minimise bespoke code on M5 + share Kiosk code
+
+### Tasks
+
+- [ ] Replace the bespoke file formats with a library
+  - [ ] Survey Rust crates that read a packed file in place, against what the point set and the
+    replay file need: no copy out of flash, a check at build time, and builds for the host, the
+    board, and WASM. Record the choice and the candidates it beat in `docs/`
+  - [ ] Move the point set onto the chosen library, keeping its fixture's test passing
+  - [ ] Move the replay file onto the chosen library, keeping its fixture's test passing
+- [ ] Extract a `kiosk` crate that the web and the board share
+  - [ ] List what the web kiosk and the board's `Kiosk` both do, such as the order of the
+    journeys, the sample due at an instant, and the reset between journeys
+  - [ ] Move that into a `kiosk` crate that builds for the host, the board, and WASM, and decide
+    whether the replay layout moves with it
+  - [ ] Have `m5_core` use `kiosk` in place of its own `Kiosk`
+  - [ ] Build `kiosk` as a WASM module, and have the web kiosk use it in place of its own replay
+    logic
+- [ ] Replace the bespoke button handling with a library
+  - [ ] Survey Rust crates that debounce a button and report its presses, against what
+    `m5_core::button` needs: input from a pin level read every 10 ms on a thread of its own,
+    tests on the host, and a build for the board. Record the choice and the candidates it beat
+    in `docs/`
+  - [ ] Move `m5_core::button` onto the chosen crate, keeping its tests passing
+  - [ ] Ask the user to flash the board, and confirm presses still register at a natural pace
 
 ## Slice: Improve Position/Velocity Accuracy and Liveness
 
@@ -822,3 +853,34 @@ The READMEs of `evaluation-py` and `platform-core` name these identifiers, and c
 
 - **Whether a notice is a notification.** A notice also covers passed and missed crossings. The
   glossary decides whether a notification covers them too, or a notice keeps its own name.
+
+## Slice: find what corrupts a stack frame on the device
+
+### Target
+
+The M5 board double-exceptions after anything from seconds to an hour, on every `crux_core`
+version tried. `device.md` records the runs and the signature: an interrupt spills a register
+window whose saved stack pointer is zero. Find the cause, and fix it or work around it, so that a
+full kiosk cycle and an hour of live data both run without a reboot.
+
+On 2026-12-28 the kiosk replayed journeys indoors on 1.100.0.0. The fault struck after about 1
+minute in one run and after about 11 minutes in another, with the same signature. A replay sends
+the core 2 to 8 fixes a second rather than 1, so it reproduces the fault sooner than live data.
+
+The best lead is a double free with a symbolised backtrace, from a later run of the same kind. The
+main task freed the `Vec<Effect>` that `Core::process_event` returned and found its buffer already
+free. `device.md` records it as the fifth signature.
+
+Ideas to try:
+
+- Run the board on its battery with no USB cable, and watch the panel for the clear and redraw a
+  restart gives. A board that stays up untethered implicates the cable or the console UART. Every
+  crash `device.md` records was read from the serial console, with a computer attached.
+- Save each panic to flash as a core dump, and read it back with `espcoredump`. An untethered run
+  then keeps its backtrace.
+
+### Tasks
+
+- [ ] Let a sweep give way while the receiver has bytes waiting, so sweeps that follow one another
+  lose no sentence. On 2026-12-28 a cluster of eight sweeps in ten seconds cost a fifth of a
+  minute's receiver bytes.

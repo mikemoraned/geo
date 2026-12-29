@@ -13,6 +13,9 @@ const S3_REGION: &str = "us-west-2";
 
 const RELEASE_PREFIX: &str = "release";
 
+pub const DEFAULT_RELEASE: OvertureRelease = OvertureRelease::checked(2026, 9, 23, 1)
+    .expect("the default release falls on a date that exists");
+
 #[derive(Debug, thiserror::Error)]
 pub enum OvertureError {
     #[error("datafusion error: {0}")]

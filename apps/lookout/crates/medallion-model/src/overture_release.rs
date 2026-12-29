@@ -19,6 +19,13 @@ pub struct NotAnOvertureRelease {
 }
 
 impl OvertureRelease {
+    pub const fn checked(year: i32, month: u32, day: u32, revision: u32) -> Option<Self> {
+        match NaiveDate::from_ymd_opt(year, month, day) {
+            Some(date) => Some(Self { date, revision }),
+            None => None,
+        }
+    }
+
     #[hashfn]
     pub fn new(text: impl Into<String>) -> Result<Self, NotAnOvertureRelease> {
         let text = text.into();
@@ -107,6 +114,19 @@ mod tests {
         assert!(release("2026-07-22.0") < release("2026-09-23.0"));
         assert!(release("2026-09-23.0") < release("2026-09-23.1"));
         assert!(release("2026-09-23.2") < release("2026-09-23.10"));
+    }
+
+    #[test]
+    fn a_checked_release_is_the_one_its_name_parses_to() {
+        assert_eq!(
+            OvertureRelease::checked(2026, 9, 23, 1),
+            Some(OvertureRelease::new("2026-09-23.1").expect("a release"))
+        );
+    }
+
+    #[test]
+    fn a_checked_release_refuses_a_date_that_does_not_exist() {
+        assert_eq!(OvertureRelease::checked(2026, 2, 30, 0), None);
     }
 
     #[test]

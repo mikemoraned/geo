@@ -276,7 +276,7 @@ bronze-promote-motis-landing *args:
 motis-openapi:
     version=$(just --justfile ../../tools/motis-server/Justfile --evaluate VERSION) && curl -fsSL "https://raw.githubusercontent.com/motis-project/motis/$version/openapi.yaml" | yq -o=json '.' > crates/motis/openapi.json
 
-# Take an Overture extract into bronze, from the mirror if mounted. No args fills in every recorded one; `new` takes a fresh one.
+# Take an Overture extract into bronze, from the mirror if mounted. No args fills in those recorded from the default release; `new` takes a fresh one.
 bronze-extract *args:
     cargo run --release -p transport --bin extract -- --mirror-if-mounted "{{overture_mirror}}" {{args}}
 

@@ -7,35 +7,68 @@
 use std::path::{Path, PathBuf};
 use std::{env, fs};
 
-const VERSION_FILE: &str = "crossings.version";
-const ARTIFACTS: &str = "data/medallion/gold/artifact=crossings";
-const PACKED: &str = "crossings.pointset";
+struct Artefact {
+    version_file: &'static str,
+    artifacts: &'static str,
+    file: &'static str,
+    name: &'static str,
+    what: &'static str,
+}
+
+const CROSSINGS: Artefact = Artefact {
+    version_file: "crossings.version",
+    artifacts: "data/medallion/gold/artifact=crossings",
+    file: "crossings.pointset",
+    name: "PACKED",
+    what: "crossings",
+};
+
+const REPLAYS: Artefact = Artefact {
+    version_file: "map.version",
+    artifacts: "data/medallion/gold/artifact=map",
+    file: "journeys.replays",
+    name: "REPLAYS",
+    what: "replays",
+};
 
 fn main() {
     let app = app_root();
-    let version_file = app.join(VERSION_FILE);
+    let declarations: String = [CROSSINGS, REPLAYS]
+        .iter()
+        .map(|artefact| declare(&app, artefact))
+        .collect();
+    let out = PathBuf::from(env::var("OUT_DIR").expect("cargo sets OUT_DIR")).join("carried.rs");
+    fs::write(&out, declarations).unwrap_or_else(|err| panic!("write {}: {err}", out.display()));
+}
+
+fn declare(app: &Path, artefact: &Artefact) -> String {
+    let version_file = app.join(artefact.version_file);
     let version = fs::read_to_string(&version_file)
         .unwrap_or_else(|err| panic!("read {}: {err}", version_file.display()))
         .trim()
         .to_string();
 
     let packed = app
-        .join(ARTIFACTS)
+        .join(artefact.artifacts)
         .join(format!("version={version}"))
-        .join(PACKED);
+        .join(artefact.file);
     let bytes = fs::metadata(&packed)
         .unwrap_or_else(|err| panic!("read {}: {err}", packed.display()))
         .len();
 
-    let declaration = format!(
-        "/// The crossings `{version}` packed, as `{VERSION_FILE}` names them.\n\
-         static PACKED: &Aligned<[u8; {bytes}]> = &Aligned(*include_bytes!({packed:?}));\n"
-    );
-    let out = PathBuf::from(env::var("OUT_DIR").expect("cargo sets OUT_DIR")).join("carried.rs");
-    fs::write(&out, declaration).unwrap_or_else(|err| panic!("write {}: {err}", out.display()));
-
     println!("cargo:rerun-if-changed={}", version_file.display());
     println!("cargo:rerun-if-changed={}", packed.display());
+
+    let Artefact {
+        version_file,
+        name,
+        what,
+        ..
+    } = artefact;
+    format!(
+        "/// The {what} `{version}` packed, as `{version_file}` names them.\n\
+         static {name}: &Aligned<[u8; {bytes}]> = &Aligned(*include_bytes!({packed:?}));\n"
+    )
 }
 
 fn app_root() -> PathBuf {

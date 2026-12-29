@@ -1,16 +1,19 @@
 use std::time::{Duration, Instant};
 
 use crux_core::Core;
+use embedded_graphics::{draw_target::DrawTarget, pixelcolor::Rgb565};
 use esp_idf_svc::hal::{
     adc::oneshot::{AdcChannelDriver, AdcDriver},
     delay::{Ets, FreeRtos},
-    gpio::{AnyIOPin, PinDriver},
+    gpio::{AnyIOPin, PinDriver, Pull},
     peripherals::Peripherals,
     spi::{SpiDeviceDriver, config::Config, config::DriverConfig},
     uart::UartRxDriver,
     units::FromValueType,
 };
-use m5_core::Device;
+use m5_core::kiosk::{Cue, Kiosk, Showing};
+use m5_core::pulse::Pulse;
+use m5_core::{Device, ViewModel};
 use mipidsi::{
     Builder,
     interface::SpiInterface,
@@ -19,7 +22,7 @@ use mipidsi::{
 };
 use platform_core::{Effect, Event, Lookout};
 
-use m5plus::{battery, gnss, gnss::Gnss, panel, panel::Panel};
+use m5plus::{battery, button, gnss, gnss::Gnss, panel, panel::Panel};
 
 const DISPLAY_BUFFER: usize = 512;
 
@@ -28,6 +31,8 @@ const BATTERY_INTERVAL_S: u64 = 1;
 const REPORT_INTERVAL_S: u64 = 60;
 
 const REST_MS: u32 = 10;
+
+const FRAME_MS: u32 = 20;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     esp_idf_svc::sys::link_patches();
@@ -103,27 +108,86 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let adc = AdcDriver::new(peripherals.adc1)?;
     let mut battery_pin = AdcChannelDriver::new(&adc, peripherals.pins.gpio38, &battery::config())?;
 
+    let presses = button::watch(PinDriver::input(peripherals.pins.gpio37, Pull::Floating)?)?;
+    let mut pressed: u32 = 0;
+
     let core: Box<Core<Lookout<Device>>> = Box::new(Core::new());
+    let replays = m5_core::carried::replays();
+    let mut kiosk = m5_core::carried::kiosk();
     log::info!(
-        "carrying {} crossings; {} bytes of main task stack never used",
+        "carrying {} crossings and {} replays of {} fixes; {} bytes of main task stack never used",
         m5_core::carried::crossings().len(),
+        replays.len(),
+        replays.iter().map(|journey| journey.len()).sum::<usize>(),
         stack_unused(),
     );
 
     let mut battery_read = Instant::now();
     let mut reported = Instant::now();
     let mut longest_sentence = Duration::ZERO;
+    let mut longest_fix = Duration::ZERO;
     let mut listened = Instant::now();
     let mut drawn = 0;
     let mut undrawn = 0;
+    let mut least_main_unused = stack_unused();
+    let mut least_button_unused = u32::MAX;
 
     loop {
         let mut effects = Vec::new();
+        let now = Instant::now();
 
-        for sentence in gnss.sentences() {
-            let started = Instant::now();
-            effects.extend(core.process_event(Event::Sentence(sentence)));
-            longest_sentence = longest_sentence.max(started.elapsed());
+        for _ in presses.try_iter() {
+            pressed += 1;
+            match kiosk.as_mut() {
+                Some(kiosk) => {
+                    let was = kiosk.showing();
+                    let is = kiosk.advance(now);
+                    log::info!(
+                        "the front button was pressed, {pressed} times since startup; \
+                         the kiosk moves from {} to {}",
+                        shown(was, replays.len()),
+                        shown(is, replays.len()),
+                    );
+                }
+                None => log::info!(
+                    "the front button was pressed, {pressed} times since startup; \
+                     the map carries no replays to show"
+                ),
+            }
+        }
+
+        if let Some(kiosk) = kiosk.as_mut() {
+            match kiosk.due(now) {
+                Some(Cue::Reset) => {
+                    effects.extend(core.process_event(Event::Reset));
+                    log::info!(
+                        "the kiosk reset the core to show {}; {} bytes of main task stack never used",
+                        shown(kiosk.showing(), replays.len()),
+                        stack_unused(),
+                    );
+                }
+                Some(Cue::Replay(replayed)) => match m5_core::carried::replayed(replayed) {
+                    Ok(sample) => {
+                        let started = Instant::now();
+                        effects.extend(core.process_event(Event::Position(sample)));
+                        longest_fix = longest_fix.max(started.elapsed());
+                    }
+                    Err(unreplayed) => log::error!("could not replay {replayed:?}: {unreplayed}"),
+                },
+                None => {}
+            }
+        }
+
+        let sentences = gnss.sentences();
+        let live = kiosk
+            .as_ref()
+            .is_none_or(|kiosk| kiosk.showing() == Showing::Live);
+        if live {
+            for sentence in sentences {
+                let started = Instant::now();
+                effects.extend(core.process_event(Event::Sentence(sentence)));
+                longest_sentence = longest_sentence.max(started.elapsed());
+            }
         }
 
         if battery_read.elapsed().as_secs() >= BATTERY_INTERVAL_S {
@@ -136,12 +200,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         log::info!(
                             "battery {millivolts}mV ({at_pin}mV at the pin); \
                              {} bytes of main task stack never used, {} bytes of free heap; \
-                             {} µs for the slowest sentence, which is the one that scanned",
+                             {} µs for the slowest sentence, which is the one that scanned, \
+                             and {} µs for the slowest replayed fix",
                             stack_unused(),
                             free_heap(),
                             longest_sentence.as_micros(),
+                            longest_fix.as_micros(),
                         );
                         longest_sentence = Duration::ZERO;
+                        longest_fix = Duration::ZERO;
                     }
                     effects.extend(core.process_event(Event::Battery(millivolts)));
                 }
@@ -176,7 +243,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
         for effect in effects {
             match effect {
-                Effect::Render(_) => match panel.show(core.view()) {
+                Effect::Render(_) => match panel.show(shown_view(core.view(), kiosk.as_ref())) {
                     Ok(()) => drawn += 1,
                     Err(err) => {
                         undrawn += 1;
@@ -186,11 +253,64 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 Effect::Crossings(_) => {
                     core.process_event(Event::Crossings(Vec::new()));
                 }
-                Effect::Lines(_) | Effect::Water(_) | Effect::Notify(_) => {}
+                Effect::Notify(request) => {
+                    if let Some(pulse) =
+                        Pulse::noticed(&request.operation.0, Instant::now(), panel::HEIGHT)
+                    {
+                        log::info!(
+                            "a notice that a crossing was {:?} sweeps a pulse",
+                            pulse.kind()
+                        );
+                        if let Err(err) = sweep(&mut panel, pulse) {
+                            log::error!("could not draw the pulse: {err:?}");
+                        }
+                    }
+                }
+                Effect::Lines(_) | Effect::Water(_) => {}
+            }
+        }
+
+        let main_unused = stack_unused();
+        if main_unused < least_main_unused {
+            least_main_unused = main_unused;
+            log::info!("the main task's unused stack fell to {main_unused} bytes");
+        }
+        if let Some(button_unused) = button::stack_unused() {
+            if button_unused < least_button_unused {
+                least_button_unused = button_unused;
+                log::info!("the button task's unused stack fell to {button_unused} bytes");
             }
         }
 
         FreeRtos::delay_ms(REST_MS);
+    }
+}
+
+fn sweep<D: DrawTarget<Color = Rgb565>>(
+    panel: &mut Panel<D>,
+    mut pulse: Pulse,
+) -> Result<(), D::Error> {
+    while let Some(frame) = pulse.frame(Instant::now()) {
+        panel.pulse(&frame, pulse.kind())?;
+        FreeRtos::delay_ms(FRAME_MS);
+    }
+    Ok(())
+}
+
+fn shown_view(view: ViewModel, kiosk: Option<&Kiosk>) -> ViewModel {
+    match kiosk.and_then(Kiosk::label) {
+        Some(label) => ViewModel {
+            quality: label,
+            ..view
+        },
+        None => view,
+    }
+}
+
+fn shown(showing: Showing, journeys: usize) -> String {
+    match showing {
+        Showing::Live => "live data".to_string(),
+        Showing::Replay(journey) => format!("replay {} of {journeys}", journey + 1),
     }
 }
 

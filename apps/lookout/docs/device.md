@@ -19,6 +19,9 @@ not apply, and there is no PMIC to ask for a battery voltage.
   identifies the package itself.
 - The red LED is G19, active-low. Once USB is unplugged it is the only liveness signal
   besides the panel, because the serial console goes with it.
+- **The front button, marked M5, is G37, and the side button is G39. Both are active-low.**
+  Each reads high at rest and low while held, through a pull-up on the board, so the pin is
+  read with `Pull::Floating`: G34 to G39 have no internal pull resistors.
 - **Battery voltage is GPIO38 on ADC1**, 12 dB attenuation, 12-bit, divider ratio 2.0, with
   line rather than curve calibration. These come from M5's own board table
   (`M5Unified/src/utility/Power_Class.cpp`, `board_M5StickCPlus2`), which is also where G4
@@ -239,8 +242,10 @@ moment of overflow and names the task.
   `uxTaskGetStackHighWaterMark(null)` at startup so there is a number rather than an estimate.
 - **Size the stack by the headroom left over, not by the peak.** What remains after `main`'s
   own frame is what everything the loop calls into has to fit in: a display driver, a
-  formatter, a parser. 32,768 leaves around 6 KB of it, which is thin against the failure mode
-  above; 49,152 leaves around 22 KB.
+  formatter, a parser. Startup takes about 41.7 KB. A reset of the core, which rebuilds its
+  model and checks the carried crossings again, takes the peak to about 55.7 KB, and a scan
+  goes no deeper. 49,152 therefore overflows on every reset. 81,920 leaves about 26 KB above
+  the reset's peak.
 - **Raising main's stack does nothing for a fault on another task**, which is what makes a
   NimBLE callback overflow so confusing.
 
@@ -281,6 +286,10 @@ channels, an `Arc`, and a slab entry.
 | 0.20 | 1.90.0 | no BLE, no radio of any kind | double exception on the first event |
 | 0.20 | 1.98.1.0 | indoors, by a window | four double exceptions in 48 minutes, after 3, 12, 6, and 2 minutes, then 20 minutes clean |
 | 0.20 | 1.100.0.0 | a real fix of 6 to 9 satellites, falling back to estimates in the last 10 minutes | 59 minutes, no reboot |
+| 0.20 | 1.100.0.0 | indoors with no fix, replaying recorded journeys at 2 to 8 fixes a second | two runs, a double exception after about 1 minute and after about 11 minutes |
+| 0.20 | 1.100.0.0 | indoors with a fix of 7 satellites, replaying a recorded journey and drawing its notices | a jump to address zero 30 s into the replay, then 15 minutes of live data with no reboot |
+| 0.20 | 1.100.0.0 | the same code as the row above, plus one log call, indoors with no fix and no replay | more than 30 double exceptions, most within a second of startup, the longest run about 4 minutes |
+| 0.20 | 1.100.0.0 | the binary of two rows above, rebuilt byte for byte, indoors with no fix, 10 minutes live then the kiosk | a double free 25 s into the sixth replay, after 20 minutes, then 6 minutes of live data with no reboot |
 
 **BLE is not a precondition.** 0.20 faults with nothing but a UART, a display and an ADC on the
 board.
@@ -309,8 +318,16 @@ Three signatures, all reproducible. The double exception on 0.20 and 1.98.1.0 ma
 `0x400912e6`, inside `_xt_context_save`, and the stack pointer is `0x3ffbb8f0` or `0x3ffbb8b0`. An
 interrupt arrives while `memcpy` is in its loop, and saving the interrupted context spills a
 register window whose stack pointer is zero. The spill writes 32 bytes below it, at `0xffffffe0`.
+On 1.100.0.0 the PC is `0x400915d2`, also inside `_xt_context_save`, with the same spill and
+`memcpy` in the loop registers.
 A zero stack pointer in a saved window is a corrupted frame, not an exhausted stack. espflash
 labels both addresses `rwip_heap_env`, but `0x3ffbb8f0` lies in the heap, above `_heap_start`.
+
+**The code layout changes how often the fault strikes, but does not decide it.** One added log
+call, on a path that never ran, turned 15 minutes on live data into a reboot within seconds of most
+startups. Every one of those crashes had the stack pointer `0x3ffc6630`, inside the main task's
+stack, which the heap holds. Removing the call rebuilt the earlier binary byte for byte. That binary
+had crashed 30 s into a replay, and on the next run it lasted 20 minutes.
 
 ```
 crux_core::command::Command::new → Box::new_uninit → CommandContext::spawn
@@ -332,6 +349,25 @@ the registers
 The first is a null pointer dereference in a context crux has only now constructed. The second is
 runaway recursion through the allocator. The third reads as a pointer 32 bytes below null,
 dereferenced while a request handle is dropped.
+
+A fourth, seen once on 1.100.0.0, jumps to address zero while the core handles an event. It came
+30 s into a replay, about a second after a notice's pulse.
+
+```
+InstrFetchProhibited, PC = 0x00000000, backtrace CORRUPTED at once, with a return into
+Lookout::update in A8 and memcpy in the loop registers
+```
+
+A fifth, also seen once on 1.100.0.0, is the allocator refusing a double free. The main task
+frees the buffer of the `Vec<Effect>` that `Core::process_event` returned, as `Vec::extend`
+consumes it, and finds the block already free. Its frames run from `0x3ffc6820` to `0x3ffca880`,
+just above the `0x3ffc6630` of the double exceptions.
+
+```
+assert failed: tlsf_free tlsf.c:630 (!block_is_free(block) && "block already marked as free")
+tlsf_free ← heap_caps_free ← free ← __rust_dealloc ← RawVecInner::deallocate
+  ← Vec<Effect>::spec_extend(IntoIter<Effect>) ← m5plus::main
+```
 
 **The third is not a stack overflow, despite presenting as the same fault an overflow gives.**
 `CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK` was enabled and did not fire, and the high-water
@@ -408,10 +444,11 @@ position, so each is an upper bound on the scan alone.
   they take ~44 ms.
 - **The set costs flash, not RAM.** Nothing copies the columns out of flash: the reader
   borrows them where they lie. A scan therefore allocates only for what it reports, a few
-  hundred bytes, and a bigger set would cost flash alone. Measured on the release ELF, the
-  whole firmware is 850,832 bytes against 8 MB, of which 262,448 is the rodata carrying the
-  123,060-byte set, with 7,922 bytes of static RAM. Nearly doubling the set cost 57,360 bytes of
-  rodata and 40 bytes of static RAM.
+  hundred bytes, and a bigger set would cost flash alone. The release app image, as
+  `espflash save-image --flash-size 8mb` writes it, is 1,166,624 bytes. That is 14% of the
+  8,323,072-byte app partition espflash gives an 8 MB flash. Of the image, 344,884 bytes is the
+  rodata carrying the 123,060-byte set and the 63,252 bytes of replays. Nearly doubling the set
+  cost 57,360 bytes of rodata and 40 bytes of static RAM.
 - **Build the set into the binary rather than reading it from a filesystem.** At 123 KB
   against 8 MB the saving would be nothing. A filesystem would cost a partition table, a
   mount at boot, and a way for the device to end up holding a set that disagrees with the

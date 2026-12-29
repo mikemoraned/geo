@@ -32,6 +32,7 @@ embedded-graphics = "0.8"
 crux_core = "=0.20.0"
 # All imported directly, not over FFI: a Rust shell needs no typegen or bridge. They inherit
 # `edition` and `[lints]` from the lookout workspace, which they still belong to.
+domain = { path = "../../../domain" }
 m5-core = { path = "../core" }
 platform-core = { path = "../../../platform-core" }
 predictor = { path = "../../../predictor" }

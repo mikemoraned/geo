@@ -1652,6 +1652,7 @@ dependencies = [
  "domain",
  "platform-core",
  "predictor",
+ "thiserror 2.0.20",
 ]
 
 [[package]]
@@ -1659,6 +1660,7 @@ name = "m5plus"
 version = "0.1.0"
 dependencies = [
  "crux_core",
+ "domain",
  "embedded-graphics",
  "embuild",
  "esp-idf-svc",

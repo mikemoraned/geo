@@ -13,6 +13,7 @@ geo-types = { workspace = true }
 geojson = { workspace = true }
 medallion = { workspace = true }
 medallion-model = { workspace = true }
+platform-core = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 serde_arrow = { workspace = true }
@@ -22,6 +23,9 @@ thiserror = { workspace = true }
 tokio = { workspace = true }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
+
+[dev-dependencies]
+bytemuck = { workspace = true }
 
 [lints]
 workspace = true

@@ -11,6 +11,7 @@ chrono = { version = "0.4", default-features = false, features = ["std", "serde"
 domain = { workspace = true }
 platform-core = { workspace = true }
 predictor = { workspace = true }
+thiserror = { workspace = true }
 
 [dev-dependencies]
 # The same crate again, for the places its tests are set in. A dev-dependency, so the feature
